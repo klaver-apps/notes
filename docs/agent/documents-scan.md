@@ -31,7 +31,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
-| 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
+| 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+Maj+E depuis 21e, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
 | 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; sur un PDF importé, la page seule depuis P9 de 21c : PDF réécrit sans elle), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
 | 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Écrans de licences : voir 20b. |
 | 20b Crédits et licences | Écran « Crédits et licences » dans les réglages des deux apps (Android : `CreditsActivity` de Commons ; PC : `CreditsSettingsSection`), contenu tiré d'une seule source, `Credits` de `:shared`, et textes de `shared/credits/` ; tableau « Components » de `CONTRIBUTORS.md` écrit par `CreditsTest` ; chaque module Maven des deux apps couvert (`CreditsModulesTest`). Voir « Crédits et licences ». |
@@ -1281,7 +1281,8 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
   catalogue, sur les pages et sur ce qu'elles dessinent (images, formulaires et leurs formulaires ; `withoutMetadata`) : rien
   d'un PDF importé (la fusion de PDFBox reprend sinon ses propriétés et son XMP). Les JPEG des pages vont dans le PDF sans leurs
   métadonnées (`imageWithoutMetadata` de `:scan-core`, appelée par `PdfImages.image` en qualité haute : une photo gardée telle
-  quelle avait son EXIF, lieu compris). `DocumentPdfInfo(title, date)` n'est plus écrit : il ne fait que l'`/ID`. Les fichiers
+  quelle avait son EXIF, lieu compris ; « Enregistrer l'image… » du PC aussi, WebP compris depuis 21c.8 de 21e : `EXIF`, `XMP `
+  et tout autre bloc retirés, l'image, l'alpha, les trames et le profil ICC gardés, drapeaux de `VP8X` remis). `DocumentPdfInfo(title, date)` n'est plus écrit : il ne fait que l'`/ID`. Les fichiers
   gardés par l'app (PDF importé à l'octet, photo d'origine) ne changent pas. Un PDF importé signé perd la validité de sa
   signature à l'export (il est refait, comme dans un document mêlé).
   `/ID` tiré des pages, des fichiers, de la date et de la qualité : **le même document donne le même fichier**.
@@ -1801,8 +1802,9 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   question) a été écarté au design : pas de question après le choix.
 - **Glisser-déposer (P4 A)** : `DocumentDropZones`, posé sur la colonne et l'éditeur de `NotesAndEditor` (`App.kt`). Les deux
   zones apparaissent dès que des fichiers entrent dans la fenêtre (`onStarted` des cibles, `MainModel.startDrag`) :
-  **« Nouveau document »** sur la colonne d'un écran des documents (et seulement là), **« Ajouter à « titre » »** sur
-  l'éditeur quand l'onglet affiché est un document (pages ajoutées à la fin, snackbar « N pages ajoutées à « titre » »). La
+  **« Nouveau document »** sur la colonne d'un écran des documents ou des notes (écran Notes et onglet Notes des notes
+  masquées, 17.1 de 21e ; pas sur les listes), **« Ajouter à « titre » »** sur
+  l'éditeur quand l'onglet affiché est un document (une note ouverte garde son dépôt en pièces jointes) (pages ajoutées à la fin, snackbar « N pages ajoutées à « titre » »). La
   zone sous le pointeur est en accent, l'autre atténuée ; un badge « N fichiers » suit le pointeur (position AWT de
   l'événement ; pas de badge quand le bureau ne donne la liste qu'au dépôt). Aucune question après le dépôt. L'éditeur d'un
   document ne prend plus les fichiers déposés en pièces jointes (`fileDropTarget` désactivé pour un document). Ce que fait un
@@ -1933,9 +1935,9 @@ export JAVA_HOME=~/android-studio/jbr
   « Texte reconnu · page N » (lecture seule, sélectionnable, bouton copier), soulignés droit jusqu'à leurs bouts ; le chevron à
   droite des onglets la replie (« Masquer le texte » / « Afficher le texte », `DocumentViewerState.textOpen`) et la page prend la
   place ; un onglet touché la déplie (21d MP10). Outils, menu complet de la bande et glisser : 19.
-- **Raccourcis** : Ctrl+E « Exporter en PDF… » (un document n'a pas de chasse fixe), Ctrl+Maj+O « Ouvrir avec l'app par
-  défaut », Ctrl+G « Aller à la page », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X,
-  Ctrl+M ; Échap sort du champ.
+- **Raccourcis** : Ctrl+Maj+E « Exporter en PDF… » (18.4 de 21e ; Ctrl+E jusque-là), Ctrl+Maj+O « Ouvrir avec l'app par
+  défaut », Ctrl+G « Aller à la page », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+E
+  (chasse fixe, comme dans une note), Ctrl+Maj+X, Ctrl+M ; Échap sort du champ.
 - **Aller à une page** (P13 de 21c, demande de l'utilisateur : « comme dans les visionneuses PDF de base ») : « Page X sur N »
   est un champ (`PageNumberField`, `editor/document/PageNumberField.kt`), à gauche du zoom dans le lecteur (la page la plus
   visible) et dans la scène du mode édition (la page choisie), dans la barre du haut de la visionneuse des PDF joints
@@ -1959,7 +1961,7 @@ export JAVA_HOME=~/android-studio/jbr
 
 ### Exports (P5, D9, D31)
 
-- **Menu ⋮** : « Exporter en PDF… » (Ctrl+E), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut »
+- **Menu ⋮** : « Exporter en PDF… » (Ctrl+Maj+E), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut »
   (Ctrl+Maj+O), puis Archiver, Masquer, Mettre à la corbeille (dans la corbeille : Restaurer, Supprimer définitivement). Sans
   page : pas d'export.
 - **« Exporter en PDF… »** : si « Demander la qualité à chaque export » (par défaut), le dialogue P5 B (520 dp) : nom du
@@ -1975,7 +1977,8 @@ export JAVA_HOME=~/android-studio/jbr
 - **« Enregistrer les pages en JPEG… »** : un dossier (`chooseFolder`), un JPEG par page en qualité par défaut, `<titre> - 01.jpg`…
   (comme Android), jamais par-dessus un fichier là (` (1)` après le titre) ; une page image est l'image du PDF de la qualité (en
   gris pour le noir et blanc), une page de PDF importé est dessinée sur blanc par PDFBox (côté le plus long : celui d'une A4 de
-  la qualité, comme `pdfPageSide` d'Android). « Enregistrer l'image… » (menu de la bande) : le fichier de la page tel quel.
+  la qualité, comme `pdfPageSide` d'Android). « Enregistrer l'image… » (menu de la bande) : le fichier de la page tel quel,
+  sans ses métadonnées (`imageWithoutMetadata` : JPEG, PNG et WebP, 21c.8 de 21e).
 - **Erreurs** (`DocumentExportResult`) : pages pas encore sur ce PC (`MissingPageFilesException`, rien d'écrit : « Des pages ne
   sont pas encore sur ce PC… »), page illisible, échec d'écriture ; rien n'est laissé (fichier effacé). Pendant un export, les
   boutons attendent (`busy`).
@@ -2016,7 +2019,7 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   suit (`NotesExportResult`).
 - `DocumentViewerScreenTest` (hors écran) : carte → lecture, « Modifier les pages », bande, texte reconnu de la page,
   « Terminé », zoom ; texte tapé dans le panneau enregistré ; ouvrir avec (faux) et ⋮ › Exporter en PDF (faux sélecteur) ;
-  Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute » ; barre du mode édition entière (⋮ compris)
+  Ctrl+Maj+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute » ; barre du mode édition entière (⋮ compris)
   à 1280, 780 et 600 px (P1 de 21c).
 - `DocumentMockupTest` et `main.DocumentCardsMockupTest` (hors écran, 21d) : un test par écart à la maquette corrigé (MP3 à MP15,
   MP22, MP23 et P4 de 21c), qui exige la valeur de la maquette (couleurs au pixel, tailles, places, libellés).
@@ -2048,8 +2051,9 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   corbeille, aucun outil (rien ne change les pages d'un document supprimé). « Ajouter des pages… » et « Terminé » sont de petits
   boutons (`ArdoiseButtonSize.Small`, control-sm, texte subtext : `.dbtn.s` de la maquette), sans trait après les outils : à la
   taille par défaut de la fenêtre (éditeur d'environ 628 dp), la barre tient avec le ⋮ ; plus étroite, « Ajouter des pages… »
-  cède la place (coupé par « … ») et « Terminé » et ⋮ restent entiers (P1 de 21c, `DocumentViewerScreenTest.theMenuIsIn…`,
-  `inAnEditorTooNarrow…`).
+  cède la place : son icône seule, son nom dans sa bulle (21c.1 de 21e, `AddPagesButton` : la largeur du bouton avec ses mots
+  mesurée à part, hors sémantique), et « Terminé » et ⋮ restent entiers (P1 de 21c, `DocumentViewerScreenTest.theMenuIsIn…`,
+  `inAnEditorTooNarrowAddPagesIsItsIconAlone`).
   « Ajouter des pages… » et « Annuler » du retravail sont écrits en `ink`, comme la maquette (`.dbtn.t`), pas en accent
   (`InkText`, A20 de 21b, `DocumentButtonColorsTest`).
 - **Menu du clic droit de la bande** (P2 É) : pivoter à gauche, à droite, « Retravailler la page… », « Copier le texte reconnu » |

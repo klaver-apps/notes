@@ -59,17 +59,20 @@ private fun SettingsScaffold(
     onBack: (() -> Unit)?,
     content: @Composable () -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(modifier = Modifier.fillMaxSize().testTag(SETTINGS_SCREEN_TAG)) {
+        // The colour `bar` and a line under it once the content goes under it
         ArdoiseTopAppBar(
             title = title,
             navigation = if (onBack != null) ArdoiseTopBarNavigation.Back else null,
             onNavigate = { onBack?.invoke() },
+            scrolled = scroll.canScrollBackward,
         )
         Box(
             modifier =
                 Modifier.fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .testTag(SETTINGS_LIST_TAG),
             contentAlignment = Alignment.TopCenter,
         ) {

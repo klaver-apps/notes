@@ -50,6 +50,7 @@ class DocumentsScreenshotTest {
     private val lease = MainTestData.id("Bail de l'appartement")
     private val insurance = MainTestData.id("Contrat d'assurance")
     private val health = MainTestData.id("Carnet de santé de Moka")
+    private val meeting = MainTestData.id("Réunion d'équipe")
 
     @Test fun gridLight() = capture("Documents_grid_light", dark = false)
 
@@ -92,6 +93,31 @@ class DocumentsScreenshotTest {
                 model.hoverDrop(DropZone.OPEN_DOCUMENT, true)
             },
             openFirst = true,
+        )
+
+    /**
+     * 17.1 of 21e: files dragged over the screen Notes, a note open: the zone "New document" on the
+     * column (the note keeps its own drop, its attachments).
+     */
+    @Test fun dropNotesLight() = dropOnTheNotes("Documents_drop_notes_light", dark = false)
+
+    @Test fun dropNotesDark() = dropOnTheNotes("Documents_drop_notes_dark", dark = true)
+
+    private fun dropOnTheNotes(name: String, dark: Boolean) =
+        capture(
+            name,
+            dark,
+            cards = listOf(meeting),
+            recognized = 0,
+            setUp = { it.showType(NoteType.NOTE) },
+            then = { model ->
+                runOnIdle { model.openNote(model.notes.value!!.first { it.id == meeting }) }
+                waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == meeting }
+                runOnIdle {
+                    model.startDrag(model.dropZones(), 2)
+                    model.hoverDrop(DropZone.NEW_DOCUMENT, true)
+                }
+            },
         )
 
     /** The search among the notes finds a document by the text of a page, shown around the word. */
@@ -146,7 +172,7 @@ class DocumentsScreenshotTest {
         recognized: Int = 1,
         openFirst: Boolean = false,
         afterLoad: (MainModel) -> Unit = {},
-        then: ComposeUiTest.() -> Unit = {},
+        then: ComposeUiTest.(MainModel) -> Unit = {},
         setUp: (MainModel) -> Unit = { it.showType(NoteType.DOCUMENT) },
     ) =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
@@ -168,7 +194,7 @@ class DocumentsScreenshotTest {
                     .size >= recognized
             }
             runOnIdle { afterLoad(model) }
-            then()
+            then(model)
             waitForIdle()
             onNodeWithTag(APP_ROOT_TAG).captureRoboImage("$name.png")
         }

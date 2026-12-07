@@ -76,14 +76,13 @@ object ArdoiseContextMenuRepresentation : ContextMenuRepresentation {
     }
 }
 
-/** The panel of the menu: the surface, the edge and the shadow of [ArdoiseMenuPanel]. */
+/** The panel of the menu: the surface, the border and the shadow of [ArdoiseMenuPanel]. */
 @Composable
 private fun ArdoiseContextMenu(items: List<ContextMenuItem>, onDismissRequest: () -> Unit) {
     val focusManager = LocalFocusManager.current
     Surface(
         modifier =
             Modifier.testTag(ARDOISE_CONTEXT_MENU_TAG)
-                .ardoiseSurfaceEdge(ArdoiseShapes.medium)
                 // Up and down go from one item to the next, as in the other menus
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -96,6 +95,7 @@ private fun ArdoiseContextMenu(items: List<ContextMenuItem>, onDismissRequest: (
         shape = ArdoiseShapes.medium,
         color = ArdoiseTheme.colors.surfaceRaised,
         shadowElevation = ArdoiseTheme.floatElevation,
+        border = ardoiseMenuBorder(),
     ) {
         Column(
             modifier =

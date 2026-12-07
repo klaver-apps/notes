@@ -43,6 +43,17 @@ Format : **titre**, action, « → » résultat attendu.
 2. **Choix des sous-étapes et questions Q1 à Q17** : cocher dans [`choix-a-valider.md`](choix-a-valider.md) (fichier temporaire,
    écrit par un agent) ; ajouter un mot sous la ligne quand un choix ne va pas.
 
+## 21e
+
+### PC (lot B)
+
+App PC d'essai : `export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-21e-pc --trial --sample-data"`, puis `rm -rf /tmp/notes-essai-21e-pc`.
+
+1. **Dépôt sur l'écran Notes** (B1) : écran Notes, « Réunion d'équipe » ouverte, glisser une image depuis Dolphin sur la colonne → zone « Nouveau document », le dépôt crée un document ouvert dans un onglet ; déposée sur la note → pièce jointe, comme avant.
+2. **Ctrl+E dans un document** (B2) : texte d'un document, sélectionner un mot, Ctrl+E → chasse fixe ; Ctrl+Maj+E → « Exporter en PDF », et ⋮ dit « Exporter en PDF… (Ctrl+Maj+E) ».
+3. **« Ajouter des pages… » à l'étroit** (B3) : document › « Modifier les pages », rétrécir la fenêtre → l'icône « + » seule, son nom en bulle au survol, le clic ouvre le sélecteur.
+4. **Séparateurs d'Ardoise** (B5) : ouvrir un ⋮ → fin bord gris autour du menu ; Paramètres → traits entre les lignes en retrait des deux côtés, et un trait sous la barre du haut une fois la page défilée.
+
 ## Questions à trancher
 
 Écarts à la maquette ou choix laissés ouverts. « Recommandation » : celle de l'agent qui a posé la question, quand il en a écrit une.

@@ -1,5 +1,7 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -101,7 +105,9 @@ fun ardoiseTopAppBarColors(): TopAppBarColors {
 /**
  * Barre du haut (TopAppBar) : titre (la section, pas le nom de l'app), [navigation] à gauche, deux
  * [actions] au plus, le reste dans un [menu] ouvert par « Plus d'options ». [large] : grand titre
- * (écrans racine et Réglages), replié au défilement avec [scrollBehavior].
+ * (écrans racine et Réglages), replié au défilement avec [scrollBehavior]. Quand le contenu passe
+ * dessous ([scrolled], ou [scrollBehavior]), elle prend la couleur `bar` et un trait `line` dessous
+ * (« Ardoise separators » de Commons).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,6 +120,8 @@ fun ArdoiseTopAppBar(
     menu: List<List<ArdoiseMenuItem>> = emptyList(),
     large: Boolean = false,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    /** The content scrolled under the bar (a screen without [scrollBehavior]). */
+    scrolled: Boolean = false,
 ) {
     val titleContent: @Composable () -> Unit = {
         Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -143,27 +151,71 @@ fun ArdoiseTopAppBar(
         }
         if (menu.isNotEmpty()) ArdoiseOverflowMenu(menu)
     }
-    if (large) {
-        LargeTopAppBar(
-            title = titleContent,
-            modifier = modifier,
-            navigationIcon = navigationContent,
-            actions = actionsContent,
-            colors = ardoiseTopAppBarColors(),
-            scrollBehavior = scrollBehavior,
-        )
-    } else {
-        TopAppBar(
-            title = titleContent,
-            modifier = modifier,
-            navigationIcon = navigationContent,
-            actions = actionsContent,
-            expandedHeight = ArdoiseDimens.topBar,
-            colors = ardoiseTopAppBarColors(),
-            scrollBehavior = scrollBehavior,
-        )
+    // The same moment as the colour of the bar (`bar` past 0.01 of its transition)
+    val state = scrollBehavior?.state
+    val fraction =
+        when {
+            state == null -> 0f
+            large -> state.collapsedFraction
+            else -> state.overlappedFraction
+        }
+    val under = scrolled || fraction > TOP_BAR_SCROLLED
+    val colors =
+        ardoiseTopAppBarColors().let {
+            if (scrolled) it.copy(containerColor = it.scrolledContainerColor) else it
+        }
+    Column(modifier = modifier) {
+        if (large) {
+            LargeTopAppBar(
+                title = titleContent,
+                navigationIcon = navigationContent,
+                actions = actionsContent,
+                colors = colors,
+                scrollBehavior = scrollBehavior,
+            )
+        } else {
+            TopAppBar(
+                title = titleContent,
+                navigationIcon = navigationContent,
+                actions = actionsContent,
+                expandedHeight = ArdoiseDimens.topBar,
+                colors = colors,
+                scrollBehavior = scrollBehavior,
+            )
+        }
+        ArdoiseTopBarScrollLine(scrolled = under)
     }
 }
+
+/**
+ * Un trait `line` sous la barre du haut une fois que le contenu passe dessous, avec la couleur
+ * `bar`, invisible au repos (`TopAppBarScrollLine` de Commons, « Ardoise separators »).
+ */
+@Composable
+fun ArdoiseTopBarScrollLine(scrolled: Boolean, modifier: Modifier = Modifier) {
+    val line = ArdoiseTheme.colors.line
+    val visibility by
+        animateFloatAsState(
+            targetValue = if (scrolled) 1f else 0f,
+            animationSpec = tween(durationMillis = TOP_BAR_LINE_MILLIS),
+            label = "topBarScrollLine",
+        )
+    HorizontalDivider(
+        modifier =
+            modifier.testTag(TOP_BAR_LINE_TAG).semantics { this[TopBarLineShownKey] = scrolled },
+        thickness = ArdoiseDimens.lineWidth,
+        color = line.copy(alpha = line.alpha * visibility),
+    )
+}
+
+/** Tag of the line under the top bar, for the tests. */
+const val TOP_BAR_LINE_TAG = "ardoise-top-bar-line"
+
+/** Pour les tests : le trait sous la barre du haut est-il montré (le contenu passe dessous) ? */
+val TopBarLineShownKey = SemanticsPropertyKey<Boolean>("TopBarLineShown")
+
+private const val TOP_BAR_SCROLLED = 0.01f
+private const val TOP_BAR_LINE_MILLIS = 250
 
 private const val MAX_TOP_BAR_ACTIONS = 2
 
@@ -315,8 +367,9 @@ data class ArdoiseMenuItem(
 }
 
 /**
- * Menu (Menu) : surface-raised, radius-md, ombre shadow-float, largeur menu-min-width à
- * menu-max-width, éléments de touch-min en body, séparateur `line` entre les groupes.
+ * Menu (Menu) : surface-raised, radius-md, ombre shadow-float, fin bord `line` (surface-edge en
+ * contraste élevé), largeur menu-min-width à menu-max-width, éléments de touch-min en body,
+ * séparateur `line` de toute la largeur entre les groupes.
  */
 @Composable
 fun ArdoiseDropdownMenu(
@@ -334,13 +387,12 @@ fun ArdoiseDropdownMenu(
         onDismissRequest = onDismissRequest,
         scrollState = scrollState,
         modifier =
-            modifier
-                .widthIn(min = ArdoiseDimens.menuMinWidth, max = ArdoiseDimens.menuMaxWidth)
-                .ardoiseSurfaceEdge(ArdoiseShapes.medium),
+            modifier.widthIn(min = ArdoiseDimens.menuMinWidth, max = ArdoiseDimens.menuMaxWidth),
         shape = ArdoiseShapes.medium,
         containerColor = colors.surfaceRaised,
         tonalElevation = ArdoiseDimens.elevationNone,
         shadowElevation = ArdoiseTheme.floatElevation,
+        border = ardoiseMenuBorder(),
     ) {
         if (header != null) {
             header()
@@ -375,11 +427,12 @@ fun ArdoisePopover(
         properties = PopupProperties(focusable = true),
     ) {
         Surface(
-            modifier = modifier.ardoiseSurfaceEdge(ArdoiseShapes.medium),
+            modifier = modifier,
             shape = ArdoiseShapes.medium,
             color = ArdoiseTheme.colors.surfaceRaised,
             tonalElevation = ArdoiseDimens.elevationNone,
             shadowElevation = ArdoiseTheme.floatElevation,
+            border = ardoiseMenuBorder(),
         ) {
             Column(content = content)
         }
@@ -419,10 +472,11 @@ private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
 @Composable
 fun ArdoiseMenuPanel(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.ardoiseSurfaceEdge(ArdoiseShapes.medium),
+        modifier = modifier,
         shape = ArdoiseShapes.medium,
         color = ArdoiseTheme.colors.surfaceRaised,
         shadowElevation = ArdoiseTheme.floatElevation,
+        border = ardoiseMenuBorder(),
     ) {
         Column(
             modifier =

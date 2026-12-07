@@ -128,7 +128,7 @@ class DocumentMockupTest {
         for (dark in listOf(false, true)) {
             open(lease, dark) {
                 onNodeWithTag(DOCUMENT_VIEWER_TAG).performKeyInput {
-                    withKeyDown(Key.CtrlLeft) { pressKey(Key.E) }
+                    withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.E) } }
                 }
                 waitUntil(timeoutMillis = TIMEOUT) {
                     onAllNodesWithTag(EXPORT_DIALOG_TAG).fetchSemanticsNodes().isNotEmpty()

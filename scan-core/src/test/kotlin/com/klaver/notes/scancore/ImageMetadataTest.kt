@@ -88,10 +88,41 @@ class ImageMetadataTest {
         assertArrayEquals(header + ihdr + srgb + idat + end, imageWithoutMetadata(tagged))
     }
 
+    /**
+     * 21c.8 of 21e: a WebP (an image imported as it is, then "Save the image…") loses its EXIF, its
+     * XMP and whatever follows it, and the flags that announced them; its ICC profile (its colours)
+     * and its pixels stay, byte for byte.
+     */
+    @Test
+    fun aWebpLosesItsExifItsXmpAndWhatFollowsIt() {
+        val icc = webpChunk("ICCP", ByteArray(41) { 3 })
+        // An odd length: the chunk is padded to an even one
+        val pixels = webpChunk("VP8L", ByteArray(13) { (it * 17).toByte() })
+        val clean = webp(vp8x(ICC_FLAG), icc, pixels)
+        val tagged =
+            webp(
+                vp8x(ICC_FLAG or EXIF_FLAG or XMP_FLAG),
+                icc,
+                pixels,
+                webpChunk("EXIF", "MM\u0000*GPS 48.85N 2.35E Pixel 7".toByteArray()),
+                webpChunk("XMP ", "<x:xmpmeta>ImageMagick</x:xmpmeta>".toByteArray()),
+                webpChunk("ABCD", "unknown".toByteArray()),
+            ) + "trailing ImageMagick".toByteArray()
+        assertArrayEquals(clean, imageWithoutMetadata(tagged))
+    }
+
+    @Test
+    fun aWebpWithoutMetadataIsLeftAsItIs() {
+        val simple = webp(webpChunk("VP8 ", ByteArray(20) { 9 }))
+        assertArrayEquals(simple, imageWithoutMetadata(simple))
+        val truncated = simple.copyOf(simple.size - 4)
+        assertArrayEquals(truncated, imageWithoutMetadata(truncated))
+    }
+
     @Test
     fun anImageOfAnotherKindIsLeftAsItIs() {
-        val webp = "RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".toByteArray()
-        assertArrayEquals(webp, imageWithoutMetadata(webp))
+        val gif = "GIF89a\u0001\u0000\u0001\u0000".toByteArray()
+        assertArrayEquals(gif, imageWithoutMetadata(gif))
         val broken = clean.copyOf(clean.size / 2)
         assertArrayEquals(broken, imageWithoutMetadata(broken))
     }
@@ -143,6 +174,42 @@ class ImageMetadataTest {
                     segment(0xED, "Photoshop 3.0\u00008BIM".toByteArray()) +
                     segment(0xFE, "ImageMagick".toByteArray())
             )
+
+        const val ICC_FLAG = 0x20
+        const val EXIF_FLAG = 0x08
+        const val XMP_FLAG = 0x04
+
+        /** A chunk of a WebP: its name, its length (little endian), its [payload], padded. */
+        fun webpChunk(name: String, payload: ByteArray): ByteArray {
+            val length = payload.size
+            return name.toByteArray(Charsets.ISO_8859_1) +
+                byteArrayOf(
+                    length.toByte(),
+                    (length shr 8).toByte(),
+                    (length shr 16).toByte(),
+                    (length shr 24).toByte(),
+                ) +
+                payload +
+                (if (length % 2 == 1) byteArrayOf(0) else ByteArray(0))
+        }
+
+        /** The extended header of a WebP of 1 × 1 pixel, with its [flags]. */
+        fun vp8x(flags: Int): ByteArray =
+            webpChunk("VP8X", byteArrayOf(flags.toByte(), 0, 0, 0, 0, 0, 0, 0, 0, 0))
+
+        /** A WebP of [chunks]. */
+        fun webp(vararg chunks: ByteArray): ByteArray {
+            val body = "WEBP".toByteArray() + chunks.fold(ByteArray(0)) { all, it -> all + it }
+            val length = body.size
+            return "RIFF".toByteArray() +
+                byteArrayOf(
+                    length.toByte(),
+                    (length shr 8).toByte(),
+                    (length shr 16).toByte(),
+                    (length shr 24).toByte(),
+                ) +
+                body
+        }
 
         /** The markers of the segments of a JPEG, up to its first scan. */
         fun markersOf(jpeg: ByteArray): List<Int> {

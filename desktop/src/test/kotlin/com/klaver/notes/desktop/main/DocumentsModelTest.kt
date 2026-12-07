@@ -209,11 +209,15 @@ class DocumentsModelTest {
 
     @Test
     fun theZonesOfADragFollowTheScreenAndTheTabShown() {
-        model.showType(NoteType.NOTE)
+        model.showType(NoteType.LIST)
         assertEquals(emptySet<DropZone>(), model.dropZones())
         // Nothing offered: nothing shows
         model.startDrag(model.dropZones(), 2)
         assertNull(model.drag.value)
+        // 17.1 of 21e: the column of the notes makes a new document too (the tab chosen before is
+        // read back from the settings on another thread meanwhile)
+        model.showType(NoteType.NOTE)
+        poll { model.dropZones() == setOf(DropZone.NEW_DOCUMENT) }
         model.showType(NoteType.DOCUMENT)
         assertEquals(setOf(DropZone.NEW_DOCUMENT), model.dropZones())
         // In a narrow window where the editor is in front of the list, no column to drop on
@@ -298,7 +302,7 @@ class DocumentsModelTest {
 
     @Test
     fun aDropOnTheColumnMakesANewDocumentAndAZoneNotOfferedDoesNothing() {
-        model.showType(NoteType.NOTE)
+        model.showType(NoteType.LIST)
         model.startDrag(model.dropZones(), 1)
         assertNull(model.drop(DropZone.NEW_DOCUMENT, listOf(image("ici.png"))))
         model.showType(NoteType.DOCUMENT)
@@ -309,6 +313,47 @@ class DocumentsModelTest {
         val job = model.drop(DropZone.NEW_DOCUMENT, listOf(image("depose.png")))!!
         runBlocking { job.join() }
         awaitTitles(listOf("depose", "Contrat d'assurance", "Bail de l'appartement"))
+    }
+
+    /**
+     * 17.1 of 21e: on the screen Notes, files dropped on the column make a new document, opened in
+     * a tab; a note open beside it keeps its own drop (its attachments), not a zone of its pages.
+     */
+    @Test
+    fun aDropOnTheColumnOfTheNotesMakesANewDocument() {
+        model.showType(NoteType.NOTE)
+        model.openNote(runBlocking { data.database.note(meeting)!! })
+        await(model.editors.active) { it?.noteId == meeting }
+        assertEquals(setOf(DropZone.NEW_DOCUMENT), model.dropZones())
+        model.startDrag(model.dropZones(), 1)
+        assertNull(model.drop(DropZone.OPEN_DOCUMENT, listOf(image("la.png"))))
+        model.startDrag(model.dropZones(), 1)
+        runBlocking { model.drop(DropZone.NEW_DOCUMENT, listOf(image("facture.png")))!!.join() }
+        val tab = await(model.editors.active) { it?.note?.title == "facture" }!!
+        assertEquals(NoteType.DOCUMENT, tab.note.type)
+        assertEquals(1, tab.note.pages.size)
+        assertFalse(tab.note.hidden)
+        // The notes stay on screen: the document is listed among the documents
+        model.showType(NoteType.DOCUMENT)
+        awaitTitles(listOf("facture", "Contrat d'assurance", "Bail de l'appartement"))
+    }
+
+    /** 17.1 of 21e: the same on the tab Notes of the hidden notes: the document is hidden. */
+    @Test
+    fun aDropOnTheColumnOfTheHiddenNotesMakesAHiddenDocument() {
+        runBlocking { lock.unlockHiddenNotes() }
+        model.openHiddenNotes()
+        await(model.screen) { it == Screen.HiddenNotes() }
+        model.selectType(NoteType.NOTE)
+        poll { model.dropZones() == setOf(DropZone.NEW_DOCUMENT) }
+        model.selectType(NoteType.LIST)
+        poll { model.dropZones().isEmpty() }
+        model.selectType(NoteType.NOTE)
+        poll { model.dropZones() == setOf(DropZone.NEW_DOCUMENT) }
+        model.startDrag(model.dropZones(), 1)
+        runBlocking { model.drop(DropZone.NEW_DOCUMENT, listOf(image("ordonnance.png")))!!.join() }
+        val tab = await(model.editors.active) { it?.note?.title == "ordonnance" }!!
+        assertTrue(tab.note.hidden)
     }
 
     private companion object {

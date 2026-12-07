@@ -248,8 +248,8 @@ enum class FeedbackKind {
 
 /**
  * Where files dragged over the window can be dropped (design P4 A, sous-étape 17 of
- * `feat/document-scanning`): on the column of a screen of the documents, a new document; on the tab
- * of a document shown, its pages.
+ * `feat/document-scanning`): on the column of a screen of the documents or of the notes (17.1 of
+ * 21e), a new document; on the tab of a document shown, its pages.
  */
 enum class DropZone {
     NEW_DOCUMENT,
@@ -1131,6 +1131,16 @@ class MainModel(
         }
 
     /**
+     * Whether the screen shows the notes (not the lists): of the overview, or of the hidden notes.
+     */
+    private fun isNotesScreen(): Boolean =
+        when (screen.value) {
+            Screen.Overview -> overviewType.value == NoteType.NOTE
+            Screen.HiddenNotes() -> hiddenType.value == NoteType.NOTE
+            else -> false
+        }
+
+    /**
      * Makes a new document of [files] (the button "Import…", a drop on the column), in their order:
      * the images as pages, each PDF as one block; titled after the first file, hidden when it is
      * made among the hidden notes. It opens in a tab once made; the files that could not be read or
@@ -1208,13 +1218,15 @@ class MainModel(
     val drag: StateFlow<FileDrag?> = _drag.asStateFlow()
 
     /**
-     * Where files dragged now could be dropped: a new document on a screen of the documents whose
-     * list is shown ([listShown]); the pages of the document of the tab shown ([editorShown]).
+     * Where files dragged now could be dropped: a new document on a screen of the documents or of
+     * the notes whose list is shown ([listShown]; the notes since 17.1 of 21e in
+     * `feat/document-scanning`); the pages of the document of the tab shown ([editorShown]). A note
+     * in the tab shown has no zone: its editor takes the files as attachments.
      */
     fun dropZones(listShown: Boolean = true, editorShown: Boolean = true): Set<DropZone> =
         buildSet {
             if (documentImporter == null) return@buildSet
-            if (listShown && isDocumentsScreen()) add(DropZone.NEW_DOCUMENT)
+            if (listShown && (isDocumentsScreen() || isNotesScreen())) add(DropZone.NEW_DOCUMENT)
             val tab = editors.active.value
             if (editorShown && tab?.noteId != null && tab.note.type == NoteType.DOCUMENT) {
                 add(DropZone.OPEN_DOCUMENT)

@@ -604,8 +604,8 @@ class DocumentViewerState(
     }
 
     /**
-     * "Export as PDF…" (the menu, Ctrl+E): the dialog of the quality when the settings ask for it
-     * (P5 B, C), else the file dialog at once, in the default quality.
+     * "Export as PDF…" (the menu, Ctrl+Shift+E): the dialog of the quality when the settings ask
+     * for it (P5 B, C), else the file dialog at once, in the default quality.
      */
     fun requestExport(picker: FilePicker, title: String): Job? {
         if (exports == null || busy) return null

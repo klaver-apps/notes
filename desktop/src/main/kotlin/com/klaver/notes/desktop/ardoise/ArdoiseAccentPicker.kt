@@ -1,7 +1,10 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,12 +70,17 @@ fun ArdoiseAccentPicker(
         ArdoiseAccent.entries.forEach { accent ->
             val roles = accent.roles(colors.isDark, colors.isHighContrast)
             val isSelected = accent == selected
+            val source = remember { MutableInteractionSource() }
             Column(
                 modifier =
                     Modifier.widthIn(min = ArdoiseDimens.touchMin)
                         .ardoiseFocusRing(colors, CircleShape)
                         .selectable(
                             selected = isSelected,
+                            interactionSource = source,
+                            // The state layer is drawn on the round swatch below, not on the whole
+                            // column (as Commons)
+                            indication = null,
                             role = Role.RadioButton,
                             onClick = { onSelect(accent) },
                         )
@@ -82,6 +91,8 @@ fun ArdoiseAccentPicker(
                 Box(
                     modifier =
                         Modifier.size(ArdoiseDimens.touchMin)
+                            .clip(CircleShape)
+                            .indication(source, LocalIndication.current)
                             .then(
                                 if (isSelected) {
                                     Modifier.border(
