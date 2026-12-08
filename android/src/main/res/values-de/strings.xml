@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Erinnerung löschen\?</string>
     <string name="delete_selected_notes">Ausgewählte Notizen löschen\?</string>
     <string name="deleted">Papierkorb</string>
+    <string name="deleted_chip">Papierkorb</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">%1$d Notiz gelöscht</item>
         <item quantity="other">%1$d Notizen gelöscht</item>

@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">删除提醒？</string>
     <string name="delete_selected_notes">删除所选笔记？</string>
     <string name="deleted">已删除</string>
+    <string name="deleted_chip">已删除</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">删除了 %1$d 则笔记</item>
         <item quantity="other">删除了 %1$d 则笔记</item>

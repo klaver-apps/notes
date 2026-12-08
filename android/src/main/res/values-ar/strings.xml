@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">هل تريد حذف التذكير؟</string>
     <string name="delete_selected_notes">هل تريد حذف الملاحظات المحددة؟</string>
     <string name="deleted">تم الحذف</string>
+    <string name="deleted_chip">تم الحذف</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">تم حذف %1$d ملاحظة</item>
         <item quantity="other">تم حذف %1$d ملاحظات</item>

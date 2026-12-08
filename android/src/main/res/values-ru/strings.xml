@@ -124,6 +124,7 @@
     <string name="delete_reminder_question">Удалить напоминание\?</string>
     <string name="delete_selected_notes">Удалить выбранные заметки\?</string>
     <string name="deleted">Удалённые</string>
+    <string name="deleted_chip">Удалённые</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Удалена %1$d заметка</item>
         <item quantity="few">Удалено %1$d заметки</item>

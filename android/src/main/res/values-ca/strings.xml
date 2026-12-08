@@ -123,6 +123,7 @@
     <string name="delete_reminder_question">Esborrar recordatori\?</string>
     <string name="delete_selected_notes">Esborrar les notes seleccionades\?</string>
     <string name="deleted">Eliminat</string>
+    <string name="deleted_chip">Eliminat</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">%1$d nota esborrada</item>
         <item quantity="other">%1$d notes esborrades</item>

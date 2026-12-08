@@ -130,6 +130,7 @@
     <string name="delete_reminder_question">Usunąć przypomnienie\?</string>
     <string name="delete_selected_notes">Usunąć zaznaczone notatki\?</string>
     <string name="deleted">Usunięte</string>
+    <string name="deleted_chip">Usunięte</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Usunięto %1$d notatkę</item>
         <item quantity="few">Usunięto %1$d notatki</item>

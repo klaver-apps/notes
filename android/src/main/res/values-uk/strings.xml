@@ -124,6 +124,7 @@
     <string name="delete_reminder_question">Видалити нагадування\?</string>
     <string name="delete_selected_notes">Видалити вибрані нотатки\?</string>
     <string name="deleted">Видалені</string>
+    <string name="deleted_chip">Видалені</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Видалено нотаток: %1$d</item>
         <item quantity="other">Видалено нотаток: %1$d</item>

@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">リマインダーを削除しますか？</string>
     <string name="delete_selected_notes">選択したメモを削除しますか？</string>
     <string name="deleted">ごみ箱</string>
+    <string name="deleted_chip">ごみ箱</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">削除されたメモ%1$d</item>
         <item quantity="other">削除された%1$dメモ</item>

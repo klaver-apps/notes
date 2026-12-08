@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Törölni az emlékeztetőt\?</string>
     <string name="delete_selected_notes">A kijelölt jegyzeteket törölni szeretné\?</string>
     <string name="deleted">Kuka</string>
+    <string name="deleted_chip">Kuka</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Törölt  %1$djegyzet</item>
         <item quantity="other">Törölt  %1$djegyzetek</item>

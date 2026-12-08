@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Eliminare promemoria\?</string>
     <string name="delete_selected_notes">Eliminare le note selezionate\?</string>
     <string name="deleted">Cestino</string>
+    <string name="deleted_chip">Cestino</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Eliminata %1$d nota</item>
         <item quantity="other">Eliminate %1$d note</item>

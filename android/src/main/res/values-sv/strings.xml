@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Ta bort påminnelsen\?</string>
     <string name="delete_selected_notes">Ta bort markerade anteckningar\?</string>
     <string name="deleted">Raderat</string>
+    <string name="deleted_chip">Raderat</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Borttagen  %1$danteckning</item>
         <item quantity="other">Borttagna %1$danteckningar</item>

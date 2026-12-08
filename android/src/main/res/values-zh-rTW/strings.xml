@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">刪除提醒\?</string>
     <string name="delete_selected_notes">刪除選擇的筆記\?</string>
     <string name="deleted">已刪除</string>
+    <string name="deleted_chip">已刪除</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">刪除 %1$d 條筆記？</item>
         <item quantity="other">刪除 %1$d 條筆記？</item>

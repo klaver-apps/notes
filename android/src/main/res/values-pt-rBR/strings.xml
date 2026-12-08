@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Excluir lembrete\?</string>
     <string name="delete_selected_notes">Excluir notas selecionadas\?</string>
     <string name="deleted">Deletadas</string>
+    <string name="deleted_chip">Deletadas</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Nota %1$d excluída</item>
         <item quantity="other">Notas %1$d excluídas</item>
