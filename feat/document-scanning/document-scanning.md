@@ -397,5 +397,9 @@ Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, d
   - Réseau Wi-Fi instable : `ping`, puis le câble (`--usb`, `NOTES_E2E_PORT=47231`) ; la mesure des 20 pages en Wi-Fi reste à refaire
     sur un réseau sain (point 27 de `tests-manuels.md`).
   - Un point d'avancement à l'utilisateur à chaque fin de sous-agent.
+  - Agents en parallèle et hook pre-commit : le hook reformate et **réindexe le fichier `.kt` entier** ; un `git add -p` peut donc
+    emporter les lignes de l'autre agent dans le même fichier (vu en 21f). Vérifier `git show --stat` et le diff après le commit.
+  - Mémoire juste (30 Go, deux builds tués en 21e) : `--max-workers=2`, tests ciblés pendant les lots, « Tout vérifier » groupe par
+    groupe à la fin (`scratchpad/tout-verifier.sh`).
   - Boucles d'attente des sous-agents : `until ! pgrep -f "<motif>"` se trouve lui-même et ne finit jamais ; six boucles de ce genre
     ont tourné 8 h et ont été arrêtées le 2026-12-04. Préférer attendre la fin d'une commande lancée en arrière-plan.
