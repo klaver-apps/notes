@@ -50,9 +50,9 @@ class DeletedFragmentTest : UiTestBase() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
 
-        CommonsR.string.delete.byContentDescription().perform(click())
+        R.string.move_to_bin.byContentDescription().perform(click())
         // Moving to the bin asks first
-        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
+        R.string.move_to_bin.byText(withId(android.R.id.button1)).perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Deleted)

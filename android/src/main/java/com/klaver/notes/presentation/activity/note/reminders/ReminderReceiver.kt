@@ -11,7 +11,6 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
-import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.moveBaseNotes
@@ -113,7 +112,10 @@ class ReminderReceiver : BroadcastReceiver() {
                         if (noteId != -1L) {
                             if (deleteNote(context, noteId)) {
                                 context.showToast(
-                                    context.getQuantityString(R.plurals.deleted_selected_notes, 1)
+                                    context.getQuantityString(
+                                        R.plurals.moved_to_bin_selected_notes,
+                                        1,
+                                    )
                                 )
                             }
                         }
@@ -224,7 +226,8 @@ class ReminderReceiver : BroadcastReceiver() {
                             listOf(
                                 NotificationCompat.Action(
                                     R.drawable.notification_delete,
-                                    context.getString(CommonsR.string.delete),
+                                    // It moves the note to the bin (A5 of 21f)
+                                    context.getString(R.string.move_to_bin),
                                     deleteNotePendingIntent,
                                 )
                             ),

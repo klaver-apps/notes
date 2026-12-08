@@ -191,7 +191,8 @@ class ModelFolderObserver(
     }
 
     private fun Menu.addDelete(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(CommonsR.string.delete, R.drawable.delete, showAsAction) { moveToBin() }
+        // "Move to bin", as the Linux app: "Delete" deletes for good (A5 of 21f)
+        return add(R.string.move_to_bin, R.drawable.delete, showAsAction) { moveToBin() }
     }
 
     /** Moves the selected notes to the bin once confirmed (they can be restored from there). */
@@ -203,7 +204,7 @@ class ModelFolderObserver(
         ConfirmationDialog(
             activity,
             message = activity.getString(R.string.move_to_bin_consequence),
-            positive = CommonsR.string.delete,
+            positive = R.string.move_to_bin,
             dialogTitle = activity.getQuantityString(R.plurals.move_notes_to_bin_title, count),
         ) {
             moveNotes(Folder.DELETED)

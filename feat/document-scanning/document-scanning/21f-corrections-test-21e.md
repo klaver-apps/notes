@@ -73,6 +73,49 @@ test ajoutés. « Tout vérifier » est relancé par l'orchestrateur à la fin, 
 
 ## Notes du sous-agent
 
+### Lot A (Android)
+
+Chaque point : test rouge sur le code d'avant (message noté), vert après.
+
+- **A1 · titre d'une liste dans la barre du haut** : `EditActivity.updateCompactHeader` prenait le bas de la progression
+  quand la liste en a une ; il prend le bas du titre dès qu'il y a un titre (une liste sans titre attend sa progression). La
+  barre montre alors titre et progression ensemble. `EditListScrollingTest` « the title goes to the top bar as soon as it is
+  scrolled away, the progress still in view » : rouge « title out of view, not in the top bar ». **PC** : rien d'équivalent
+  pour le titre (il est dans l'onglet, seule la progression monte dans la barre, `progressAway`) : rien à faire.
+- **A2 · page en grand après la photo** : 1,5 s (entrée comprise), entrée animée (de 85 % à 100 % et de transparente à
+  opaque, 300 ms, courbe d'entrée d'Ardoise), aperçu assombri sous la page (`scrim` d'Ardoise, qui suit l'entrée puis la
+  sortie) ; le déclencheur, dessiné par-dessus, reste actif (`ProcessedPagePreview`). Rouges sur le code d'avant
+  (`CameraScreenTest`) : `aPageProcessedComesIn` « no animation: the page is there at once » ; `thePreviewIsDarkened…`
+  « the preview is not darkened around the page expected:<0> but was:<400> » ; `aPageProcessedIsShownBigOneAndAHalfSeconds…`
+  « gone after 1464 ms » (au moins 1 800 ms attendus : 1,5 s puis 0,35 s). Les deux tests de temps mettent le chorégraphe
+  de Robolectric en pause (sinon il passe toute l'animation d'un coup, et l'attente suit l'horloge réelle). Images
+  `CameraScreenScreenshotTest/08_processed_page_light`, `09_processed_page_dark`, regardées.
+- **A3 · ordre des réglages** : section Synchronisation avant Sauvegardes (`fragment_settings.xml`).
+  `SettingsSectionsOrderTest` : rouge « Synchronisation (child 6) is not before Backups (child 4) ». Images
+  `ScreenshotTests/settings/*` et `redesign_*/05_settings`, regardées. Site : section « Synchronisation » ajoutée avant
+  « Backups » dans `settings.mdx`.
+- **A4 · page grise après une synchro** : la synchro écrit l'entrée d'une page (fusionnée dans l'éditeur ouvert) avant que
+  son fichier arrive ; `rememberPdfPageBitmap` et `rememberPageBitmap` ne réessayaient jamais (clés : le nom du fichier). Ils
+  regardent maintenant toutes les 500 ms si le fichier est là, tant que la page est à l'écran (`awaitFile`,
+  `PageImages.pdfFile`), puis la dessinent : éditeur, page ouverte, revue, visionneuse d'un PDF joint. Un fichier ne change
+  jamais de contenu (nouveau nom) : rien à invalider dans `PdfPageCache`. Rouges : `DocumentPageViewerTest`
+  `aPageOfAPdfWhoseFileComesAfterItIsDrawnOnceTheFileIsThere` (« still grey once its file is there »),
+  `aPageWhoseImageComesAfterItIsDrawnOnceTheImageIsThere` (« still grey once its image is there »). Rien touché à la synchro.
+- **A5 · « Deleted » → « Bin »** : menu ⋮, titre de l'écran et puce de la recherche : `deleted_chip` (« Bin » /
+  « Corbeille »), plus `deleted` (gardé tel quel : la galerie Ardoise du PC s'en sert, et les 28 autres langues le
+  traduisent pour leurs mots à elles) ; « Move to bin » / « Mettre à la corbeille » (`move_to_bin`, nouveau) pour l'action
+  de la sélection, l'action de l'éditeur (`EditAction.DELETE`), le bouton de la confirmation et l'action de la notification
+  d'un rappel ; message après coup « Moved 1 note to the bin » / « 1 note mise à la corbeille »
+  (`moved_to_bin_selected_notes`, nouveau ; `deleted_selected_notes` reste pour la suppression définitive) ; question
+  « Move this note to the bin? » / « Mettre cette note à la corbeille ? », conséquence « Notes stay in the bin until you
+  empty it. », écran vide, réglage de suppression automatique (« notes in the bin »). « Delete forever », « Empty bin »,
+  « Delete » des définitives : inchangés. Ni clé de préférence ni format touchés. `BinWordingTest` : rouge « expected:<[Move
+  to bin]> but was:<[Delete]> », « no "Bin" in [View and sort, Edit labels, Archived, Deleted, Hidden notes, Settings] »,
+  écran vide. Tests instrumentés (`DeletedFragmentTest`, `SettingsFragmentTest`, `UiUtils`) passés à « Move to bin » /
+  `deleted_chip` (pas lancés). Images `ScreenshotTests/redesign_*/15_search` (puce « Bin »), regardées. Site : `faq.md`,
+  `settings.mdx`, `features/edit-actions.mdx`. `move_notes_to_bin_title` et `move_to_bin_consequence` sont communs
+  aux deux apps (le PC : voir B2).
+
 ### Lot B (PC et corbeille)
 
 - **B3 · corbeille (bug)** : cause trouvée en rejouant le cas en JVM avec les vrais éditeurs (`NoteEditorState`) et la vraie
@@ -101,6 +144,16 @@ test ajoutés. « Tout vérifier » est relancé par l'orchestrateur à la fin, 
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **A · titre d'une liste dans la barre** : la progression monte avec le titre, sous lui, même si la barre de progression de
+  la page est encore visible un instant (sinon le titre sauterait quand elle arrive). Où : `updateCompactHeader`.
+- **A · page en grand** : 1,5 s comptées dès le début de l'entrée (300 ms), puis 0,35 s de sortie ; elle entre depuis 85 %
+  de sa taille, centrée ; l'aperçu s'assombrit au `scrim` d'Ardoise (65 %, comme la pastille), les boutons restent clairs.
+  Où : `ProcessedPagePreview`.
+- **A · page dont le fichier arrive** : regardée toutes les 500 ms (pas d'écoute du dossier) ; la carte de l'onglet
+  Documents (Glide) n'attend pas son fichier. Où : `awaitFile`.
+- **A · « Bin »** : seulement l'anglais et le français ; « Move to bin » partout où une note part à la corbeille
+  (sélection, éditeur, confirmation, notification), « Delete » pour ce qui supprime pour de bon. Où : `move_to_bin`.
 
 - **B · écrire dans la corbeille la restaure, sur l'appareil même** : pas seulement à la synchro ; dès l'enregistrement de
   l'éditeur (une seconde après la frappe sur le PC), sans message, l'onglet ou l'écran restant ouvert. Ce qui restaure :

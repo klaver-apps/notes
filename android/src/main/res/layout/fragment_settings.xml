@@ -98,6 +98,40 @@
 
         </LinearLayout>
 
+        <!-- ============ Synchronisation ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sync_section" />
+        <LinearLayout
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <RelativeLayout
+                android:id="@+id/DevicesHolder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.klaver.commons.views.MyTextView
+                    android:id="@+id/DevicesHolderLabel"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sync_devices" />
+
+                <TextView
+                    android:id="@+id/PairedDevicesSummary"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/DevicesHolderLabel"
+                    android:text="@string/sync_no_paired_device" />
+            </RelativeLayout>
+
+        </LinearLayout>
+
         <!-- ============ Backups ============ -->
         <LinearLayout
             android:id="@+id/SectionBackups"
@@ -292,40 +326,6 @@
                 </RelativeLayout>
 
             </LinearLayout>
-        </LinearLayout>
-
-        <!-- ============ Synchronisation ============ -->
-        <TextView
-            style="@style/SettingsSectionLabelStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sync_section" />
-        <LinearLayout
-            style="@style/Widget.Ardoise.SettingsGroup.Divided"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-            <RelativeLayout
-                android:id="@+id/DevicesHolder"
-                style="@style/SettingsHolderTextViewStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <com.klaver.commons.views.MyTextView
-                    android:id="@+id/DevicesHolderLabel"
-                    style="@style/SettingsTextLabelStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/sync_devices" />
-
-                <TextView
-                    android:id="@+id/PairedDevicesSummary"
-                    style="@style/SettingsTextValueStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@+id/DevicesHolderLabel"
-                    android:text="@string/sync_no_paired_device" />
-            </RelativeLayout>
-
         </LinearLayout>
 
         <!-- ============ Privacy ============ -->

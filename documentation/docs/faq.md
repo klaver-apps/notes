@@ -63,7 +63,7 @@ There is no synchronisation between two phones, and no synchronisation over the 
 
 ### Can I recover deleted notes?
 
-When you delete a note, it is moved to the "Deleted" folder (Bin/Trash). If you delete notes from the "Deleted" folder, they are permanently removed.
+**Move to bin** moves a note to the **Bin** (⋮ in the search bar, then **Bin**), where **Restore** brings it back. If you delete notes from the Bin (**Delete forever** or **Empty bin**), they are permanently removed.
 If you've accidentally deleted a note permanently, you can restore it from a backup if you have one. Otherwise, permanently deleted notes cannot be recovered.
 
 ### Why are my checked list items moving to the bottom?

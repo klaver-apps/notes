@@ -93,6 +93,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -158,6 +159,24 @@ fun interface PageImages {
      * the main thread.
      */
     fun keptPdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? = null
+
+    /**
+     * The file of the imported PDF [page], there or not yet (on its way from another device);
+     * `null` when unknown.
+     */
+    fun pdfFile(page: NotePage): File? = null
+}
+
+/** How often a page whose file is not there yet looks for it (A4 of 21f). */
+private const val FILE_LOOKED_FOR_MS = 500L
+
+/**
+ * Returns once [file] is there: the file of a page changed by the synchronisation comes after the
+ * page (the files follow the notes), and the page is drawn again then (A4 of 21f: it stayed grey
+ * until the document was opened again). Only while the page is on screen.
+ */
+private suspend fun awaitFile(file: File) {
+    while (!withContext(Dispatchers.IO) { file.exists() }) delay(FILE_LOOKED_FOR_MS)
 }
 
 /**
@@ -182,6 +201,12 @@ fun rememberPdfPageBitmap(
         if (bitmap.value == null) {
             bitmap.value = withContext(Dispatchers.IO) { images.pdfPage(page, index, maxSide) }
         }
+        // Its file not there yet: drawn once it is (A4 of 21f)
+        val missing = images.pdfFile(page) ?: return@LaunchedEffect
+        if (bitmap.value == null && !withContext(Dispatchers.IO) { missing.exists() }) {
+            awaitFile(missing)
+            bitmap.value = withContext(Dispatchers.IO) { images.pdfPage(page, index, maxSide) }
+        }
     }
     return bitmap.value
 }
@@ -198,7 +223,13 @@ fun rememberPageBitmap(file: File?, maxSide: Int): ImageBitmap? {
     }
     val bitmap by
         produceState<ImageBitmap?>(null, file?.path, maxSide) {
-            value = file?.let { withContext(Dispatchers.IO) { decodePage(it, maxSide) } }
+            if (file == null) return@produceState
+            value = withContext(Dispatchers.IO) { decodePage(file, maxSide) }
+            // Its file not there yet: read once it is (A4 of 21f)
+            if (value == null && !withContext(Dispatchers.IO) { file.exists() }) {
+                awaitFile(file)
+                value = withContext(Dispatchers.IO) { decodePage(file, maxSide) }
+            }
         }
     return bitmap
 }

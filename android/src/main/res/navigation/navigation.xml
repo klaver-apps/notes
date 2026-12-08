@@ -25,7 +25,7 @@
     <fragment
         android:id="@+id/Deleted"
         android:name="com.klaver.notes.presentation.activity.main.fragment.DeletedFragment"
-      android:label="@string/deleted" >
+      android:label="@string/deleted_chip" >
 
         <action
           android:id="@+id/DeletedToSearch"

@@ -615,7 +615,8 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
     DUPLICATE(R.string.duplicate, R.drawable.content_copy),
     EXPORT(R.string.export, R.drawable.export),
     SHARE(CommonsR.string.share, R.drawable.share),
-    DELETE(CommonsR.string.delete, R.drawable.delete),
+    /** Moves the note to the bin: "Move to bin" (A5 of 21f). */
+    DELETE(R.string.move_to_bin, R.drawable.delete),
     ARCHIVE(R.string.archive, R.drawable.archive),
     CONVERT(R.string.convert_to_list_note, R.drawable.convert_to_text),
     DELETE_FOREVER(R.string.delete_forever, R.drawable.delete),

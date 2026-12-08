@@ -769,11 +769,14 @@ export JAVA_HOME=~/android-studio/jbr
    si aucune page n'est trouvée : la page est la photo entière, réduite et tournée), `autoColorMode` ; `colorMode` reste
    `null` (automatique). Pendant ce temps : « N · traitement… » sous la page dans l'éditeur (`pageWork`, suivi de
    `DocumentScanner.processing`) et une roue sur la page dans la bande de la caméra. **Une fois traitée**, la page (recadrée,
-   redressée) s'affiche **en grand par-dessus l'aperçu** environ 1 s, puis descend dans la bande en rapetissant (A4 de 21e,
-   10.2, « vignette agrandie brève ») : `CameraModel.onPagesProcessed` / `shownProcessed` (chaque page une fois, la dernière
-   quand plusieurs finissent ensemble, effacée à la fermeture), `ProcessedPagePreview` de `CameraScreen` (sous les boutons :
-   le déclencheur reste actif, rien n'attend l'aperçu). Tests : `CameraModelTest`, `CameraScreenTest`, `DocumentCameraTest`,
-   images `CameraScreenScreenshotTest/08_processed_page_*`.
+   redressée) s'affiche **en grand par-dessus l'aperçu** 1,5 s, puis descend dans la bande en rapetissant (A4 de 21e,
+   10.2, « vignette agrandie brève » ; A2 de 21f : 1,5 s, entrée animée, aperçu assombri) : elle entre en grandissant
+   depuis 85 % et en apparaissant (300 ms, courbe d'entrée d'Ardoise) pendant que l'aperçu s'assombrit sous elle (`scrim`
+   d'Ardoise, qui s'efface quand elle descend) ; `CameraModel.onPagesProcessed` / `shownProcessed` (chaque page une fois, la
+   dernière quand plusieurs finissent ensemble, effacée à la fermeture), `ProcessedPagePreview` de `CameraScreen` (sous les
+   boutons : le déclencheur reste actif, rien n'attend l'aperçu). Tests : `CameraModelTest`, `CameraScreenTest` (dont
+   `aPageProcessedComesIn` : chorégraphe en pause, sinon Robolectric passe toute l'animation d'un coup),
+   `DocumentCameraTest`, images `CameraScreenScreenshotTest/08_processed_page_*`.
 8. **« Terminer · N »** (N : pages prises depuis l'ouverture de la caméra) appelle `EditDocumentActivity.finishScan(pageIds)`
    et ferme la caméra ; « Terminer » est **grisé sans page** (A5 de 21e, 10.3 : il fermait alors la caméra ; × ferme). Fermer
    (×) ou Retour : les pages prises restent (Q1).
@@ -1162,6 +1165,14 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   deux). Tests (rouges avant, verts après) : `PdfAttachmentViewerTest` et `DocumentPageViewerTest`,
   `theKeyboardOfADialogOver…DrawsNoPageAgain`, `aPage…DrawnBeforeShowsAtOnceWhenGoneToByItsNumber`,
   `aPageKeptCompressedIsMadeReadyBeforeGoingToIt` ; `PdfPageCacheTest`.
+- **Page dont le fichier arrive après elle** (A4 de 21f : après une synchro, une page changée restait grise avec l'icône
+  PDF jusqu'à ce qu'on rouvre le document) : la synchro écrit l'entrée avant que son fichier arrive (les fichiers suivent
+  les notes). `rememberPdfPageBitmap` et `rememberPageBitmap` regardent alors toutes les 500 ms si le fichier est là
+  (`awaitFile`, seulement tant que la page est à l'écran, `PageImages.pdfFile`), puis la dessinent : éditeur, page
+  ouverte, revue, visionneuse d'un PDF joint. Un fichier ne change jamais de contenu (nouveau nom à chaque changement) :
+  rien d'autre à invalider dans `PdfPageCache`. Tests (rouges avant) : `DocumentPageViewerTest`
+  `aPageOfAPdfWhoseFileComesAfterItIsDrawnOnceTheFileIsThere`, `aPageWhoseImageComesAfterItIsDrawnOnceTheImageIsThere`.
+  Pas fait : la carte de l'onglet Documents (Glide) n'attend pas le fichier.
 - **PDF joint à une note ou à une liste** (A26 de 21b, demande de l'utilisateur ; il s'ouvrait dans une autre app) :
   toucher sa pastille (`EditActivity.setupFiles`, `ViewPdfActivity.shows` : type `application/pdf` ou nom en `.pdf`)
   ouvre la visionneuse de Notes, `ViewPdfActivity` (une `LockedActivity` dont l'écran est en Compose,

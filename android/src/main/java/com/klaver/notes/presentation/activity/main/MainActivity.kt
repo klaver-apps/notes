@@ -1409,7 +1409,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 .add(Menu.NONE, ACTION_OPEN_ARCHIVED, Menu.NONE, R.string.archived)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
-                .add(Menu.NONE, ACTION_OPEN_DELETED, Menu.NONE, R.string.deleted)
+                .add(Menu.NONE, ACTION_OPEN_DELETED, Menu.NONE, R.string.deleted_chip)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             // Always there, whether there are hidden notes or not: it tells nothing about them
             menu

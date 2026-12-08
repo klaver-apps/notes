@@ -55,6 +55,7 @@ import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -147,9 +148,15 @@ class CameraScreenTest {
             bandImage = { bandImage },
             processedPage = processedPage,
             onProcessedPageShown = onProcessedPageShown,
-            processedImage = { processedImage },
+            processedImage = {
+                if (processedAskedAt == 0L) processedAskedAt = System.nanoTime()
+                processedImage
+            },
         )
     }
+
+    /** When the page processed was first composed (before its wait starts), on the real clock. */
+    private var processedAskedAt = 0L
 
     private fun compose(content: @Composable () -> Unit): ComponentActivity {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
@@ -520,41 +527,135 @@ class CameraScreenTest {
 
     /**
      * A4 of 21e (10.2, the user: "a short big thumbnail"): the page just processed is shown big
-     * over the preview about a second, then goes; the shutter takes the next photo meanwhile.
+     * over the preview a moment (1.5 s since A2 of 21f), then goes; the shutter takes the next
+     * photo meanwhile.
      */
     @Test
-    fun aPageProcessedIsShownBigAboutASecondWhileTheShutterStaysReady() {
-        var photos = 0
-        var shown = 0
-        val sheet =
-            Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(android.graphics.Color.WHITE)
+    fun aPageProcessedIsShownBigOneAndAHalfSecondsWhileTheShutterStaysReady() {
+        // The animations by the clock of the looper, 16 ms a frame, never faster than the real
+        // clock
+        // ([pass]): else Robolectric goes through them at once
+        ShadowChoreographer.setPaused(true)
+        try {
+            var photos = 0
+            var shown = 0
+            val activity = compose {
+                Camera(
+                    onCapture = { photos++ },
+                    processedPage = page("one"),
+                    processedImage = sheet,
+                    onProcessedPageShown = { shown++ },
+                )
             }
+            val start = processedAskedAt
+            pass(500)
+            val nodes = nodes(activity)
+            val preview = nodes.tagged("preview").single().boundsInRoot
+            val big = nodes.tagged(PROCESSED_PAGE_TAG).single().boundsInRoot
+            assertTrue(
+                "the page is big, over the preview: $big, preview $preview",
+                big.height > preview.height / 2 &&
+                    big.top >= preview.top &&
+                    big.bottom <= preview.bottom,
+            )
+            // The shutter is there and takes a photo
+            val shutter = nodes.said(context.getString(R.string.take_photo))
+            assertFalse(shutter.config.contains(SemanticsProperties.Disabled))
+            shutter.config[SemanticsActions.OnClick].action!!.invoke()
+            assertEquals(1, photos)
+            // 1.5 s since A2 of 21f (a second before), its 300 ms coming in included, then 350 ms
+            // going into the band: 1.85 s at least (the load of the machine only makes it longer)
+            while (shown == 0 && System.nanoTime() - start < 6_000_000_000) pass(16)
+            val millis = (System.nanoTime() - start) / 1_000_000
+            assertEquals("still shown after 6 s", 1, shown)
+            assertTrue("gone after $millis ms", millis >= 1800)
+        } finally {
+            ShadowChoreographer.setPaused(false)
+        }
+    }
+
+    /** A white sheet of paper, the image of a page processed. */
+    private val sheet: ImageBitmap
+        get() =
+            Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888)
+                .apply { eraseColor(android.graphics.Color.WHITE) }
+                .asImageBitmap()
+
+    /** The middle of the page processed shown big: 20 × 20 pixels. */
+    private fun middleOfThePage(activity: ComponentActivity): Rect {
+        val big = nodes(activity).tagged(PROCESSED_PAGE_TAG).single().boundsInRoot
+        return Rect(big.center.x - 10, big.center.y - 10, big.center.x + 10, big.center.y + 10)
+    }
+
+    /**
+     * A2 of 21f: "passer à 1.5 s et mettre une animation + assombrir la caméra pour faire ressortir
+     * le scan". The page comes in (it grows and appears) instead of being there at once. Its 1.5 s:
+     * [aPageProcessedIsShownBigOneAndAHalfSecondsWhileTheShutterStaysReady].
+     */
+    @Test
+    fun aPageProcessedComesIn() {
+        // The frames of the choreographer only as the clock is moved on (else it goes through the
+        // whole animation at once)
+        ShadowChoreographer.setPaused(true)
+        try {
+            var processed by mutableStateOf<TakenPage?>(null)
+            val activity = compose { Camera(processedPage = processed, processedImage = sheet) }
+            processed = page("one")
+            Snapshot.sendApplyNotifications()
+            // A few frames: the page there, coming in
+            repeat(3) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }
+            assertTrue(
+                "no animation: the page is there at once",
+                count(drawn(activity), middleOfThePage(activity), Color.White) < 400,
+            )
+            // Then in
+            repeat(30) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }
+            assertEquals(400, count(drawn(activity), middleOfThePage(activity), Color.White))
+        } finally {
+            ShadowChoreographer.setPaused(false)
+        }
+    }
+
+    /**
+     * A2 of 21f: the preview darkens around the page processed shown big, to make it stand out; the
+     * shutter, over the shade, stays ready.
+     */
+    @Test
+    fun thePreviewIsDarkenedAroundAPageProcessedWhileTheShutterStaysReady() {
+        // The page in at once
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+        var photos = 0
         val activity = compose {
             Camera(
                 onCapture = { photos++ },
                 processedPage = page("one"),
-                processedImage = sheet.asImageBitmap(),
-                onProcessedPageShown = { shown++ },
+                processedImage = sheet,
             )
         }
         val nodes = nodes(activity)
         val preview = nodes.tagged("preview").single().boundsInRoot
-        val big = nodes.tagged(PROCESSED_PAGE_TAG).single().boundsInRoot
-        assertTrue(
-            "the page is big, over the preview: $big, preview $preview",
-            big.height > preview.height / 2 &&
-                big.top >= preview.top &&
-                big.bottom <= preview.bottom,
+        val shown = drawn(activity)
+        assertEquals(
+            "the page is not there",
+            400,
+            count(shown, middleOfThePage(activity), Color.White),
+        )
+        // The preview around the page: a strip along its left edge, beside the page
+        val strip =
+            Rect(preview.left + 2, preview.center.y - 20, preview.left + 12, preview.center.y + 20)
+        assertEquals(
+            "the preview is not darkened around the page",
+            0,
+            count(shown, strip, Color(0xFFE9E6DF)),
         )
         // The shutter is there and takes a photo
         val shutter = nodes.said(context.getString(R.string.take_photo))
         assertFalse(shutter.config.contains(SemanticsProperties.Disabled))
         shutter.config[SemanticsActions.OnClick].action!!.invoke()
         assertEquals(1, photos)
-        pass(600)
-        assertEquals("gone too soon", 0, shown)
-        pass(1200)
-        assertEquals("still shown after 1.8 s", 1, shown)
     }
 }

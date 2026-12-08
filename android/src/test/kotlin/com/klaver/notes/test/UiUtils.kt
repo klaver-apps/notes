@@ -326,7 +326,7 @@ fun navigateTo(fragmentId: Int) {
         R.id.Notes -> navigateBackToNotesOverview()
         R.id.Settings -> clickOverflowMenuItem(com.klaver.commons.R.string.settings)
         R.id.Labels -> clickOverflowMenuItem(R.string.edit_labels)
-        R.id.Deleted -> clickOverflowMenuItem(R.string.deleted)
+        R.id.Deleted -> clickOverflowMenuItem(R.string.deleted_chip)
         R.id.Archived -> clickOverflowMenuItem(R.string.archived)
         R.id.Reminders ->
             onView(allOf(withText(R.string.reminders), isDescendantOfA(withId(R.id.FilterChips))))

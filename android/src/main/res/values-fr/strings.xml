@@ -34,8 +34,8 @@
     <string name="auto_backups_folder_hint">Dossier dans lequel toutes les sauvegardes automatiques seront stockées.</string>
     <string name="auto_backups_folder_rechoose">Vous devez re-sélectionner votre dossier de sauvegarde afin que Notes ait l\'autorisation d\'y écrire.\nVous pouvez également appuyer sur Annuler pour ignorer l\'importation du chemin du dossier de sauvegarde.</string>
     <string name="auto_backups_folder_set">Configurer d\'abord le Dossier des sauvegardes</string>
-    <string name="auto_remove_deleted_notes">Supprimer automatiquement et définitivement les notes supprimées après</string>
-    <string name="auto_remove_deleted_notes_hint">En activant cette option, les notes supprimées seront définitivement effacées au bout de X jours.</string>
+    <string name="auto_remove_deleted_notes">Supprimer automatiquement et définitivement les notes de la corbeille après</string>
+    <string name="auto_remove_deleted_notes_hint">En activant cette option, les notes de la corbeille seront définitivement effacées au bout de X jours.</string>
     <string name="auto_save_after_idle_time">Enregistrer la note après un temps d’inactivité défini</string>
     <string name="auto_sort_by_checked">Trier les éléments cochés à la fin</string>
     <string name="auto_sort_by_checked_timestamp">Trier les éléments cochés par date de sélection</string>
@@ -588,7 +588,7 @@
     <string name="empty_lists_title">Aucune liste</string>
     <string name="empty_lists_message">Courses, valise, tâches…</string>
     <string name="empty_deleted_title">La corbeille est vide</string>
-    <string name="empty_deleted_message">Les notes supprimées y restent jusqu\'à ce que vous la vidiez.</string>
+    <string name="empty_deleted_message">Les notes mises à la corbeille y restent jusqu\'à ce que vous la vidiez.</string>
     <string name="empty_archived_title">Aucune note archivée</string>
     <string name="empty_label_title">Aucune note avec ce libellé</string>
     <string name="empty_unlabeled_title">Toutes vos notes ont un libellé</string>
@@ -649,11 +649,11 @@
     </plurals>
     <string name="empty_bin">Vider la corbeille…</string>
     <string name="delete_forever_consequence">Cette action est définitive. Les images, fichiers et enregistrements de ces notes sont aussi supprimés.</string>
-    <string name="move_to_bin_consequence">Les notes supprimées restent dans la corbeille jusqu\'à ce que vous la vidiez.</string>
+    <string name="move_to_bin_consequence">Les notes restent dans la corbeille jusqu\'à ce que vous la vidiez.</string>
     <plurals name="move_notes_to_bin_title">
-        <item quantity="one">Supprimer cette note ?</item>
-        <item quantity="many">Supprimer %1$d notes ?</item>
-        <item quantity="other">Supprimer %1$d notes ?</item>
+        <item quantity="one">Mettre cette note à la corbeille ?</item>
+        <item quantity="many">Mettre %1$d notes à la corbeille ?</item>
+        <item quantity="other">Mettre %1$d notes à la corbeille ?</item>
     </plurals>
     <plurals name="delete_notes_forever_title">
         <item quantity="one">Supprimer cette note définitivement ?</item>
@@ -733,6 +733,12 @@
     <string name="hidden_note_notification">Touche pour l\'afficher</string>
     <string name="archived_chip">Archivées</string>
     <string name="deleted_chip">Corbeille</string>
+    <string name="move_to_bin">Mettre à la corbeille</string>
+    <plurals name="moved_to_bin_selected_notes">
+        <item quantity="one">%1$d note mise à la corbeille</item>
+        <item quantity="many">%1$d notes mises à la corbeille</item>
+        <item quantity="other">%1$d notes mises à la corbeille</item>
+    </plurals>
     <!-- Synchronisation entre appareils : écran « Appareils » (appairage) -->
     <string name="sync_section">Synchronisation</string>
     <string name="sync_devices">Appareils</string>

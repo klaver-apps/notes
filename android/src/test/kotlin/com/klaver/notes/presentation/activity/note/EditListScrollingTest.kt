@@ -155,6 +155,43 @@ class EditListScrollingTest {
         }
     }
 
+    /**
+     * A1 of 21f: as in a note, the title goes to the top bar as soon as it is out of view, without
+     * waiting for the progress under it to leave too.
+     */
+    @Test
+    fun `the title goes to the top bar as soon as it is scrolled away, the progress still in view`() {
+        val editor = open(insertList())
+        try {
+            val header = editor.view(R.id.NoteHeader)
+            val title = editor.view(R.id.EnterTitle)
+            val progress = editor.view(R.id.ListProgressLayout)
+            // Just past the bottom of the text of the title: the progress is still on screen
+            editor.list.scrollBy(0, header.top + title.bottom - title.paddingBottom + 1)
+            frames()
+            assertTrue(
+                "the progress is still in view",
+                header.parent === editor.list && header.top + progress.bottom > 0,
+            )
+            assertEquals(
+                "title out of view, not in the top bar",
+                View.VISIBLE,
+                editor.view(R.id.CompactHeader).visibility,
+            )
+            assertEquals(
+                "Courses",
+                editor.activity.findViewById<android.widget.TextView>(R.id.CompactTitle).text,
+            )
+
+            // Back up: the title in view again leaves the top bar
+            editor.list.scrollToPosition(0)
+            frames()
+            assertEquals(View.INVISIBLE, editor.view(R.id.CompactHeader).visibility)
+        } finally {
+            editor.close()
+        }
+    }
+
     @Test
     fun `a search result out of sight is scrolled to`() {
         val editor = open(insertList())

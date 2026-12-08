@@ -1120,8 +1120,10 @@ abstract class EditActivity(private val type: Type) :
     private var compactHeaderShown = false
 
     /**
-     * Top bar of the design system: once the title (and the progress of a list) of the content have
-     * scrolled out of view, they appear in the bar, between "back" and its actions.
+     * Top bar of the design system: once the title of the content has scrolled out of view, it
+     * appears in the bar, between "back" and its actions, with the progress of a list (A1 of 21f:
+     * without waiting for the progress under the title to leave too; a list without a title waits
+     * for its progress).
      */
     protected fun updateCompactHeader() {
         val header = binding.CompactHeader
@@ -1139,8 +1141,8 @@ abstract class EditActivity(private val type: Type) :
         }
         binding.CompactProgressLayout.isVisible = hasProgress
         val lastBottom =
-            if (hasProgress) binding.ListProgressLayout.bottom
-            else binding.EnterTitle.bottom - binding.EnterTitle.paddingBottom
+            if (title.isNotEmpty()) binding.EnterTitle.bottom - binding.EnterTitle.paddingBottom
+            else binding.ListProgressLayout.bottom
         val headerTop = noteHeaderTop()
         val show =
             (title.isNotEmpty() || hasProgress) && headerTop != null && headerTop + lastBottom <= 0
