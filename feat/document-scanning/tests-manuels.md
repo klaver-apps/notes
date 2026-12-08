@@ -39,6 +39,14 @@ Format : **titre**, action, « → » résultat attendu.
 Points écrits par les agents de 21f (corrections après le test de 21e, le 2026-12-08). 21e : tout validé sauf les retours repris
 dans 21f.
 
+### Téléphone (lot A)
+
+1. **Titre d'une liste** (A1) : une longue liste avec un titre, faire défiler doucement → le titre (et sa progression) passe dans la barre du haut dès que le titre sort de l'écran, comme dans une note.
+2. **Page après la photo** (A2) : Scanner, prendre une page → la page traitée arrive en grandissant, l'aperçu s'assombrit autour, elle reste 1,5 s puis descend dans la bande ; une autre photo pendant ce temps → prise.
+3. **Ordre des réglages** (A3) : ⋮ › Settings → « Synchronisation » avant « Backups ».
+4. **Page grise après une synchro** (A4) : document ouvert sur le téléphone, une page ajoutée ou retravaillée sur le PC, synchro → la page se dessine d'elle-même (plus de gris avec l'icône PDF), sans quitter le document.
+5. **« Bin »** (A5) : ⋮ → « Bin » ; sélection d'une note → « Move to bin », « Move this note to the bin? », bouton « Move to bin », message « Moved 1 note to the bin » ; dans la note › ⋮ → « Move to bin » ; dans la corbeille → « Delete forever » inchangé ; en français → « Corbeille », « Mettre à la corbeille ».
+
 ### PC et corbeille (lot B)
 
 1. **Ouvrir après l'export** (B1) : PC, un document › ⋮ › « Exporter en PDF… » → le message « Exporté dans « … » » a « Ouvrir », qui ouvre le PDF dans Okular ; « Enregistrer les pages en JPEG… » → « Ouvrir » ouvre le dossier ; sélection de notes › « Exporter… » → « Ouvrir » aussi.

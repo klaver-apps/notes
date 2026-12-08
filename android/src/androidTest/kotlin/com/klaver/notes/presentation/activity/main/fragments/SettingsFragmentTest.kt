@@ -232,7 +232,7 @@ class SettingsFragmentTest : UiTestBase() {
         // The editor moves the note to the bin, deleted for good from there
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, click()))
         R.string.tap_for_more_options.byContentDescription().perform(click())
-        CommonsR.string.delete.byText().perform(click())
+        R.string.move_to_bin.byText().perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
         navigateTo(R.id.Deleted)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
@@ -304,9 +304,9 @@ class SettingsFragmentTest : UiTestBase() {
         assertLogAppeared("ExportExtensions", "Finished backup ")
 
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
-        CommonsR.string.delete.byContentDescription().perform(click())
+        R.string.move_to_bin.byContentDescription().perform(click())
         // Moving to the bin asks first
-        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
+        R.string.move_to_bin.byText(withId(android.R.id.button1)).perform(click())
         onView(withText("Test Foo")).check(doesNotExist())
         navigateTo(R.id.Deleted)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))

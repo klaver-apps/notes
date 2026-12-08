@@ -481,6 +481,101 @@ class DocumentPageViewerTest {
         }
     }
 
+    /** How many pixels of [activity] are red (one in a hundred looked at). */
+    private fun redPixels(activity: ComponentActivity): Int {
+        val view = activity.window.decorView
+        val shown =
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+                view.draw(android.graphics.Canvas(it))
+            }
+        var red = 0
+        for (y in 0 until shown.height step 10) {
+            for (x in 0 until shown.width step 10) {
+                val pixel = shown.getPixel(x, y)
+                if (
+                    android.graphics.Color.red(pixel) > 200 &&
+                        android.graphics.Color.green(pixel) < 60 &&
+                        android.graphics.Color.blue(pixel) < 60
+                ) {
+                    red++
+                }
+            }
+        }
+        return red
+    }
+
+    /**
+     * A4 of 21f (the user, after C1 of 21e): a page changed by the synchronisation while the
+     * document is open stayed grey with the icon of a PDF until the document was opened again. The
+     * page comes before its file (the files of the pages follow the notes): drawn once its file is
+     * there, an imported PDF as an image.
+     */
+    @Test
+    fun aPageOfAPdfWhoseFileComesAfterItIsDrawnOnceTheFileIsThere() {
+        val folder = kotlin.io.path.createTempDirectory("pages").toFile()
+        val file = File(folder, "doc.pdf")
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 1,
+            )
+        val renderer = RedPdfPages()
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(pdf),
+                    emptyMap(),
+                    pdf.id,
+                    documentPageImages({ null }, { file }, renderer),
+                    actions,
+                )
+            }
+            settle()
+            assertEquals("drawn without its file", 0, redPixels(activity))
+
+            // Its file received from the other device
+            file.writeText("%PDF-1.4")
+            settle()
+            assertTrue("still grey once its file is there", redPixels(activity) > 1000)
+        } finally {
+            renderer.release()
+            folder.deleteRecursively()
+        }
+    }
+
+    /** A4 of 21f: the same for a page that is an image. */
+    @Test
+    fun aPageWhoseImageComesAfterItIsDrawnOnceTheImageIsThere() {
+        val folder = kotlin.io.path.createTempDirectory("pages").toFile()
+        val file = File(folder, "page-auto.jpg")
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(page),
+                    emptyMap(),
+                    page.id,
+                    documentPageImages({ file }, { null }, RedPdfPages()),
+                    actions,
+                )
+            }
+            settle()
+            assertEquals("drawn without its image", 0, redPixels(activity))
+
+            // Its image received from the other device
+            file.outputStream().use {
+                Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888)
+                    .apply { eraseColor(android.graphics.Color.RED) }
+                    .compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            settle()
+            assertTrue("still grey once its image is there", redPixels(activity) > 1000)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     /**
      * A29 of 21b, on the Pixel 7, where only a page or two are kept as drawn (13 MB each): page 12
      * kept compressed only, "Go to page" 12 makes it ready before scrolling there, then it shows in

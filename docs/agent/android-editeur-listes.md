@@ -52,7 +52,9 @@ avec un service d'accessibilité ou d'autofill.
   pas en page le reste de la fenêtre. Le curseur garde 40 dp de marge (`requestChildRectangleOnScreen`, comme
   `EditorScrollView`). Barre de défilement : section suivante.
 - **`EditActivity`** passe par `contentScroller` (la vue défilante ou la liste), `contentParts` (vues teintes à la couleur de
-  la note) et `noteHeaderTop` (titre et progression dans la barre du haut une fois sortis de l'écran).
+  la note) et `noteHeaderTop` (titre et progression dans la barre du haut dès que le titre est sorti de l'écran, sans
+  attendre la progression comme avant A1 de 21f ; une liste sans titre attend sa progression ; `updateCompactHeader`,
+  test `EditListScrollingTest`). Le PC n'a pas l'équivalent pour le titre (il est dans l'onglet), seulement la progression.
 
 ## Barre de défilement
 

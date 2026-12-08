@@ -102,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonSize
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
+import com.klaver.commons.compose.theme.ardoise.ArdoiseMotion
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.presentation.view.note.document.WorkIndicator
@@ -129,14 +130,20 @@ internal const val SHUTTER_SHADE_TAG = "shutter-shade"
 private const val ERROR_SHOWN_MS = 1500L
 
 /**
- * How long a page processed stays big over the preview, then how long it takes to go into the band
- * (A4 of 21e, 10.2: "a short big thumbnail", about a second).
+ * How long a page processed stays big over the preview, its coming in included, then how long it
+ * takes to go into the band (A4 of 21e, 10.2: "a short big thumbnail"; 1.5 s since A2 of 21f).
  */
-private const val PROCESSED_PAGE_SHOWN_MS = 1000L
+private const val PROCESSED_PAGE_SHOWN_MS = 1500L
 private const val PROCESSED_PAGE_LEAVE_MS = 350
+
+/** How small the page processed is when it starts coming in (A2 of 21f). */
+private const val PROCESSED_PAGE_ENTER_SCALE = 0.85f
 
 /** The page processed shown big over the preview, for the tests. */
 internal const val PROCESSED_PAGE_TAG = "processed-page"
+
+/** The shade over the preview while a page processed is shown big, for the tests. */
+internal const val PROCESSED_PAGE_SCRIM_TAG = "processed-page-scrim"
 
 /** The longest side of the image of the page processed shown big, in pixels. */
 private const val PROCESSED_IMAGE_SIDE = 1200
@@ -519,9 +526,10 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * The page just processed (cropped, straightened), big over the preview about a second, then going
- * down into the band (A4 of 21e, 10.2). Nothing until its image is read. Under the controls: the
- * shutter, drawn over it, stays ready.
+ * The page just processed (cropped, straightened), big over the preview: it comes in (grows and
+ * appears) while the preview darkens under it, to stand out (A2 of 21f), stays 1.5 s, then goes
+ * down into the band as the preview clears (A4 of 21e, 10.2). Nothing until its image is read.
+ * Under the controls: the shutter, drawn over it, stays ready.
  */
 @Composable
 private fun BoxScope.ProcessedPagePreview(
@@ -530,13 +538,26 @@ private fun BoxScope.ProcessedPagePreview(
     onShown: () -> Unit,
 ) {
     if (image == null) return
+    val enter = remember(page.page.id) { Animatable(0f) }
     val leave = remember(page.page.id) { Animatable(0f) }
     val shown by rememberUpdatedState(onShown)
     LaunchedEffect(page.page.id) {
-        delay(PROCESSED_PAGE_SHOWN_MS)
+        enter.animateTo(
+            1f,
+            tween(ArdoiseMotion.SCREEN_MS, easing = ArdoiseMotion.Decelerate),
+        )
+        delay(PROCESSED_PAGE_SHOWN_MS - ArdoiseMotion.SCREEN_MS)
         leave.animateTo(1f, tween(PROCESSED_PAGE_LEAVE_MS))
         shown()
     }
+    // The preview darkened under the page (the scrim of Ardoise), the controls drawn over it
+    val scrim = ArdoiseTheme.colors.scrim
+    Box(
+        Modifier.matchParentSize()
+            .testTag(PROCESSED_PAGE_SCRIM_TAG)
+            .graphicsLayer { alpha = enter.value * (1f - leave.value) }
+            .background(scrim)
+    )
     Box(
         Modifier.matchParentSize()
             .padding(
@@ -554,16 +575,23 @@ private fun BoxScope.ProcessedPagePreview(
             contentScale = ContentScale.Fit,
             modifier =
                 Modifier.aspectRatio(image.width.toFloat() / image.height)
-                    .testTag(PROCESSED_PAGE_TAG)
                     .graphicsLayer {
-                        // Smaller and lower as it leaves, towards the band under the preview
+                        // Growing as it comes in, from its middle; smaller and lower as it leaves,
+                        // towards the band under the preview
+                        val come = enter.value
                         val gone = leave.value
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                        scaleX = 1f - 0.85f * gone
-                        scaleY = 1f - 0.85f * gone
+                        transformOrigin =
+                            if (gone > 0f) TransformOrigin(0.5f, 1f) else TransformOrigin.Center
+                        val scale =
+                            (PROCESSED_PAGE_ENTER_SCALE +
+                                (1f - PROCESSED_PAGE_ENTER_SCALE) * come) * (1f - 0.85f * gone)
+                        scaleX = scale
+                        scaleY = scale
                         translationY = gone * size.height * 0.5f
-                        alpha = 1f - gone
+                        alpha = come * (1f - gone)
                     }
+                    // Inside the layer: its bounds are those drawn
+                    .testTag(PROCESSED_PAGE_TAG)
                     .paper(),
         )
     }

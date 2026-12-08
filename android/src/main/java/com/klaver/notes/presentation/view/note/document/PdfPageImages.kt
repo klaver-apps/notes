@@ -42,4 +42,6 @@ fun documentPageImages(
 
         override fun keptPdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? =
             pdfOf(page)?.let { cache.kept(it, index, maxSide)?.asImageBitmap() }
+
+        override fun pdfFile(page: NotePage): File? = pdfOf(page)
     }

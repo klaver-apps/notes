@@ -37,8 +37,8 @@
     <string name="auto_backups_folder_hint">Folder in which all auto backups will be stored.</string>
     <string name="auto_backups_folder_rechoose">You need to re-choose your Backups Folder so that Notes has permission to write to it.\nYou can also press cancel to skip importing Backups Folder value</string>
     <string name="auto_backups_folder_set">Set up a Backups Folder above first</string>
-    <string name="auto_remove_deleted_notes">Auto remove deleted Notes permanently after</string>
-    <string name="auto_remove_deleted_notes_hint">By enabling this, Notes that were deleted will be permanently removed after X days</string>
+    <string name="auto_remove_deleted_notes">Auto remove notes in the bin permanently after</string>
+    <string name="auto_remove_deleted_notes_hint">By enabling this, notes in the bin will be permanently removed after X days</string>
     <string name="auto_save_after_idle_time">Auto save note after specified idle time</string>
     <string name="auto_sort_by_checked">Sort checked items to the end</string>
     <string name="auto_sort_by_checked_timestamp">Sort checked items by checked time</string>
@@ -591,7 +591,7 @@
     <string name="empty_lists_title">No lists yet</string>
     <string name="empty_lists_message">Groceries, packing, to-dos…</string>
     <string name="empty_deleted_title">The bin is empty</string>
-    <string name="empty_deleted_message">Deleted notes stay here until you empty the bin.</string>
+    <string name="empty_deleted_message">Notes moved to the bin stay here until you empty it.</string>
     <string name="empty_archived_title">No archived notes</string>
     <string name="empty_label_title">No notes with this label</string>
     <string name="empty_unlabeled_title">All your notes have a label</string>
@@ -652,10 +652,10 @@
     </plurals>
     <string name="empty_bin">Empty bin…</string>
     <string name="delete_forever_consequence">This can\'t be undone. Images, files and recordings of these notes are deleted too.</string>
-    <string name="move_to_bin_consequence">Deleted notes stay in the bin until you empty it.</string>
+    <string name="move_to_bin_consequence">Notes stay in the bin until you empty it.</string>
     <plurals name="move_notes_to_bin_title">
-        <item quantity="one">Delete this note?</item>
-        <item quantity="other">Delete %1$d notes?</item>
+        <item quantity="one">Move this note to the bin?</item>
+        <item quantity="other">Move %1$d notes to the bin?</item>
     </plurals>
     <plurals name="delete_notes_forever_title">
         <item quantity="one">Delete this note forever?</item>
@@ -732,6 +732,12 @@
     <string name="hidden_note_notification">Tap to show it</string>
     <string name="archived_chip">Archived</string>
     <string name="deleted_chip">Bin</string>
+    <!-- The bin (A5 of 21f): what moves notes there says "bin", deleting for good keeps "Delete" -->
+    <string name="move_to_bin">Move to bin</string>
+    <plurals name="moved_to_bin_selected_notes">
+        <item quantity="one">Moved %1$d note to the bin</item>
+        <item quantity="other">Moved %1$d notes to the bin</item>
+    </plurals>
     <!-- Synchronisation entre appareils : écran « Appareils » (appairage) -->
     <string name="sync_section">Synchronisation</string>
     <string name="sync_devices">Devices</string>
