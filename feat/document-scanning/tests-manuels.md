@@ -12,7 +12,7 @@
 
 ## Déjà fait
 
-Sept passages (2026-12-04 au 06) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A34 de
+Huit passages (2026-12-04 au 08) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A34 de
 [21b](document-scanning/21b-essais-interface-android.md) et P6 à P17 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
 `ConsumerBase … abandoned!` à la fermeture de la caméra sont acceptées (A33 : écrites par `ImageReader.close()` d'Android 17 ; `adb logcat ConsumerBase:S …` pour les masquer). Mesure de 20 pages en Wi-Fi (2026-12-06, 7 sur 7 `ok`) : téléphone → PC 68,0 s création comprise (43 s de synchro), PC → téléphone 36,6 s.
 
@@ -33,19 +33,6 @@ Format : **titre**, action, « → » résultat attendu.
    ```bash
    export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-manuel --trial --sample-data"
    ```
-
-## Téléphone (Pixel 7)
-
-1. **Boutons de la caméra** (A34) : « Add pages » › « Scan » → « Finish » et la galerie plus gros qu'avant, toujours alignés.
-
-> ok
-
-## Choix à valider
-
-2. **Choix des sous-étapes et questions Q1 à Q17** : cocher dans [`choix-a-valider.md`](choix-a-valider.md) (fichier temporaire,
-   écrit par un agent) ; ajouter un mot sous la ligne quand un choix ne va pas.
-
-> fait sur la page html
 
 ## 21f
 
