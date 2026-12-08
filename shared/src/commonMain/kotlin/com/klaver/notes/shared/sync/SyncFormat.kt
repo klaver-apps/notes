@@ -38,8 +38,12 @@ object SyncFormat {
      *   raised with it, and a session between an app of the version 3 and an older one is refused
      *   on both devices, each one saying which app is to update ([compatible]). The messages
      *   themselves are those of the version 2.
+     * - 4: how much is left to exchange ([SyncChanges.left], [SyncAttachmentRequest.size],
+     *   [SyncAttachmentRequest.more], [SyncAttachmentRequest.moreBytes]), for the progress shown on
+     *   both devices (C1 of 21f of `feat/document-scanning`). Information only: an app of the
+     *   version 3 ignores them, [READABLE_SINCE] stays 3 and the two apps still synchronise.
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     /** The oldest version of this code able to read what this one writes. */
     const val READABLE_SINCE = 3

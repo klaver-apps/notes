@@ -30,12 +30,15 @@ import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseListDivider
 import com.klaver.notes.desktop.ardoise.ArdoiseListGroup
 import com.klaver.notes.desktop.ardoise.ArdoiseListRow
+import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
 import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
 import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.cancel
+import com.klaver.notes.desktop.resources.desktop_size_kb
+import com.klaver.notes.desktop.resources.desktop_size_mb
 import com.klaver.notes.desktop.resources.desktop_sync_update_notes_on_this_computer
 import com.klaver.notes.desktop.resources.sync_computer_footer
 import com.klaver.notes.desktop.resources.sync_connected
@@ -60,10 +63,11 @@ import com.klaver.notes.desktop.resources.sync_pairing_refused
 import com.klaver.notes.desktop.resources.sync_pairing_request
 import com.klaver.notes.desktop.resources.sync_pairing_waiting
 import com.klaver.notes.desktop.resources.sync_port_unavailable
+import com.klaver.notes.desktop.resources.sync_progress
+import com.klaver.notes.desktop.resources.sync_progress_of
 import com.klaver.notes.desktop.resources.sync_refuse
 import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
-import com.klaver.notes.desktop.resources.sync_status_syncing_file
 import com.klaver.notes.desktop.resources.sync_stopped
 import com.klaver.notes.desktop.resources.sync_this_computer
 import com.klaver.notes.desktop.resources.sync_update_newer_app
@@ -72,6 +76,7 @@ import com.klaver.notes.desktop.resources.sync_update_older_app
 import com.klaver.notes.desktop.resources.sync_update_other_device
 import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.desktop.resources.sync_visible_as
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
 import java.text.DateFormat
@@ -79,6 +84,7 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.TimeZone
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the screen of the devices, for the tests. */
@@ -88,6 +94,7 @@ object DevicesTags {
     const val PAIRING_ACCEPT = "pairing-accept"
     const val PAIRING_REFUSE = "pairing-refuse"
     const val FORGET_PREFIX = "forget-"
+    const val PROGRESS_PREFIX = "sync-progress-"
 }
 
 /**
@@ -280,6 +287,21 @@ private fun PairedDevices(
                     variant = ArdoiseButtonVariant.DangerPlain,
                 )
             }
+            syncingAmount(device)?.let { amount ->
+                // Over all the two devices exchange (C1 of 21f of feat/document-scanning)
+                ArdoiseProgressIndicator(
+                    label = stringResource(Res.string.sync_progress),
+                    linear = true,
+                    progress = { amount.fraction },
+                    modifier =
+                        Modifier.padding(
+                                start = ArdoiseDimens.space4,
+                                end = ArdoiseDimens.space4,
+                                bottom = ArdoiseDimens.space3,
+                            )
+                            .testTag(DevicesTags.PROGRESS_PREFIX + device.id),
+                )
+            }
             if (version) UpdateBanner(device)
         }
     }
@@ -321,15 +343,76 @@ private fun UpdateBanner(device: DeviceRow) {
 
 /**
  * Where the synchronisation with a device stands: connected or not, then up to date, synchronising
- * (and how far the file on its way is) or the date of the last synchronisation; or why it can't be
- * done.
+ * (and how far it is over all the two devices exchange) or the date of the last synchronisation; or
+ * why it can't be done.
  */
 @Composable
 private fun deviceStatus(device: DeviceRow): String =
-    deviceStatusParts(device).map { stringResource(it.text, *it.arguments) }.joinToString(" · ")
+    deviceStatusParts(device).map { it.text() }.joinToString(" · ")
 
-/** A text of [deviceStatusParts], with what it says. */
+/**
+ * A text of [deviceStatusParts], with what it says: values, or other parts (a size, "3.2 MB", in
+ * "3.2 MB of 40 MB").
+ */
 class StatusPart(val text: StringResource, vararg val arguments: Any)
+
+/** [StatusPart] as it is shown. */
+@Composable
+fun StatusPart.text(): String =
+    stringResource(text, *arguments.map { if (it is StatusPart) it.text() else it }.toTypedArray())
+
+/** [StatusPart] as it is shown, outside of a composition (the system tray). */
+suspend fun StatusPart.load(): String =
+    getString(text, *arguments.map { if (it is StatusPart) it.load() else it }.toTypedArray())
+
+/**
+ * What a synchronisation going on with [device] has to exchange, when there is a progress to show
+ * (the row of the screen, the menu, the system tray).
+ */
+fun syncingAmount(device: DeviceRow): SyncAmount? =
+    device.amount?.takeIf {
+        device.connected && !device.upToDate && device.problem?.isVersion != true
+    }
+
+/**
+ * "12 of 48 · 3.2 MB of 40 MB": the notes and files exchanged, then their bytes, the numbers as the
+ * session writes them.
+ */
+fun amountParts(amount: SyncAmount): List<StatusPart> {
+    val count =
+        StatusPart(
+            Res.string.sync_progress_of,
+            SystemFormats.decimal(amount.done.toDouble(), 0),
+            SystemFormats.decimal(amount.total.toDouble(), 0),
+        )
+    if (amount.bytesTotal <= 0) return listOf(count)
+    return listOf(
+        count,
+        StatusPart(
+            Res.string.sync_progress_of,
+            sizePart(amount.bytesDone),
+            sizePart(amount.bytesTotal),
+        ),
+    )
+}
+
+/**
+ * [bytes] as a short size, as Android writes it (`formatShortFileSize`, units of 1000): "600 kB",
+ * "2.4 MB", the number as the session writes numbers ([SystemFormats.decimal]).
+ */
+fun sizePart(bytes: Long): StatusPart =
+    if (bytes < MEGA) {
+        StatusPart(Res.string.desktop_size_kb, SystemFormats.decimal(bytes / KILO, 0))
+    } else {
+        StatusPart(
+            Res.string.desktop_size_mb,
+            SystemFormats.decimal(bytes / MEGA, if (bytes < TEN_MEGA) 1 else 0),
+        )
+    }
+
+private const val KILO = 1_000.0
+private const val MEGA = 1_000_000.0
+private const val TEN_MEGA = 10_000_000.0
 
 /**
  * The texts of the state of [device] ([deviceStatus]), in order: for the screens and for the system
@@ -354,14 +437,12 @@ fun deviceStatusParts(device: DeviceRow): List<StatusPart> {
     val state =
         when {
             device.connected && device.upToDate -> StatusPart(Res.string.sync_status_synced)
-            device.connected && device.filePercent != null ->
-                StatusPart(Res.string.sync_status_syncing_file, formatPercent(device.filePercent))
             device.connected -> StatusPart(Res.string.sync_status_syncing)
             device.lastSync != null ->
                 StatusPart(Res.string.sync_last_sync, formatSyncTime(device.lastSync))
             else -> StatusPart(Res.string.sync_never_synced)
         }
-    return listOf(link, state)
+    return listOf(link, state) + syncingAmount(device)?.let(::amountParts).orEmpty()
 }
 
 /** The date and the time of a synchronisation, as the session of the user writes them. */

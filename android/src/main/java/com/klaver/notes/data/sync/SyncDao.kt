@@ -88,6 +88,15 @@ abstract class SyncDao(private val database: NotesDatabase) {
         limit: Int = -1,
     ): List<DeletedNote>
 
+    /**
+     * How many of [getNoteChangesSince] and [getDeletedNotesSince] there are: what is left to send,
+     * for the progress shown on the screen "Devices".
+     */
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM NoteSync WHERE revision > :since AND (:exceptOrigin IS NULL OR origin IS NULL OR origin != :exceptOrigin)) + (SELECT COUNT(*) FROM DeletedNote WHERE revision > :since AND (:exceptOrigin IS NULL OR origin IS NULL OR origin != :exceptOrigin))"
+    )
+    abstract suspend fun countChangesSince(since: Long, exceptOrigin: String? = null): Int
+
     @Query("SELECT * FROM DeletedNote WHERE syncId = :syncId")
     abstract suspend fun getDeletedNote(syncId: String): DeletedNote?
 

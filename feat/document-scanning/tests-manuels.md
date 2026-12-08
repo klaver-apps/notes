@@ -54,6 +54,10 @@ dans 21f.
 3. **Corbeille, appareils séparés** (B3) : Wi-Fi du téléphone coupé, une liste et un document à la corbeille sur le téléphone, leur titre changé puis du texte écrit sur le PC ; Wi-Fi rétabli → les deux hors de la corbeille des deux côtés.
 4. **Corbeille, appareils connectés** (B3) : Wi-Fi allumé, une liste et un document à la corbeille sur le téléphone (ils y sont aussi sur le PC), puis sur le PC, ouverts depuis la Corbeille, titre changé puis texte écrit → ils quittent la corbeille sur le PC, puis sur le téléphone ; pareil dans l'autre sens (corbeille sur le PC, écrit sur le téléphone).
 
+### Les deux apps (lot C)
+
+1. **Progression de la synchro** (C1) : téléphone appairé au PC, un gros document (20 pages) fait sur le PC, téléphone sur l'écran « Appareils », puis menu de gauche et écran « Appareils » du PC → des deux côtés « Synchronisation… · 3 sur 21 · 4,1 Mo sur 38 Mo » (les nombres montent ensemble) et une barre sous la ligne de l'appareil (pourcentage et barre dans le menu du PC) ; plus de « fichier : 0 % » ; « À jour » sans barre à la fin.
+
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans

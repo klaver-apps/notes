@@ -16,6 +16,7 @@ import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.SyncState
 import com.klaver.notes.desktop.sync.deviceStatusParts
+import com.klaver.notes.desktop.sync.load
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,8 +148,7 @@ class DesktopTray(
                     sync.devices.isEmpty() -> listOf(getString(Res.string.sync_no_paired_device))
                     else ->
                         sync.devices.map { device ->
-                            val parts =
-                                deviceStatusParts(device).map { getString(it.text, *it.arguments) }
+                            val parts = deviceStatusParts(device).map { it.load() }
                             "${device.name} — ${parts.joinToString(" · ")}"
                         }
                 }

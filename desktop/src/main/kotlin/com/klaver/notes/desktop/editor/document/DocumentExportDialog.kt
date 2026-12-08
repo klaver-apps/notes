@@ -16,14 +16,11 @@ import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
 import com.klaver.notes.desktop.ardoise.ArdoiseTextField
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
-import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.desktop_export_confirm
 import com.klaver.notes.desktop.resources.desktop_export_pdf_title
 import com.klaver.notes.desktop.resources.desktop_export_searchable
 import com.klaver.notes.desktop.resources.desktop_open_with_default_app
-import com.klaver.notes.desktop.resources.desktop_size_kb
-import com.klaver.notes.desktop.resources.desktop_size_mb
 import com.klaver.notes.desktop.resources.export_file_name
 import com.klaver.notes.desktop.resources.export_quality
 import com.klaver.notes.desktop.resources.export_quality_balanced
@@ -35,6 +32,8 @@ import com.klaver.notes.desktop.resources.export_quality_low
 import com.klaver.notes.desktop.resources.export_quality_low_summary
 import com.klaver.notes.desktop.resources.export_size_unknown
 import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.sync.sizePart
+import com.klaver.notes.desktop.sync.text
 import com.klaver.notes.scancore.ScanQuality
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,23 +140,8 @@ internal fun qualitySummary(quality: ScanQuality): String =
         }
     )
 
-/**
- * [bytes] as a short size, as Android writes it (`formatShortFileSize`, units of 1000): "600 kB",
- * "2.4 MB", the number as the session writes numbers ([SystemFormats.decimal]).
- */
-@Composable
-internal fun fileSizeText(bytes: Long): String =
-    if (bytes < MEGA) {
-        stringResource(Res.string.desktop_size_kb, SystemFormats.decimal(bytes / KILO, 0))
-    } else {
-        stringResource(
-            Res.string.desktop_size_mb,
-            SystemFormats.decimal(bytes / MEGA, if (bytes < TEN_MEGA) 1 else 0),
-        )
-    }
+/** [bytes] as a short size, as Android writes it: "600 kB", "2.4 MB" ([sizePart]). */
+@Composable internal fun fileSizeText(bytes: Long): String = sizePart(bytes).text()
 
-private const val KILO = 1_000.0
-private const val MEGA = 1_000_000.0
-private const val TEN_MEGA = 10_000_000.0
 /** The dialog 520 wide (`.ddlg`). */
 private val DIALOG_WIDTH = 520.dp

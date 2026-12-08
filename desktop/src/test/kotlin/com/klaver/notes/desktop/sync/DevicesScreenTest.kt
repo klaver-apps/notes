@@ -3,6 +3,8 @@ package com.klaver.notes.desktop.sync
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.integration.SystemFormats
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.PairingSession
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -53,6 +56,12 @@ class DevicesScreenTest {
     private val pixel =
         DeviceRow("a".repeat(32), "Pixel 7", DeviceKind.PHONE, connected = true, upToDate = true)
     private val tablet = DeviceRow("b".repeat(32), "Tablette", DeviceKind.PHONE, connected = false)
+
+    /** 12 of 48 notes and files exchanged, 3.2 MB of 40 MB. */
+    private val going = SyncAmount(12, 48, 3_200_000, 40_000_000)
+
+    private fun SemanticsNode.progress(): Float =
+        config[SemanticsProperties.ProgressBarRangeInfo].current
 
     @Test fun noDeviceLight() = capture("Devices_empty_light", base, darkTheme = false)
 
@@ -112,8 +121,14 @@ class DevicesScreenTest {
             onNodeWithText("The paired devices can’t be read", substring = true).assertIsDisplayed()
         }
 
+    /**
+     * C1 of 21f of `feat/document-scanning`: "the sync doesn't give enough information, I just have
+     * 'Synchronising... File: 0%'". The row says how far the synchronisation is over all the two
+     * devices exchange (notes and files both ways, then their bytes), with the linear bar of
+     * Ardoise under it; nothing of it once up to date.
+     */
     @Test
-    fun aLongFileOnItsWayShowsHowFarItIs() =
+    fun aSynchronisationGoingOnSaysHowFarItIsWithABar() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
             val state = MutableStateFlow(base.copy(devices = listOf(pixel.copy(upToDate = false))))
             setContent {
@@ -121,12 +136,21 @@ class DevicesScreenTest {
                     DevicesScreen(state.collectAsState().value, {}, {}, {}, {})
                 }
             }
+            val bar = { onNodeWithTag(DevicesTags.PROGRESS_PREFIX + pixel.id) }
             onNodeWithText("Connected · Synchronising…").assertIsDisplayed()
+            bar().assertDoesNotExist()
+            state.value = base.copy(devices = listOf(pixel.copy(upToDate = false, amount = going)))
+            onNodeWithText("Connected · Synchronising… · 12 of 48 · 3.2 MB of 40 MB")
+                .assertIsDisplayed()
+            bar().assertIsDisplayed()
+            assertEquals(going.fraction, bar().fetchSemanticsNode().progress(), 0.001f)
+            // Notes only: no bytes
             state.value =
-                base.copy(devices = listOf(pixel.copy(upToDate = false, filePercent = 40)))
-            onNodeWithText("Connected · Synchronising… file: 40%").assertIsDisplayed()
+                base.copy(devices = listOf(pixel.copy(upToDate = false, amount = SyncAmount(3, 7))))
+            onNodeWithText("Connected · Synchronising… · 3 of 7").assertIsDisplayed()
             state.value = base.copy(devices = listOf(pixel))
             onNodeWithText("Connected · Up to date").assertIsDisplayed()
+            bar().assertDoesNotExist()
             // The numbers of the session (French) in an English app
             SystemFormats.numberLocale = Locale.FRANCE
             try {
@@ -135,6 +159,23 @@ class DevicesScreenTest {
                 SystemFormats.reset()
             }
         }
+
+    @Test
+    fun aSynchronisationGoingOnLight() =
+        capture(
+            "Devices_syncing_light",
+            base.copy(devices = listOf(pixel.copy(upToDate = false, amount = going), tablet)),
+            darkTheme = false,
+        )
+
+    @Test
+    fun aSynchronisationGoingOnInFrenchDark() =
+        capture(
+            "Devices_syncing_fr_dark",
+            base.copy(devices = listOf(pixel.copy(upToDate = false, amount = going))),
+            darkTheme = true,
+            french = true,
+        )
 
     /**
      * C4 of 21e of `feat/document-scanning` (Q9, maquette P7): apps of versions that can't talk.

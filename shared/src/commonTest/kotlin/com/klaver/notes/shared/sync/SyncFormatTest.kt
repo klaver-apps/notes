@@ -103,10 +103,12 @@ class SyncFormatTest {
                 deleted = listOf(SyncNoteDeletion("00000000000000000000000000000000", 10, 99)),
                 upTo = 12,
                 more = true,
+                left = 40,
             ),
             SyncChanges(upTo = 0),
             SyncAck(12, listOf("0123456789abcdef0123456789abcdef")),
             SyncAttachmentRequest("ab".repeat(32), 4096),
+            SyncAttachmentRequest("cd".repeat(32), 0, size = 852, more = 3, moreBytes = 40_000),
             SyncAttachmentData("ab".repeat(32), 852, 0, 852),
         )
 
@@ -122,7 +124,7 @@ class SyncFormatTest {
     @Test
     fun messageCarriesItsTypeAndTheVersionOfTheFormat() {
         val text = SyncFormat.encode(SyncAck(5))
-        assertEquals("""{"type":"ack","format":3,"since":3,"upTo":5}""", text)
+        assertEquals("""{"type":"ack","format":4,"since":3,"upTo":5}""", text)
     }
 
     @Test
@@ -226,7 +228,8 @@ class SyncFormatTest {
      */
     @Test
     fun theFormatOfTheDocumentsCanNotBeReadByAnAppOfBefore() {
-        assertEquals(3, SyncFormat.VERSION)
+        // (4 since C1 of 21f: what is left to exchange, read by the version 3 too)
+        assertEquals(4, SyncFormat.VERSION)
         assertEquals(3, SyncFormat.READABLE_SINCE)
         // What an app of the version 2 does of anything this one writes, its hello first:
         // "since" is above its version, it reads nothing of it and says it is to update
@@ -241,7 +244,7 @@ class SyncFormatTest {
         assertTrue(SyncFormat.compatible(version = 3, readableSince = 3))
         // A newer app that still writes what this one reads, and one that doesn't
         assertTrue(SyncFormat.compatible(version = 5, readableSince = 3))
-        assertFalse(SyncFormat.compatible(version = 5, readableSince = 4))
+        assertFalse(SyncFormat.compatible(version = 6, readableSince = 5))
     }
 
     @Test
@@ -355,18 +358,18 @@ class SyncFormatTest {
     fun messageOfANewerVersionThatThisOneWouldGetWrongIsRefused() {
         // A newer version changed the notes in a way an older one would lose: nothing is read
         val newer =
-            """{"type":"changes","format":7,"since":4,"upTo":3,"notes":[{"id":"0123456789abcdef","note":{"title":"New"}}]}"""
-        assertEquals(SyncDecoded.TooNew(7, 4), SyncFormat.decode(newer))
+            """{"type":"changes","format":7,"since":5,"upTo":3,"notes":[{"id":"0123456789abcdef","note":{"title":"New"}}]}"""
+        assertEquals(SyncDecoded.TooNew(7, 5), SyncFormat.decode(newer))
         // Even a kind of message this version doesn't know
         assertEquals(
-            SyncDecoded.TooNew(7, 4),
-            SyncFormat.decode("""{"type":"presence","format":7,"since":4}"""),
+            SyncDecoded.TooNew(7, 5),
+            SyncFormat.decode("""{"type":"presence","format":7,"since":5}"""),
         )
         // The hello of such a device tells before anything is exchanged
         val hello =
             assertIs<SyncDecoded.Message>(
                 SyncFormat.decode(
-                    """{"type":"hello","format":7,"since":1,"device":"pc","database":"db","version":7,"readableSince":4}"""
+                    """{"type":"hello","format":7,"since":1,"device":"pc","database":"db","version":7,"readableSince":5}"""
                 )
             )
         val peer = assertIs<SyncHello>(hello.message)
@@ -427,5 +430,34 @@ class SyncFormatTest {
         val decoded = SyncFormat.decodeNote("""{"type":"LIST","items":[{"body":"Milk"}]}""")
         assertEquals(listOf(NoteItem("Milk")), decoded.items)
         assertFalse(decoded.items[0].inProgress)
+    }
+
+    /**
+     * C1 of 21f: the format 4 tells what is left to exchange, for the progress shown on both
+     * devices. Information only: an app of the format 3 reads every message of the format 4 (it
+     * ignores what it doesn't know), and what an app of the format 3 writes is read without it.
+     */
+    @Test
+    fun whatIsLeftToExchangeIsReadByAnAppOfTheFormat3() {
+        val changes = SyncChanges(upTo = 12, more = true, left = 40)
+        val request = SyncAttachmentRequest("ab".repeat(32), size = 852, more = 3, moreBytes = 9)
+        for (message in listOf(changes, request)) {
+            val content = SyncFormat.json.parseToJsonElement(SyncFormat.encode(message)).jsonObject
+            // "since" is not above 3: an app of the format 3 doesn't refuse it
+            assertEquals(3, content.getValue("since").jsonPrimitive.int)
+            assertTrue(SyncFormat.compatible(version = 3, readableSince = 3))
+        }
+        // As an app of the format 3 writes them
+        val third = """{"type":"changes","format":3,"since":3,"upTo":12,"more":true}"""
+        assertEquals(
+            SyncChanges(upTo = 12, more = true, left = null),
+            assertIs<SyncDecoded.Message>(SyncFormat.decode(third)).message,
+        )
+        val asked =
+            """{"type":"attachment-request","format":3,"since":3,"sha256":"${"ab".repeat(32)}"}"""
+        assertEquals(
+            SyncAttachmentRequest("ab".repeat(32)),
+            assertIs<SyncDecoded.Message>(SyncFormat.decode(asked)).message,
+        )
     }
 }

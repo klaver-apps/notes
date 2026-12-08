@@ -91,6 +91,11 @@ data class SyncLabels(
  * @property upTo the receiver has, once this message is applied, every change of the sender up to
  *   this revision (what it acknowledges with [SyncAck])
  * @property more whether other messages follow for the changes that are left
+ * @property left with [more]: how many notes changed and notes deleted for good follow in other
+ *   messages, as the sender counted them when it sent this one (format 4, information only: the
+ *   receiver shows how far the synchronisation is,
+ *   [com.klaver.notes.shared.sync.engine.SyncAmount]); `null` from an app of before, which doesn't
+ *   tell it
  */
 @Serializable
 @SerialName("changes")
@@ -99,6 +104,7 @@ data class SyncChanges(
     val deleted: List<SyncNoteDeletion> = emptyList(),
     val upTo: Long,
     val more: Boolean = false,
+    val left: Int? = null,
 ) : SyncMessage
 
 /**
@@ -179,11 +185,24 @@ data class SyncAck(val upTo: Long, val merged: List<String> = emptyList()) : Syn
 /**
  * Asks for the content of an attachment.
  *
+ * The other properties are information only (format 4), for the device that sends the files to show
+ * how far the synchronisation is ([com.klaver.notes.shared.sync.engine.SyncAmount]); `null` from an
+ * app of before, which doesn't tell them.
+ *
  * @property offset the bytes already received, to go on after an interruption
+ * @property size the bytes of the whole content, as the notes of the asker give it
+ * @property more how many other files the asker still wants after this one
+ * @property moreBytes the bytes of these other files
  */
 @Serializable
 @SerialName("attachment-request")
-data class SyncAttachmentRequest(val sha256: String, val offset: Long = 0) : SyncMessage
+data class SyncAttachmentRequest(
+    val sha256: String,
+    val offset: Long = 0,
+    val size: Long? = null,
+    val more: Int? = null,
+    val moreBytes: Long? = null,
+) : SyncMessage
 
 /**
  * Announces [length] bytes of the content of an attachment, from [offset], that follow this message

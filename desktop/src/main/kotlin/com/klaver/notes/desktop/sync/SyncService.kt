@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.sync.engine.SyncFailure
 import com.klaver.notes.shared.sync.engine.SyncProgress
 import com.klaver.notes.shared.sync.engine.SyncRunner
@@ -50,8 +51,9 @@ data class SyncOptions(val port: Int = SyncTransport.PORT, val discovery: Boolea
  *
  * @property connected its channel is open: what changes on either device goes to the other at once
  * @property upToDate with [connected]: both devices have everything of each other
- * @property filePercent with [connected]: how far the file being received or sent is, from 0 to
- *   100, `null` when none is on its way (a long file on a slow network shows that it moves)
+ * @property amount with [connected]: how far the synchronisation is over all the two devices
+ *   exchange (notes, files, bytes, both ways), `null` when nothing is on its way (C1 of 21f of
+ *   `feat/document-scanning`: a long file on a slow network shows that it moves)
  * @property lastSync when they last had (milliseconds), `null` if never
  * @property problem why the last synchronisation stopped, if it did
  */
@@ -61,7 +63,7 @@ data class DeviceRow(
     val kind: DeviceKind,
     val connected: Boolean,
     val upToDate: Boolean = false,
-    val filePercent: Int? = null,
+    val amount: SyncAmount? = null,
     val lastSync: Long? = null,
     val problem: SyncProblem? = null,
 )
@@ -534,10 +536,11 @@ class SyncService(
                                 kind = it.kind,
                                 connected = it.id in connected,
                                 upToDate = it.id in connected && progress[it.id]?.settled == true,
-                                filePercent =
-                                    progress[it.id]?.filePercent?.takeIf { _ ->
-                                        it.id in connected
-                                    },
+                                amount =
+                                    progress[it.id]
+                                        ?.takeIf { now -> it.id in connected && !now.settled }
+                                        ?.amount
+                                        ?.takeUnless { amount -> amount.isEmpty },
                                 lastSync = lastSync[it.id],
                                 problem = problems[it.id],
                             )

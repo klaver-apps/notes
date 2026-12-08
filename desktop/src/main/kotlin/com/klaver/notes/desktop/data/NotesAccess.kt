@@ -152,6 +152,25 @@ open class NotesReader internal constructor(internal val sql: Sql) {
             row = ::deletedNote,
         )
 
+    /**
+     * How many notes [noteChangesSince] and [deletedNotesSince] give: what is left to send, for the
+     * progress the screens show.
+     */
+    fun changesCountSince(since: Long, exceptOrigin: String? = null): Int =
+        (sql.long(
+                "SELECT COUNT(*) FROM Note WHERE revision > ? AND $NOT_FROM",
+                since,
+                exceptOrigin,
+                exceptOrigin,
+            ) +
+                sql.long(
+                    "SELECT COUNT(*) FROM DeletedNote WHERE revision > ? AND $NOT_FROM",
+                    since,
+                    exceptOrigin,
+                    exceptOrigin,
+                ))
+            .toInt()
+
     /** The trace of the deletion of this note on this computer, `null` if there is none. */
     fun deletedNote(id: String): DeletedNote? =
         sql.queryOne(

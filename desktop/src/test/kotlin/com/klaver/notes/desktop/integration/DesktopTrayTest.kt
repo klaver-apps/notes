@@ -12,6 +12,7 @@ import com.klaver.notes.desktop.integration.tray.TrayMenuItem
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.DeviceRow
 import com.klaver.notes.desktop.sync.SyncState
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.DeviceKind
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,14 +65,22 @@ class DesktopTrayTest {
         val devices =
             listOf(
                 DeviceRow("a", "Pixel 7", DeviceKind.PHONE, connected = true, upToDate = true),
-                DeviceRow("b", "Tablette", DeviceKind.PHONE, connected = true, filePercent = 40),
+                DeviceRow(
+                    "b",
+                    "Tablette",
+                    DeviceKind.PHONE,
+                    connected = true,
+                    amount = SyncAmount(12, 48, 3_200_000, 40_000_000),
+                ),
                 DeviceRow("c", "Vieux téléphone", DeviceKind.PHONE, connected = false),
             )
         val content = runBlocking { DesktopTray.trayContent(SyncState(devices = devices)) }
         val status = labels(content).filter { it.startsWith("(") }
         assertEquals(3, status.size)
         assertTrue(status[0], status[0].startsWith("(Pixel 7 — ") && "À jour" in status[0])
-        assertTrue(status[1], "40" in status[1])
+        // How far it is over all the two devices exchange (C1 of 21f)
+        assertTrue(status[1], "Synchronisation… · 12 sur 48 · 3" in status[1])
+        assertTrue(status[1], " Mo sur 40 Mo" in status[1])
         assertTrue(status[2], status[2].startsWith("(Vieux téléphone — "))
         assertEquals(3, content.toolTip.lines().size)
     }
@@ -198,7 +207,7 @@ class DesktopTrayTest {
                                 DeviceKind.PHONE,
                                 connected = true,
                                 upToDate = upToDate,
-                                filePercent = percent,
+                                amount = percent?.let { SyncAmount(it, 100) },
                             )
                         )
                 )

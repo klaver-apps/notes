@@ -272,6 +272,10 @@ class AndroidSyncStore(
         )
     }
 
+    override fun changesCount(peer: String, since: Long): Int = blocking {
+        dao.countChangesSince(since, exceptOrigin = peer)
+    }
+
     private suspend fun local(sync: NoteSync, baseNote: BaseNote): LocalNote {
         val note = baseNote.toNote().withSharedLinks()
         val attachments = note.attachmentKeys().mapNotNull { (kind, name) -> refOf(kind, name) }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -29,6 +30,7 @@ import com.klaver.notes.desktop.sync.formatPercent
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.DeviceKind
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
@@ -273,12 +275,21 @@ class LiveUpdateScreenTest {
             devices.value = listOf(pixel.copy(connected = true))
             waitForIdle()
             row().assertTextEquals("Pixel 7", "Synchronisation…")
-            devices.value = listOf(pixel.copy(connected = true, filePercent = 40))
+            onNodeWithTag(NavigationTags.DEVICE_PROGRESS_PREFIX + pixel.id).assertDoesNotExist()
+            // How far it is over all the two devices exchange, and the bar of Ardoise under the
+            // row (C1 of 21f of feat/document-scanning): 12 of 48, 3.2 MB of 40 MB
+            devices.value =
+                listOf(
+                    pixel.copy(connected = true, amount = SyncAmount(12, 48, 3_200_000, 40_000_000))
+                )
             waitForIdle()
-            row().assertTextEquals("Pixel 7", formatPercent(40))
+            row().assertTextEquals("Pixel 7", formatPercent(12))
+            onNodeWithTag(NavigationTags.DEVICE_PROGRESS_PREFIX + pixel.id).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.MENU).captureRoboImage("Menu_device_syncing_light.png")
             devices.value = listOf(pixel.copy(connected = true, upToDate = true))
             waitForIdle()
             row().assertTextEquals("Pixel 7", "À jour")
+            onNodeWithTag(NavigationTags.DEVICE_PROGRESS_PREFIX + pixel.id).assertDoesNotExist()
             // An app to update (C4 of 21e, maquette P7), in warning: said while the phone tries
             // again; another problem is to look at on the screen of the devices
             devices.value = listOf(pixel.copy(problem = SyncProblem.UPDATE_THIS_APP))

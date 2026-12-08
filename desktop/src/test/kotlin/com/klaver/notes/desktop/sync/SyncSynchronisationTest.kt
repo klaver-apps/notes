@@ -36,6 +36,7 @@ import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncDecoded
 import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.sync.SyncHello
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.sync.engine.SyncEnd
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
@@ -708,16 +709,21 @@ class SyncSynchronisationTest {
         )
     }
 
+    /**
+     * C1 of 21f of `feat/document-scanning`: the screens of the computer (devices, menu, system
+     * tray) show how far the synchronisation is over all the two devices exchange, not only the
+     * file on its way: the note and its file of the phone, with their bytes.
+     */
     @Test
-    fun longFileOnItsWayIsShownWithHowFarItIs() {
+    fun aSynchronisationShowsHowFarItIsOverAllItExchanges() {
         val paired = pair()
         val session = connect(paired)
         session.settle()
-        val shown = CopyOnWriteArrayList<Int>()
+        val shown = CopyOnWriteArrayList<SyncAmount>()
         val watcher =
             CoroutineScope(Dispatchers.Unconfined).launch {
                 service.state.collect { state ->
-                    state.devices.singleOrNull()?.filePercent?.let { shown += it }
+                    state.devices.singleOrNull()?.amount?.let { shown += it }
                 }
             }
 
@@ -736,10 +742,12 @@ class SyncSynchronisationTest {
         waitUntil { service.state.value.devices.single().upToDate }
         watcher.cancel()
 
-        // The screen "Devices" had something to show while the file came; nothing is left of it
-        assertTrue("$shown", shown.any { it in 1..99 })
-        assertEquals(shown.sorted(), shown.toList())
-        assertNull(service.state.value.devices.single().filePercent)
+        // 1 note and its file of 6 MB; the file moved the bar as it came; nothing left of it after
+        assertEquals("$shown", 2, shown.maxOfOrNull { it.total })
+        assertEquals("$shown", 6_000_000L, shown.maxOf { it.bytesTotal })
+        assertTrue("$shown", shown.any { it.bytesDone in 1 until 6_000_000 })
+        assertEquals(shown.map { it.bytesDone }.sorted(), shown.map { it.bytesDone })
+        assertNull(service.state.value.devices.single().amount)
     }
 
     /**

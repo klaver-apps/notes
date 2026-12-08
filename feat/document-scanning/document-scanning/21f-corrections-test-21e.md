@@ -151,6 +151,49 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   PC et écrits dans le vrai éditeur du téléphone, frappe par adb) : 12 vérifications sur 12. Le premier passage avait 4
   échecs, défaut du script (le PC n'écrit pas `folder` pour une note dans Notes : lu `// "NOTES"` depuis). Après : téléphone
   sans le PC d'essai, ses 48 notes, port 47231 libre, `/tmp/notes-sync-e2e` effacé.
+
+### Lot C (progression de la synchro)
+
+- **Avant** : chaque écran ne montrait que le fichier en cours (`SyncProgress.filePercent`, « Synchronising… file: 0% ») ;
+  aucun appareil ne savait combien de notes l'autre allait envoyer (seulement `more`), ni combien de fichiers il allait demander.
+- **C1 · progression globale** : `SyncAmount` (`:shared`, `SyncSession.amount`, publié dans `SyncProgress.amount`) compte tout
+  ce que les deux appareils échangent dans les deux sens depuis la dernière fois qu'ils étaient à jour : notes (et
+  suppressions définitives) et fichiers un par un, octets des fichiers (morceau par morceau) ; remis à zéro quand la session
+  est à jour. Chaque appareil compte ce qu'il envoie, ce qu'il reçoit et ce que l'autre lui annonce : **format 4**,
+  `SyncChanges.left` (notes après ce message, `SyncStore.changesCount`, `COUNT` en SQL sur Android et le PC) et
+  `SyncAttachmentRequest.size`, `more`, `moreBytes` (fichiers encore voulus). Information seulement : `VERSION = 4`,
+  `READABLE_SINCE` reste 3, une app au format 3 lit tout et synchronise comme avant (test `whatIsLeftToExchangeIsRead…` ;
+  face à elle, seul ce qui est arrivé est compté, `withAnAppOfBeforeWhatCameIsStillCounted`). Écrans : Android, ligne de
+  l'appareil de « Appareils » : « Disponible · Synchronisation… · 1 sur 11 · 1,0 Mo sur 4,2 Mo » et la barre linéaire
+  d'Ardoise de Commons (`ArdoiseProgressIndicator`, dans un `ComposeView` de `item_device.xml`) ; PC, même texte et même
+  barre sous la ligne de l'écran « Appareils », pourcentage et barre sous la ligne du menu de gauche, texte dans la barre
+  système (`StatusPart` accepte une partie dans une partie : la taille). « file: 40% » retiré (`sync_status_syncing_file`
+  supprimée ; nouvelles `sync_progress_of`, `sync_progress`, en et fr, communes aux deux apps). La taille « 3,2 Mo » du PC
+  vient de `sizePart` (déplacée de l'export, `fileSizeText` s'en sert). Statuts de debug : `progress` dans `--control
+  status` et `do status`.
+- **Rouges** (avant le câblage, `amount` vide ou non transmis aux écrans) : `SyncAmountTest` (`:shared`, 4 tests ; ex.
+  « SyncAmount(done=5, total=5…) expected:<30> but was:<5> » sans `left`, « total 2 » au lieu de 4 sans `more` de la
+  demande, chaque partie retirée le temps d'un essai) ; Android `SyncManagerTest` « a synchronisation tells how far it is over
+  all it exchanges » (« [] expected:<5> but was:<null> »), `DevicesScreenTest.aSynchronisationGoingOn…` (2 tests, « No
+  views … "Synchronising… · 1 of 11 · 1.0 MB of 4.2 MB" ») ; PC `SyncSynchronisationTest.aSynchronisationShowsHowFar…`
+  (« [] expected:<2> but was:<null> »), `DevicesScreenTest.aSynchronisationGoingOnSaysHowFarItIsWithABar`,
+  `LiveUpdateScreenTest` (« [Pixel 7, 12 %] »), `DesktopTrayTest.menuWithTheStateOfEachDevice`. Tous verts après.
+  `SyncFormatTest` adapté au format 4 (« un format plus récent » passe de `since` 4 à 5).
+- **Images** (regardées) : Android `DevicesScreenTest/13_syncing`, `14_syncing_french_dark` ; PC `Devices_syncing_light`,
+  `Devices_syncing_fr_dark`, `Menu_device_syncing_light`. Les autres images des appareils d'Android, réécrites par
+  l'enregistrement (animation), remises telles quelles ; vérification des deux côtés verte.
+- **Vérifié** : `:shared:jvmTest` (`*engine*`, `SyncFormatTest`), Android `SyncManagerTest`, `DevicesScreenTest`,
+  `AndroidSyncStoreTest`, `DocumentSyncTest`, `SyncOfMigratedNotesTest`, `SyncPhoneMarksTest` (avec Roborazzi) ; PC
+  `DevicesScreenTest`, `LiveUpdateScreenTest`, `DesktopTrayTest`, `SyncSynchronisationTest`, `SyncHeadlessTest`,
+  `ControlSocketTest`, exports et visionneuse des documents (avec Roborazzi), `ktfmtFormat`. Essai réel Pixel 7 en Wi-Fi :
+  `scripts/sync-e2e.sh --build appairage documents` 24 sur 24 ; pendant la première synchro de l'appairage (48 notes du
+  téléphone, 58 Mo de fichiers), le PC disait dès le premier relevé « 55 sur 205 · 83 Ko sur 58 Mo », total stable jusqu'au
+  bout. Document de 20 pages fait sur le téléphone, PC relancé : les deux appareils disaient le **même** total (61 : la note
+  et ses 60 fichiers ; 88 Mo), relevés côte à côte (`--control status` et `do status`). Capture de la fenêtre du PC
+  (`--capture`, écran « Appareils ») pendant la synchro d'un document de 30 pages : « Connected · Synchronising… · 31 of 65 ·
+  78 MB of 177 MB », barre à 44 % sous la ligne, « 44% » et barre dans le menu. Rien n'a été capturé sur le téléphone
+  (refusé par le garde-fou) : son écran est couvert par les images Roborazzi et le relevé de `do status`. Après : téléphone
+  sans le PC d'essai (son appairage d'avant gardé), ses 48 notes, port 47231 libre, `/tmp/notes-sync-e2e` effacé.
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
@@ -172,3 +215,15 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
 - **B · « Ouvrir » après l'export** : action du message (comme « Annuler »), 10 s ; JPEG et export de plusieurs notes ouvrent
   le **dossier** (gestionnaire de fichiers), un export d'une note ouvre son fichier (pas le PDF d'à côté). Où :
   `FeedbackSnackbars`, `showExported`.
+
+- **C · ce que compte la progression** : notes et fichiers mélangés dans « 12 sur 48 » (le texte de l'utilisateur), puis les
+  octets ; les deux sens ensemble ; compté depuis la dernière fois que les appareils étaient à jour (une modification en
+  direct montre un bref « 0 sur 1 ») ; les totaux grandissent quand une note arrive avec des fichiers. Où : `SyncAmount`.
+- **C · la barre** : une note ou un fichier compte pour un pas, et chaque 256 Kio d'un fichier pour un pas de plus (un gros
+  fichier fait avancer la barre pendant qu'il passe). Où : `SyncAmount.fraction`.
+- **C · place du texte** : dans la ligne d'état existante (« Disponible · Synchronisation… · 12 sur 48 · 3,2 Mo sur 40 Mo »,
+  sur deux lignes sur le téléphone), la barre dessous, dans la ligne de l'appareil ; le menu du PC n'a que le pourcentage,
+  avec la barre sous la ligne, dont la piste (`surfaceHigh`) se voit à peine sur le fond du menu (composant d'Ardoise non
+  changé). Où : `DevicesFragment.showProgress`, `DevicesScreen`, `NavigationMenu`.
+- **C · format 4** : `SyncFormat.VERSION` monté à 4 (règle de `SyncFormat` pour un ajout d'information), `READABLE_SINCE` à
+  3 : les apps déjà installées synchronisent toujours avec la nouvelle. Où : `SyncFormat`.

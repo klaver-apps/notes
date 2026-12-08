@@ -265,6 +265,10 @@ class MemorySyncStore(
         )
     }
 
+    override fun changesCount(peer: String, since: Long): Int =
+        stored.values.count { it.revision > since && it.origin != peer } +
+            deletedNotes.values.count { it.revision > since && it.origin != peer }
+
     override fun localNote(id: String): LocalNote? =
         stored[id]?.let { LocalNote(id, it.revision, it.note, refsOf(it.note)) }
 
