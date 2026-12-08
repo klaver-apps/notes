@@ -15,7 +15,7 @@ The window has three zones: the **menu** on the left, the **column of the notes*
 - The **menu** lists **Notes**, **Lists**, **Documents** and, once a note has a reminder, **Reminders**, each with its count. Under **Labels** come your labels, one line each, with their count. At the bottom are **Archived**, **Bin**, **Hidden notes** and **Settings**, then one line for each paired phone, which says in a word whether it is up to date, synchronising (with the progress of a large file), not connected or to check. A click on that line opens the **Devices** screen. The line of the screen you are on is highlighted.
 - Next to **Labels**, the **+** button creates a label, the pencil opens the management of the labels and the arrow folds or unfolds the list of labels (the choice is kept). A right click on a label opens its menu: **Rename**, **Hide from home**, **Edit labels** and **Delete**; the Menu key or Shift+F10 opens it when the line has the focus.
 - The **column** shows the name of the screen, the **New note** button (or **New list**, on **Lists** and on the screen of a label), the search bar, the buttons that switch between the grid and the list, and the sort order, which are kept in the settings. The card of the note open in the editor is outlined.
-- **Select notes** with a right click or Ctrl+click; Shift+click selects a range. The selection menu pins, colors, labels, archives, deletes, hides or exports the selected notes.
+- **Select notes** with a right click or Ctrl+click; Shift+click selects a range. The selection menu pins, colors, labels, archives, moves to the bin, hides or exports the selected notes.
 - **Settings**, **Devices** and the management of the labels take the place of the column and of the editor; the menu stays on the left. The open notes keep their tabs, and are saved when you leave them.
 - Most actions show **Undo** for a few seconds after them.
 
@@ -31,7 +31,7 @@ The window opens at 1280 × 680 pixels. When it is narrower than about 1070 pixe
 | Ctrl+F | Search |
 | Ctrl+1 / Ctrl+2 / Ctrl+3 | Notes / Lists / Documents |
 | Ctrl+A | Select all the notes of the screen |
-| Delete | Delete the selected notes |
+| Delete | Move the selected notes to the bin |
 | Ctrl+Z | Undo the last action (while **Undo** is shown) |
 | Escape | Leave the selection or the search, or go back. It never closes a tab |
 | Alt+← | Go back |
@@ -44,12 +44,12 @@ Opening a note from a card, a link or a notification opens it in a **tab** above
 - Click a tab to show it; the **×** of the tab, a middle click on it, or Ctrl+W closes it. The tab of a note of a color keeps that color, darker when it is not the tab shown. In a narrow window where the list of notes is in front of the editor, Ctrl+W does nothing, since the tab is not on screen.
 - Ctrl+Tab and Ctrl+Page Down show the next tab, Ctrl+Shift+Tab and Ctrl+Page Up the previous one, going round. These shortcuts work on the screens that list notes, not in the settings.
 - A note is saved when you leave its tab, so that nothing waits to be saved in a tab you do not see. Closing the window, or quitting Notes with Ctrl+Q, saves all the tabs. Notes does not reopen the tabs the next time it starts.
-- A note changed on the phone while it is open in a tab you are not looking at is updated in its tab, and what you typed there is kept. A note you move to the bin yourself on the computer (**Delete** in the menu **⋮** of the editor, or from the selection of the cards) closes its tab, saved; one the phone moves to the bin stays open. Writing in a note of the bin (its title, its text) takes it out of the bin, on both devices, as on the phone.
+- A note changed on the phone while it is open in a tab you are not looking at is updated in its tab, and what you typed there is kept. A note you move to the bin yourself on the computer (**Move to bin** in the menu **⋮** of the editor, or from the selection of the cards) closes its tab, saved; one the phone moves to the bin stays open. Writing in a note of the bin (its title, its text) takes it out of the bin, on both devices, as on the phone.
 - The tabs of the hidden notes close, saved, when these are locked again (see [Hidden Notes and App Lock](./hidden-notes.mdx)).
 
 ## The editor
 
-Above the note, the toolbar has: undo and redo; bold, italic, strikethrough, monospace and link (for a note); pin; **Reminder…**; **Change color**; **Attach…** (images, files, audio recording, **Link Note**); and the menu **⋮** (search in the note, labels, convert, export, archive, hide, delete, and the actions of the lists). Without a selection, the formatting buttons apply to the word under the cursor. The note itself is on the color of the note, with the dates, the title, the labels (a click opens the dialog of the labels, a right click offers **Remove**, with **Undo**), then the text or the list.
+Above the note, the toolbar has: undo and redo; bold, italic, strikethrough, monospace and link (for a note); pin; **Reminder…**; **Change color**; **Attach…** (images, files, audio recording, **Link Note**); and the menu **⋮** (search in the note, labels, convert, export, archive, hide, move to bin, and the actions of the lists). Without a selection, the formatting buttons apply to the word under the cursor. The note itself is on the color of the note, with the dates, the title, the labels (a click opens the dialog of the labels, a right click offers **Remove**, with **Undo**), then the text or the list.
 
 A note is saved one second after your last change, when you leave its tab, and with Ctrl+S. A new note is only created once you type something in it; it starts with the cursor in the title.
 

@@ -65,6 +65,7 @@ import com.klaver.notes.desktop.resources.label_partial
 import com.klaver.notes.desktop.resources.labels
 import com.klaver.notes.desktop.resources.labels_sheet_empty
 import com.klaver.notes.desktop.resources.more_options
+import com.klaver.notes.desktop.resources.move_to_bin
 import com.klaver.notes.desktop.resources.note_color_default
 import com.klaver.notes.desktop.resources.notes_selected
 import com.klaver.notes.desktop.resources.pin_note
@@ -128,7 +129,11 @@ fun SelectionBar(
     val labels =
         ArdoiseBarAction(NotesIcons.Label, stringResource(Res.string.labels), actions.onLabels)
     val delete =
-        ArdoiseBarAction(NotesIcons.Delete, stringResource(Res.string.delete), actions.onDelete)
+        ArdoiseBarAction(
+            NotesIcons.Delete,
+            stringResource(Res.string.move_to_bin),
+            actions.onDelete,
+        )
     val selectAll =
         ArdoiseMenuItem(
             stringResource(Res.string.select_all),

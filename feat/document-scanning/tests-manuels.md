@@ -50,7 +50,7 @@ dans 21f.
 ### PC et corbeille (lot B)
 
 1. **Ouvrir après l'export** (B1) : PC, un document › ⋮ › « Exporter en PDF… » → le message « Exporté dans « … » » a « Ouvrir », qui ouvre le PDF dans Okular ; « Enregistrer les pages en JPEG… » → « Ouvrir » ouvre le dossier ; sélection de notes › « Exporter… » → « Ouvrir » aussi.
-2. **Ordre des réglages** (B2) : PC, Réglages → « Synchronisation » avant « Sauvegardes ».
+2. **Ordre des réglages et « Corbeille »** (B2) : PC, Réglages → « Synchronisation » avant « Sauvegardes » ; une note sélectionnée, puis ⋮ d'une note ouverte → « Mettre à la corbeille », sa question, puis « 1 note mise à la corbeille ».
 3. **Corbeille, appareils séparés** (B3) : Wi-Fi du téléphone coupé, une liste et un document à la corbeille sur le téléphone, leur titre changé puis du texte écrit sur le PC ; Wi-Fi rétabli → les deux hors de la corbeille des deux côtés.
 4. **Corbeille, appareils connectés** (B3) : Wi-Fi allumé, une liste et un document à la corbeille sur le téléphone (ils y sont aussi sur le PC), puis sur le PC, ouverts depuis la Corbeille, titre changé puis texte écrit → ils quittent la corbeille sur le PC, puis sur le téléphone ; pareil dans l'autre sens (corbeille sur le PC, écrit sur le téléphone).
 

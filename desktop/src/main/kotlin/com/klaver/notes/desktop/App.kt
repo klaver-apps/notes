@@ -97,6 +97,7 @@ import com.klaver.notes.desktop.resources.import_settings_failure
 import com.klaver.notes.desktop.resources.import_settings_success
 import com.klaver.notes.desktop.resources.label_exists
 import com.klaver.notes.desktop.resources.label_removed_from_note
+import com.klaver.notes.desktop.resources.moved_to_bin_selected_notes
 import com.klaver.notes.desktop.resources.no_app_found
 import com.klaver.notes.desktop.resources.note_text_too_long_truncated
 import com.klaver.notes.desktop.resources.reset_settings_success
@@ -607,7 +608,8 @@ private const val FEEDBACK_SEPARATOR = " · "
 private suspend fun Feedback.own(): String =
     when (kind) {
         FeedbackKind.ARCHIVED -> getPluralString(Res.plurals.archived_selected_notes, count, count)
-        FeedbackKind.MOVED_TO_BIN,
+        FeedbackKind.MOVED_TO_BIN ->
+            getPluralString(Res.plurals.moved_to_bin_selected_notes, count, count)
         FeedbackKind.DELETED_FOREVER ->
             getPluralString(Res.plurals.deleted_selected_notes, count, count)
         FeedbackKind.RESTORED -> getPluralString(Res.plurals.restored_selected_notes, count, count)
