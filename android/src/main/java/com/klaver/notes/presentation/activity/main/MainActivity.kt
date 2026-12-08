@@ -91,6 +91,7 @@ import com.klaver.notes.presentation.viewmodel.preference.defaultDirection
 import com.klaver.notes.presentation.viewmodel.preference.directionLabels
 import com.klaver.notes.presentation.viewmodel.preference.labelResId
 import com.klaver.notes.presentation.viewmodel.progress.MigrationProgress
+import com.klaver.notes.utils.HomeScrollLog
 import com.klaver.notes.utils.LATEST_DATA_SCHEMA
 import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.backup.exportNotes
@@ -188,6 +189,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             }
         configureEdgeToEdgeInsets()
         binding.AppBar.addOnOffsetChangedListener(::onAppBarOffsetChanged)
+        HomeScrollLog.attachAppBar(binding.AppBar)
+        HomeScrollLog.attachLayout(binding.AppBar, "AppBar")
+        HomeScrollLog.attachLayout(binding.LargeTitle, "LargeTitle")
+        HomeScrollLog.attachLayout(binding.OverviewControls, "OverviewControls")
+        HomeScrollLog.attachLayout(binding.Toolbar, "Toolbar")
+        HomeScrollLog.attachLayout(binding.NavHostFragment, "NavHost")
 
         setupFAB()
         setupSearchField()
@@ -411,6 +418,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         ViewCompat.setOnApplyWindowInsetsListener(binding.Coordinator) { view, insets ->
             val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+            HomeScrollLog.log {
+                "insets systemBars top=${systemBarsInsets.top} bottom=${systemBarsInsets.bottom}" +
+                    " ime=${imeInsets.bottom}"
+            }
 
             // The status bar is left free by the app bar (MyAppBarLayout from Commons pads itself)
 
@@ -453,6 +464,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun setSearchBarMode(enabled: Boolean) {
         if (enabled && !isSearchBarMode) {
             // back on the overview from another screen: the title is displayed in full
+            HomeScrollLog.log { "setExpanded(true, animate=false) by setSearchBarMode" }
             binding.AppBar.setExpanded(true, false)
         }
         isSearchBarMode = enabled
@@ -526,6 +538,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             val folded =
                 navController.currentDestination?.id in ROOT_DESTINATIONS &&
                     isOverviewAtTop == false
+            HomeScrollLog.log {
+                "setExpanded(${!folded}, animate=false) by updateLargeTitleVisibility"
+            }
             binding.AppBar.setExpanded(!folded, false)
         }
         binding.LargeTitle.isVisible = visible
@@ -547,6 +562,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         val titleHeight = appBar.totalScrollRange - tabsHeight
         // height of the folding part still displayed
         val shown = appBar.totalScrollRange + offset
+        HomeScrollLog.log {
+            "appBar offset=$offset/-${appBar.totalScrollRange} shown=$shown tabs=$tabsHeight" +
+                " title=$titleHeight appBarBottom=${appBar.bottom}"
+        }
 
         binding.LargeTitle.alpha =
             if (titleHeight > 0) ((shown - tabsHeight).toFloat() / titleHeight).coerceIn(0f, 1f)
@@ -864,19 +883,30 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     internal fun onNotesJumped(atTop: Boolean) {
         if (navController.currentDestination?.id !in ROOT_DESTINATIONS) return
         isOverviewAtTop = atTop
+        HomeScrollLog.log { "setExpanded($atTop, animate=false) by onNotesJumped" }
         binding.AppBar.setExpanded(atTop, false)
     }
 
     internal fun onNotesScrolled(dy: Int, atTop: Boolean) {
+        HomeScrollLog.log {
+            "onNotesScrolled dy=$dy atTop=$atTop wasAtTop=$isOverviewAtTop" +
+                " root=${navController.currentDestination?.id in ROOT_DESTINATIONS}"
+        }
         binding.TakeNote.apply {
-            if (dy > SCROLL_THRESHOLD && isExtended) shrink()
-            else if (dy < -SCROLL_THRESHOLD && !isExtended) extend()
+            if (dy > SCROLL_THRESHOLD && isExtended) {
+                HomeScrollLog.log { "FAB shrink" }
+                shrink()
+            } else if (dy < -SCROLL_THRESHOLD && !isExtended) {
+                HomeScrollLog.log { "FAB extend" }
+                extend()
+            }
         }
         // The finger already folds and unfolds the large title (nested scrolling). Like in
         // Contacts, it is also unfolded in full once the overview list is back at its top (fling,
         // scroll to the top) and folded when the list leaves it.
         if (navController.currentDestination?.id in ROOT_DESTINATIONS && atTop != isOverviewAtTop) {
             isOverviewAtTop = atTop
+            HomeScrollLog.log { "setExpanded($atTop, animate=true) by onNotesScrolled" }
             binding.AppBar.setExpanded(atTop, true)
         }
     }
@@ -1290,6 +1320,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun updateHeader(destinationId: Int) {
         // Into the hidden notes: their tabs and chips are displayed in full
         if (destinationId in HIDDEN_DESTINATIONS && headerDestinationId !in HIDDEN_DESTINATIONS) {
+            HomeScrollLog.log { "setExpanded(true, animate=false) by updateHeader" }
             binding.AppBar.setExpanded(true, false)
         }
         headerDestinationId = destinationId
