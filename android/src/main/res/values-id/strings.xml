@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Hapus pengingat\?</string>
     <string name="delete_selected_notes">Hapus catatan yang dipilih\?</string>
     <string name="deleted">Dihapus</string>
+    <string name="deleted_chip">Dihapus</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Catatan%1$d yang dihapus</item>
         <item quantity="other">Catatan%1$d yang telah dihapus</item>

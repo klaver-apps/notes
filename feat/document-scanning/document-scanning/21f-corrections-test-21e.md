@@ -102,8 +102,8 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   `aPageOfAPdfWhoseFileComesAfterItIsDrawnOnceTheFileIsThere` (« still grey once its file is there »),
   `aPageWhoseImageComesAfterItIsDrawnOnceTheImageIsThere` (« still grey once its image is there »). Rien touché à la synchro.
 - **A5 · « Deleted » → « Bin »** : menu ⋮, titre de l'écran et puce de la recherche : `deleted_chip` (« Bin » /
-  « Corbeille »), plus `deleted` (gardé tel quel : la galerie Ardoise du PC s'en sert, et les 28 autres langues le
-  traduisent pour leurs mots à elles) ; « Move to bin » / « Mettre à la corbeille » (`move_to_bin`, nouveau) pour l'action
+  « Corbeille »), plus `deleted` (gardé tel quel : la galerie Ardoise du PC s'en sert) ; les 29 autres langues reçoivent
+  pour `deleted_chip` leur traduction de `deleted` (ce qu'elles montraient déjà, « Papierkorb »…) ; « Move to bin » / « Mettre à la corbeille » (`move_to_bin`, nouveau) pour l'action
   de la sélection, l'action de l'éditeur (`EditAction.DELETE`), le bouton de la confirmation et l'action de la notification
   d'un rappel ; message après coup « Moved 1 note to the bin » / « 1 note mise à la corbeille »
   (`moved_to_bin_selected_notes`, nouveau ; `deleted_selected_notes` reste pour la suppression définitive) ; question

@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Xóa nhắc nhở\?</string>
     <string name="delete_selected_notes">Xóa những ghi chú đã chọn\?</string>
     <string name="deleted">Thùng rác</string>
+    <string name="deleted_chip">Thùng rác</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Đã xóa %1$d ghi chú</item>
         <item quantity="other">Đã xóa %1$d ghi chú</item>

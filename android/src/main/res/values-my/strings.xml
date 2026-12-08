@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">သတိပေးချက် ဖျက်မည်လား\?</string>
     <string name="delete_selected_notes">ရွေးထားသော မှတ်စုများကို ဖျက်မည်လား\?</string>
     <string name="deleted">ဖျက်ထား​သော</string>
+    <string name="deleted_chip">ဖျက်ထား​သော</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">ဖျက်ထားသော %1$dမှတ်စု</item>
         <item quantity="other">ဖျက်ထားသော %1$dမှတ်စုများ</item>

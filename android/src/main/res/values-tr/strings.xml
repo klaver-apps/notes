@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Hatırlatıcıyı silmek ister misiniz\?</string>
     <string name="delete_selected_notes">Seçili notları silmek ister misiniz\?</string>
     <string name="deleted">Çöp Kutusu</string>
+    <string name="deleted_chip">Çöp Kutusu</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Silinen not%1$d</item>
         <item quantity="other">Silinen  %1$dnotlar</item>

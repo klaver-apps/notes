@@ -122,6 +122,7 @@
     <string name="delete_reminder_question">Izbrisati opomnik\?</string>
     <string name="delete_selected_notes">Izbriši izbrane zapiske\?</string>
     <string name="deleted">Smetnjak</string>
+    <string name="deleted_chip">Smetnjak</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Izbrisana  %1$dopomba</item>
         <item quantity="other">Izbrisane  %1$dopombe</item>

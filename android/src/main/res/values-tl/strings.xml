@@ -17,6 +17,7 @@
     <string name="delete_label">Tanggalin ang tatak\?</string>
     <string name="delete_note_forever">Tanggalin ang tala habambuhay\?</string>
     <string name="deleted">Mga Tinanggal</string>
+    <string name="deleted_chip">Mga Tinanggal</string>
     <string name="drag_handle">Hawakan sa pag-drag</string>
     <string name="edit_label">I-edit ang tatak</string>
     <string name="empty_list">Walang laman na listahan</string>

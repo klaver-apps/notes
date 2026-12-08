@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Slette påminnelsen\?</string>
     <string name="delete_selected_notes">Slette valgte notater\?</string>
     <string name="deleted">Papirkurv</string>
+    <string name="deleted_chip">Papirkurv</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Slettet  notat%1$d</item>
         <item quantity="other">Slettede  %1$dnotater</item>

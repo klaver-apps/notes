@@ -33,6 +33,7 @@
     <string name="delete_label">Vil du sletta etiketten\?</string>
     <string name="delete_note_forever">Vil du sletta notatet for godt\?</string>
     <string name="deleted">Papirkorg</string>
+    <string name="deleted_chip">Papirkorg</string>
     <string name="deleting_images">Slettar bilete</string>
     <string name="drag_handle">Drahandtak</string>
     <string name="edit_label">Rediger etikett</string>

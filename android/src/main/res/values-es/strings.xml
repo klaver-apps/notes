@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">¿Borrar recordatorio\?</string>
     <string name="delete_selected_notes">¿Borrar notas seleccionadas\?</string>
     <string name="deleted">Eliminados</string>
+    <string name="deleted_chip">Eliminados</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">%1$d nota borrada</item>
         <item quantity="other">%1$d notas borradas</item>

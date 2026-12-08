@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Ștergi mementoul\?</string>
     <string name="delete_selected_notes">Ștergi notele selectate\?</string>
     <string name="deleted">Șterse</string>
+    <string name="deleted_chip">Șterse</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">A fost ștearsă %1$d notă</item>
         <item quantity="other">Au fost șterse %1$d note</item>

@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Odstrániť pripomienku\?</string>
     <string name="delete_selected_notes">Odstrániť vybrané poznámky\?</string>
     <string name="deleted">Vymazané</string>
+    <string name="deleted_chip">Vymazané</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Odstránená %1$dpoznámka</item>
         <item quantity="other">Odstránené %1$dpoznámky</item>

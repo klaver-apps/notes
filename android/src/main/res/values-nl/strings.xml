@@ -120,6 +120,7 @@
     <string name="delete_reminder_question">Herinnering verwijderen\?</string>
     <string name="delete_selected_notes">Geselecteerde notities verwijderen\?</string>
     <string name="deleted">Verwijderd</string>
+    <string name="deleted_chip">Verwijderd</string>
     <plurals name="deleted_selected_notes">
         <item quantity="one">Verwijderde %1$d notitie</item>
         <item quantity="other">Verwijderde %1$d notities</item>
