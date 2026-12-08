@@ -259,3 +259,12 @@ de `tests-manuels.md`.
   Où : chaînes `sync_update_*`, `desktop_sync_*`.
 - **C · bandeau sur Android en Compose** : le `ArdoiseBanner` de Commons dans un `ComposeView`, plutôt qu'un bandeau en
   Views ajouté à Commons (il n'en a pas). Où : `DevicesFragment.addUpdateRow`.
+
+## Résultat (2026-12-08)
+
+- Page de validation (skill `revue-choix`) : 21e.C1 → A (date du document, aujourd'hui) ; 21e.C4 → A (« Mettez à jour Notes sur … »,
+  aujourd'hui) ; les 10 autres choix validés d'office (A1–A4, B1–B3, C2, C3, C5).
+- Tests manuels de l'utilisateur : PC 1 à 4 OK ; téléphone 1 à 6 OK ; C3, C4 OK. Retours repris dans
+  [21f](21f-corrections-test-21e.md) : titre de la liste dans la barre du haut, page en grand après la photo, ordre des réglages,
+  progression de la synchro, page grise après une synchro, « Deleted » / « Bin », document modifié pas sorti de la corbeille, ouvrir
+  après l'export.
