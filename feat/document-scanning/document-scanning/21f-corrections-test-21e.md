@@ -140,7 +140,17 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   le dossier (plusieurs). Rouge puis vert : `ExportOpenScreenTest` (« could not find any node … 'Ouvrir' »). Images
   `Export_open_light`, `Export_open_dark`, regardées.
 - **B2 · réglages** : `SettingsSlot.SYNC` avant `BACKUPS` (A3). Rouge puis vert :
-  `SettingsScreenTest.theSynchronisationComesBeforeTheBackups` ; image `Settings_sync_backups_light`. « Bin » : voir plus bas.
+  `SettingsScreenTest.theSynchronisationComesBeforeTheBackups` ; image `Settings_sync_backups_light`. « Bin » / « Corbeille »
+  sur le PC avec les clés d'Android de A5 : « Mettre à la corbeille » (`move_to_bin`) dans la barre de la sélection, le menu ⋮
+  des notes, listes et documents et le bouton de la question ; message `moved_to_bin_selected_notes` ; « Supprimer » et
+  `deleted_selected_notes` gardés pour la suppression définitive. Rouge puis vert : `MainScreenTest.deleteAsksFirstThenThe
+  NoteIsInTheBin` (« could not find … 'Mettre à la corbeille' ») ; `ButtonsAndShortcutsTest` adapté ; image
+  `Editor_menu_dark` réenregistrée (seule image du PC changée, toutes vérifiées).
+- **Essai réel B3** (Pixel 7, Wi-Fi) : `scripts/sync-e2e.sh appairage corbeille` (nouveau scénario : séparés, la liste et le
+  document mis à la corbeille sur le téléphone, titre puis texte changés sur le PC ; puis connectés, mis à la corbeille sur le
+  PC et écrits dans le vrai éditeur du téléphone, frappe par adb) : 12 vérifications sur 12. Le premier passage avait 4
+  échecs, défaut du script (le PC n'écrit pas `folder` pour une note dans Notes : lu `// "NOTES"` depuis). Après : téléphone
+  sans le PC d'essai, ses 48 notes, port 47231 libre, `/tmp/notes-sync-e2e` effacé.
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape

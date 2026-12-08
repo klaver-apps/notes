@@ -97,7 +97,7 @@ touche ou au prochain clic dans l'éditeur (`EditorScrollTest`).
   son onglet ; archivée ailleurs, ou mise à la corbeille par la synchro, l'onglet reste et la suit (étiquettes, rappels et pages
   en lecture seule dans la corbeille ; titre et texte modifiables : **écrire dans une note de la corbeille la restaure**, B3 de
   21f, `outOfTheBinIfRewritten` de `:shared` dans `NoteEditorState.saveLocked`, comme Android) ;
-  mise à la corbeille **par l'utilisateur** (« Supprimer » du menu ⋮, ou la sélection de la colonne : `MainModel.move`, après avoir
+  mise à la corbeille **par l'utilisateur** (« Mettre à la corbeille » du menu ⋮, ou la sélection de la colonne : `MainModel.move`, après avoir
   enregistré l'onglet), elle ferme son onglet (sous-étape 11) ; masquée ailleurs pendant que les notes
   masquées sont verrouillées, l'onglet se ferme (une fois que la liste affichée ne la montre plus : `MainModel.awaitUnlisted`).
 - **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la

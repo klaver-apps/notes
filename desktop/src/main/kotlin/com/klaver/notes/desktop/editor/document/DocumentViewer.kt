@@ -210,6 +210,7 @@ import com.klaver.notes.desktop.resources.desktop_zoom_out
 import com.klaver.notes.desktop.resources.document_pdf_badge
 import com.klaver.notes.desktop.resources.document_text_hint
 import com.klaver.notes.desktop.resources.hide_note
+import com.klaver.notes.desktop.resources.move_to_bin
 import com.klaver.notes.desktop.resources.no_pages
 import com.klaver.notes.desktop.resources.page_number
 import com.klaver.notes.desktop.resources.pages_count
@@ -1316,7 +1317,7 @@ private fun documentMenu(
                         )
                     },
                     ArdoiseMenuItem(
-                        stringResource(Res.string.delete),
+                        stringResource(Res.string.move_to_bin),
                         { onMove(NoteFolder.DELETED) },
                         NotesIcons.Delete,
                         destructive = true,

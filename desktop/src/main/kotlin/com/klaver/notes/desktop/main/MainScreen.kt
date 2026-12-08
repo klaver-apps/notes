@@ -82,6 +82,7 @@ import com.klaver.notes.desktop.resources.empty_search_title
 import com.klaver.notes.desktop.resources.header_with_info
 import com.klaver.notes.desktop.resources.lists
 import com.klaver.notes.desktop.resources.move_notes_to_bin_title
+import com.klaver.notes.desktop.resources.move_to_bin
 import com.klaver.notes.desktop.resources.move_to_bin_consequence
 import com.klaver.notes.desktop.resources.notes
 import com.klaver.notes.desktop.resources.others
@@ -283,7 +284,7 @@ private fun ConfirmationDialog(
             ArdoiseConfirmationDialog(
                 title = pluralStringResource(Res.plurals.move_notes_to_bin_title, count, count),
                 message = stringResource(Res.string.move_to_bin_consequence),
-                confirmLabel = stringResource(Res.string.delete),
+                confirmLabel = stringResource(Res.string.move_to_bin),
                 onConfirm = onConfirm,
                 onCancel = onDismiss,
             )

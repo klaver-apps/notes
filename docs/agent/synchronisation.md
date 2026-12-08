@@ -19,8 +19,8 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 ./gradlew :shared:jvmTest --tests '*SyncSharedRevisionTest*'
 
 # Essais de bout en bout Pixel 7 ↔ app PC (dossier de données d'essai /tmp/notes-sync-e2e, jamais le Pixel 9a)
-scripts/sync-e2e.sh --build            # tout (24 scénarios, liste en tête du script : listes, déplacements, conflit,
-                                       # simultané, pièces jointes, documents, sauvegarde restaurée, rappels, coupure…)
+scripts/sync-e2e.sh --build            # tout (25 scénarios, liste en tête du script : listes, déplacements, conflit,
+                                       # simultané, pièces jointes, documents, corbeille, sauvegarde restaurée, rappels, coupure…)
 scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage se fait avec « appairage »)
 scripts/sync-e2e.sh appairage documents document-20-pages   # documents : pages, fichiers, « OCR à refaire », fusion ;
                                        # et le temps de synchro d'un document de 20 pages dans chaque sens

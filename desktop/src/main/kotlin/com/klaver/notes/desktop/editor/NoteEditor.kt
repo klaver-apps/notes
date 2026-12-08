@@ -131,6 +131,7 @@ import com.klaver.notes.desktop.resources.desktop_attach
 import com.klaver.notes.desktop.resources.hide_note
 import com.klaver.notes.desktop.resources.link_note
 import com.klaver.notes.desktop.resources.more_options
+import com.klaver.notes.desktop.resources.move_to_bin
 import com.klaver.notes.desktop.resources.next
 import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.previous
@@ -1103,7 +1104,7 @@ private fun editorMenu(
                 ),
                 listOf(
                     ArdoiseMenuItem(
-                        stringResource(Res.string.delete),
+                        stringResource(Res.string.move_to_bin),
                         { onMove(NoteFolder.DELETED) },
                         NotesIcons.Delete,
                         destructive = true,

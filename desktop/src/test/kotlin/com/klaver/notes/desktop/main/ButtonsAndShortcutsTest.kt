@@ -157,8 +157,8 @@ class ButtonsAndShortcutsTest {
         }
 
     /**
-     * "Delete" of the menu of the editor puts the note in the bin and closes its tab, saved (the
-     * user did it: 11, décision de l'utilisateur); the other tabs stay.
+     * "Move to bin" of the menu of the editor puts the note in the bin and closes its tab, saved
+     * (the user did it: 11, décision de l'utilisateur); the other tabs stay.
      */
     @Test
     fun deleteInTheMenuOfTheEditorClosesItsTab() =
@@ -171,7 +171,8 @@ class ButtonsAndShortcutsTest {
             }
             awaitTag(EDITOR_TITLE_TAG)
             onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Supprimer").performClick()
+            // "Mettre à la corbeille", as Android (B2 of 21f)
+            onNodeWithText("Mettre à la corbeille").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.tabs.value.size == 1 }
             assertEquals(listOf(readings), model.editors.tabs.value.map { it.noteId })
             waitUntil(timeoutMillis = TIMEOUT) { note(meeting).note.folder == NoteFolder.DELETED }

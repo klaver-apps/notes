@@ -890,8 +890,13 @@ scenario_masquees() {
 # Appareils séparés (la fusion les sort), puis connectés : déjà à la corbeille des deux côtés, écrits
 # dans le vrai éditeur du téléphone (frappe par adb, champ du titre trouvé par uiautomator).
 folder_of_phone() { phone_note "$1" | jq -r '.folder // "NOTES"'; }
-out_of_bin() { pc_has "$1" .folder NOTES && [ "$(folder_of_phone "$1")" = NOTES ]; }
+out_of_bin() { pc_has "$1" '.folder // "NOTES"' NOTES && [ "$(folder_of_phone "$1")" = NOTES ]; }
 in_bin_on_phone() { [ "$(folder_of_phone "$1")" = DELETED ]; }
+# Où est la note sur chaque appareil (dossier, titre), quand une vérification échoue
+bin_state() {
+    echo "        PC : $(pc_note "$1" | jq -c '{folder: (.folder // "NOTES"), title, modifiedTimestamp}')"
+    echo "        téléphone : $(phone_note "$1" | jq -c '{folder: (.folder // "NOTES"), title, modifiedTimestamp}')"
+}
 now_millis() { echo $(($(date +%s%N) / 1000000)); }
 # Touche le champ de ressource <id> de l'écran du téléphone (Pixel 7 de test seulement)
 phone_tap_id() {
@@ -921,8 +926,8 @@ scenario_corbeille() {
     pc_change "$list" ".items += [{body:\"Œufs\"}] | .modifiedTimestamp = $(now_millis)"
     link_restore
     phone_open
-    wait_for 60 "séparés : document hors de la corbeille des deux côtés" out_of_bin "$doc"
-    wait_for 10 "séparés : liste hors de la corbeille des deux côtés" out_of_bin "$list"
+    wait_for 60 "séparés : document hors de la corbeille des deux côtés" out_of_bin "$doc" || bin_state "$doc"
+    wait_for 10 "séparés : liste hors de la corbeille des deux côtés" out_of_bin "$list" || bin_state "$list"
 
     for id in "$list" "$doc"; do
         pc_change "$id" '.folder = "DELETED"'
@@ -937,7 +942,8 @@ scenario_corbeille() {
             sleep 1
             adb -s "$SERIAL" shell input keyevent KEYCODE_BACK
             phone_open
-            wait_for 15 "connectés : écrite dans l'éditeur du téléphone, hors de la corbeille des deux côtés" out_of_bin "$id"
+            wait_for 15 "connectés : écrite dans l'éditeur du téléphone, hors de la corbeille des deux côtés" out_of_bin "$id" ||
+                bin_state "$id"
         else
             fail "champ du titre introuvable à l'écran"
             adb -s "$SERIAL" shell input keyevent KEYCODE_BACK

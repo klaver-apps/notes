@@ -203,6 +203,10 @@ class MainScreenTest {
             )
         }
 
+    /**
+     * The bin says "bin" (B2 of 21f, as Android A5): "Mettre à la corbeille", its question and its
+     * message; deleting for good keeps "Supprimer".
+     */
     @Test
     fun deleteAsksFirstThenTheNoteIsInTheBin() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
@@ -210,17 +214,27 @@ class MainScreenTest {
             awaitCard(memo)
             onNodeWithTag(NOTE_CARD_TAG + memo).performMouseInput { rightClick() }
             onNodeWithTag(APP_ROOT_TAG).performKeyInput { pressKey(Key.Delete) }
-            onNodeWithText("Supprimer cette note ?").assertIsDisplayed()
+            onNodeWithText("Mettre cette note à la corbeille ?").assertIsDisplayed()
             onNodeWithText("Annuler").performClick()
             assertEquals(null, model.confirmation.value)
-            onNodeWithContentDescription("Supprimer").performClick()
-            onNodeWithText("Supprimer cette note ?").assertIsDisplayed()
-            onNodeWithText("Supprimer").performClick()
+            onNodeWithContentDescription("Mettre à la corbeille").performClick()
+            onNodeWithText("Mettre cette note à la corbeille ?").assertIsDisplayed()
+            onNodeWithText("Les notes restent dans la corbeille jusqu'à ce que vous la vidiez.")
+                .assertIsDisplayed()
+            onNodeWithText("Mettre à la corbeille").performClick()
             awaitNoCard(memo)
+            awaitText("1 note mise à la corbeille")
             assertEquals(
                 NoteFolder.DELETED,
                 runBlocking { data.database.note(memo)!!.note.folder },
             )
+            // From the bin, for good: "Supprimer"
+            runOnIdle { model.open(Screen.Deleted) }
+            awaitCard(memo)
+            onNodeWithTag(NOTE_CARD_TAG + memo).performMouseInput { rightClick() }
+            onNodeWithContentDescription("Supprimer définitivement").performClick()
+            onNodeWithText("Supprimer").performClick()
+            awaitText("1 note supprimée")
         }
 
     @Test
@@ -412,9 +426,14 @@ class MainScreenTest {
             onAllNodesWithTag(NEW_NOTE_TAG).assertCountEquals(0)
             onNode(isHeading() and hasText("Notes"), useUnmergedTree = true).assertIsDisplayed()
             // The actions are those of the bar before
-            listOf("Épingler", "Modifier la couleur", "Libellés", "Archiver", "Supprimer").forEach {
-                onNodeWithContentDescription(it).assertIsDisplayed()
-            }
+            listOf(
+                    "Épingler",
+                    "Modifier la couleur",
+                    "Libellés",
+                    "Archiver",
+                    "Mettre à la corbeille",
+                )
+                .forEach { onNodeWithContentDescription(it).assertIsDisplayed() }
             onNodeWithContentDescription("Fermer").performClick()
             onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
             onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
