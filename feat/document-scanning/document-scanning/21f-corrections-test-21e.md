@@ -194,6 +194,15 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   78 MB of 177 MB », barre à 44 % sous la ligne, « 44% » et barre dans le menu. Rien n'a été capturé sur le téléphone
   (refusé par le garde-fou) : son écran est couvert par les images Roborazzi et le relevé de `do status`. Après : téléphone
   sans le PC d'essai (son appairage d'avant gardé), ses 48 notes, port 47231 libre, `/tmp/notes-sync-e2e` effacé.
+### Fin (« Tout vérifier »)
+
+- Trois échecs Android corrigés : `DocumentsTabTest.searchLight`/`searchDark`, écart voulu (puce « Deleted » devenue « Bin » au
+  lot A), deux images réenregistrées et regardées ; `DocumentImportTest.anImageThatCantBeReadIsCountedAndTheOthersAdded`, test
+  instable : `addImages` lance le traitement de la page en arrière-plan, qui écrit l'image traitée dans le même dossier, et le
+  test regardait le dossier sans l'attendre (rouge reproduit à coup sûr en attendant la fin du traitement : un `.jpg` de trop) ;
+  il attend désormais la fin du traitement et attend l'original et l'image traitée. Voisins (`imports`, `scan`,
+  `DocumentsTab*`, `DocumentTab*`) verts trois fois avec Roborazzi, puis `testDebugUnitTest` complet (1362 tests) et
+  `verifyRoborazziDebug` complet verts.
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
