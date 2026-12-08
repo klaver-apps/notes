@@ -1643,6 +1643,14 @@ moment). Les entrées sont nommées par leur `id`.
   sur l'autre (titre, texte, pages : `NoteMerger.rewritten`) en sort ; le texte lu en fond par l'OCR seul ne l'en sort
   pas. Déjà le comportement depuis 06 ; tests des deux apps : `DocumentSyncTest` (« a document in the bin leaves
   it… ») et `SyncSynchronisationTest.aDocumentInTheBinLeavesIt…`.
+- **Écrire dans une note de la corbeille la restaure** (B3 de 21f, toute note, liste ou document) : le cas de l'utilisateur
+  était une note déjà mise à la corbeille des deux côtés par la synchro (appareils pas vraiment séparés), puis modifiée
+  dans l'éditeur, qui laissait la corbeille telle quelle (la fusion n'a alors rien pour la sortir : base et deux versions à la
+  corbeille). L'éditeur des deux apps applique la règle de la fusion à son enregistrement (`outOfTheBinIfRewritten` de
+  `:shared`, `NoteModel.leaveTheBinIfWritten`, `NoteEditorState.saveLocked`) : titre, texte, éléments, pièces jointes ou
+  pages changés depuis la version lue, la note revient dans Notes ; puis la synchro la sort de la corbeille de l'autre
+  appareil. Étiquettes, couleur, épingle, texte de l'OCR : non. Mise à la corbeille par ce même enregistrement : elle y
+  reste. Tests : `BinRewriteTest`, `EditorBinWriteTest` (Android), `SyncSynchronisationTest.aDocumentAndAListInTheBin…` (PC).
 
 ### « OCR à refaire » et texte relu (D25, D36)
 
@@ -2008,7 +2016,10 @@ export JAVA_HOME=~/android-studio/jbr
   « Mesure de la taille… » avant), « Le texte reconnu par le téléphone est inclus : le PDF est cherchable. », puis « Ouvrir avec
   l'app par défaut » à part (icône `open_in_new`), « Annuler », tous deux en encre, et « Exporter… » plein (le sélecteur de
   fichiers du système, `LocalFilePicker.saveFile`) ; petits boutons (`ArdoiseDialog(confirmFilled = true)`, `.dbtn.s`, 21d MP3).
-  Sinon, le sélecteur tout de suite, en qualité par défaut. Message « Exporté dans « nom » ».
+  Sinon, le sélecteur tout de suite, en qualité par défaut. Message « Exporté dans « nom » » avec « Ouvrir » (B1 de 21f) :
+  le PDF écrit, ouvert par l'app par défaut (`Feedback.file`, `MainModel.showExported`, `LocalFileOpener` dans
+  `FeedbackSnackbars`) ; de même « N images enregistrées » ouvre leur dossier, et l'export de notes (« N notes exportées »)
+  le fichier choisi ou le dossier (image `Export_open_*`, `ExportOpenScreenTest`).
 - **« Ouvrir avec l'app par défaut »** : le PDF (qualité par défaut, ou celle du dialogue) écrit dans un dossier de
   `PrivateTemp` sous `<titre>.pdf`, puis `LocalFileOpener` (`xdg-open`) ; gardé jusqu'à l'arrêt de l'app (l'autre application le
   lit quand elle veut), jamais ailleurs. Aucune application : « Aucune application valide n’a été trouvée ».

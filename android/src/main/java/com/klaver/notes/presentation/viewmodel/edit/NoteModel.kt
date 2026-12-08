@@ -50,6 +50,8 @@ import com.klaver.notes.presentation.viewmodel.progress.AddFilesProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.merge.outOfTheBinIfRewritten
+import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.isSameAs
@@ -591,6 +593,18 @@ open class NoteModel(
     }
 
     /**
+     * A note of the bin that the user writes in (title, text, items, attachments, pages) leaves the
+     * bin, as one rewritten on another device does (B3 of 21f, `outOfTheBinIfRewritten`). Put in
+     * the bin from this editor, it stays there.
+     */
+    private fun leaveTheBinIfWritten() {
+        val original = originalNote ?: return
+        if (folder != Folder.DELETED) return
+        val note = getBaseNote().toNote().outOfTheBinIfRewritten(original.toNote())
+        if (note.folder != NoteFolder.DELETED) folder = Folder.NOTES
+    }
+
+    /**
      * A list whose tasks were only folded or unfolded keeps its date of modification: folding is
      * not a modification, though the note is saved with it.
      */
@@ -604,6 +618,7 @@ open class NoteModel(
     }
 
     suspend fun saveNote(checkBackupOnSave: Boolean = true): Long {
+        leaveTheBinIfWritten()
         keepDateOfFold()
         keepDateOfMove()
         val note = savedNote

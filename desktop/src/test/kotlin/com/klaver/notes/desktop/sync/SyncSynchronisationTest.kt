@@ -1217,6 +1217,73 @@ class SyncSynchronisationTest {
         }
     }
 
+    /**
+     * B3 of 21f, the case of the user: a document and a list put in the bin on the phone, their
+     * title changed then text written in the editor of the computer, the two devices apart (Wi-Fi
+     * of the phone cut) or not. Once synchronised, they are out of the bin on both.
+     */
+    @Test
+    fun aDocumentAndAListInTheBinOnThePhoneLeaveItWhenTheComputerEditorChangesThem() {
+        for (apart in listOf(true, false)) {
+            val paired = if (apart) pair() else phoneDevices.all().single()
+            val document =
+                phone.documents
+                    .create(Note(title = "Assurance $apart", pages = listOf(scan(phone, 1))))
+                    .id
+            val list =
+                phone.database
+                    .writeBlocking {
+                        createNote(
+                            Note(
+                                type = NoteType.LIST,
+                                title = "Courses $apart",
+                                items = listOf(NoteItem("Lait")),
+                            )
+                        )
+                    }
+                    .id
+            var session = connect(paired)
+            session.settle()
+            val editors = listOf(document, list).map { openEditor(it) }
+
+            if (apart) {
+                session.runner.close()
+                session.ended.poll(10, TimeUnit.SECONDS)
+            }
+            phone.database.writeBlocking {
+                for (id in listOf(document, list)) {
+                    updateNote(id) {
+                        it.copy(folder = NoteFolder.DELETED, modifiedTimestamp = now + 1_000)
+                    }
+                }
+            }
+            if (!apart) {
+                session.settle()
+                waitUntil { editors.all { onUi { it.note.folder } == NoteFolder.DELETED } }
+            }
+            for (editor in editors) {
+                onUi { editor.onTitleChange(TextFieldValue(editor.title.text + " (modifié)")) }
+                onUi { editor.save() }
+                onUi {
+                    if (editor.note.type == NoteType.LIST) {
+                        editor.onTitleChange(TextFieldValue(editor.title.text + " !"))
+                    } else editor.onBodyChange(TextFieldValue("Signée"))
+                }
+                onUi { editor.save() }
+            }
+            if (apart) session = connect(paired)
+            session.settle()
+            session.settle()
+
+            for (id in listOf(document, list)) {
+                assertEquals("apart: $apart", NoteFolder.NOTES, computer.notes()[id]?.folder)
+                assertEquals("apart: $apart", NoteFolder.NOTES, phone.notes()[id]?.folder)
+            }
+            assertEquals(computer.notes(), phone.notes())
+            editors.forEach(::close)
+        }
+    }
+
     @Test
     fun commandsOfTheTrialsMakeAndChangeDocuments() {
         service.start()

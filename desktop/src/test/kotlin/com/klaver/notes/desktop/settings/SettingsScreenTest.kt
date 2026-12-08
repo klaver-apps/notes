@@ -141,6 +141,16 @@ class SettingsScreenTest {
             waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
         }
 
+    /** B2 of 21f, as Android (A3): the synchronisation before the backups. */
+    @Test
+    fun theSynchronisationComesBeforeTheBackups() {
+        val sections = SettingsSections.all.sortedBy { it.slot }
+        assertTrue(
+            sections.map { it.slot }.toString(),
+            sections.indexOf(SyncSettingsSection) < sections.indexOf(BackupSettingsSection),
+        )
+    }
+
     @Test
     fun theThemeAndTheAccentOfTheAppearance() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {

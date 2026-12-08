@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -50,8 +52,10 @@ import com.klaver.notes.desktop.ardoise.ArdoiseAccent
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.SNACKBAR_WITH_ACTION_MILLIS
 import com.klaver.notes.desktop.ardoise.showMessageSnackbar
 import com.klaver.notes.desktop.ardoise.showUndoSnackbar
+import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
@@ -82,6 +86,7 @@ import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_file_saved
+import com.klaver.notes.desktop.resources.desktop_open_file
 import com.klaver.notes.desktop.resources.desktop_pages_added
 import com.klaver.notes.desktop.resources.export_settings_failure
 import com.klaver.notes.desktop.resources.export_settings_success
@@ -118,6 +123,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
@@ -551,6 +557,7 @@ private fun WatchUse(lock: NotesLock) {
  */
 @Composable
 private fun FeedbackSnackbars(model: MainModel, snackbar: SnackbarHostState) {
+    val opener = LocalFileOpener.current
     LaunchedEffect(model) {
         var shown: Job? = null
         model.feedback.collect { feedback ->
@@ -558,14 +565,37 @@ private fun FeedbackSnackbars(model: MainModel, snackbar: SnackbarHostState) {
             shown = launch {
                 val message = feedback.message()
                 val undo = feedback.undo
-                if (undo != null) {
-                    snackbar.showUndoSnackbar(message, onUndo = { model.launch { undo() } })
-                } else {
-                    snackbar.showMessageSnackbar(message)
+                val file = feedback.file
+                when {
+                    undo != null ->
+                        snackbar.showUndoSnackbar(message, onUndo = { model.launch { undo() } })
+                    // An export done: "Open" opens what it wrote with the default app (B1 of 21f)
+                    file != null ->
+                        if (snackbar.showOpenSnackbar(message)) {
+                            model.launch {
+                                if (!opener.open(file)) model.showMessage(FeedbackKind.NO_APP_FOUND)
+                            }
+                        }
+                    else -> snackbar.showMessageSnackbar(message)
                 }
             }
         }
     }
+}
+
+/** Shows « [message] · Ouvrir » as long as a message with an action; whether "Open" was chosen. */
+private suspend fun SnackbarHostState.showOpenSnackbar(message: String): Boolean {
+    val result =
+        withTimeoutOrNull(SNACKBAR_WITH_ACTION_MILLIS) {
+            showSnackbar(
+                message = message,
+                actionLabel = getString(Res.string.desktop_open_file),
+                withDismissAction = true,
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+    if (result == null) currentSnackbarData?.dismiss()
+    return result == SnackbarResult.ActionPerformed
 }
 
 private suspend fun Feedback.message(): String =

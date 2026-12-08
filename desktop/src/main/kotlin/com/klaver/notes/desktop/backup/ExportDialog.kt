@@ -20,6 +20,7 @@ import com.klaver.notes.desktop.resources.exported_notes
 import com.klaver.notes.desktop.resources.note
 import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.shared.model.Note
+import java.io.File
 import java.io.IOException
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -68,20 +69,24 @@ suspend fun exportNotes(
 ) {
     val untitled = getString(Res.string.note)
     try {
+        // What "Open" of the message opens (B1 of 21f): the file, or the folder of several
+        val target: File
         val result =
             if (notes.size == 1) {
                 // A document alone: its PDF goes beside the file chosen, in its folder (D29)
                 val suggested = NoteExport.fileName(notes.single(), format, untitled)
                 val file = picker.saveFile(title, suggested) ?: return
+                target = file
                 backups.exportNote(notes.single(), format, file)
             } else {
                 val folder = picker.chooseFolder(title) ?: return
+                target = folder
                 backups.exportNotes(notes, format, folder, untitled)
             }
         val written = result.files
-        model.showMessage(
-            FeedbackKind.TEXT,
+        model.showExported(
             getPluralString(Res.plurals.exported_notes, written, written.toString()),
+            target,
         )
         if (result.pdfsMissing > 0) {
             model.showMessage(

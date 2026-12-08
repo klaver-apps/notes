@@ -188,8 +188,8 @@ data class OverviewSummary(
 }
 
 /**
- * A message of the snackbar, with "Undo" when [undo] is given; [argument] for the messages that
- * name something (a label).
+ * A message of the snackbar, with "Undo" when [undo] is given, or "Open" when [file] is; [argument]
+ * for the messages that name something (a label).
  */
 data class Feedback(
     val kind: FeedbackKind,
@@ -200,6 +200,11 @@ data class Feedback(
      * laissé de côté… »): a second message would replace the first at once (21c P2).
      */
     val then: Feedback? = null,
+    /**
+     * What an export wrote (a file, or the folder of several): "Open" opens it with the default
+     * application of the desktop (B1 of 21f).
+     */
+    val file: File? = null,
     val undo: (suspend () -> Unit)?,
 )
 
@@ -1391,6 +1396,7 @@ class MainModel(
                     documentExports,
                     settings,
                     ::showMessage,
+                    exported = ::showExported,
                     noteId = id,
                     reworks = documentReworks,
                 )
@@ -1507,6 +1513,14 @@ class MainModel(
     /** A message of the editor without action (a link copied, a link that can't be opened…). */
     fun showMessage(kind: FeedbackKind, argument: String = "") {
         _feedback.tryEmit(Feedback(kind, argument = argument, undo = null))
+    }
+
+    /**
+     * The [message] of an export done, with "Open" that opens [file] (what was written: a file, or
+     * the folder of several) with the default application (B1 of 21f).
+     */
+    fun showExported(message: String, file: File) {
+        _feedback.tryEmit(Feedback(FeedbackKind.TEXT, argument = message, file = file, undo = null))
     }
 
     /**

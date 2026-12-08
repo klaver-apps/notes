@@ -39,6 +39,13 @@ Format : **titre**, action, « → » résultat attendu.
 Points écrits par les agents de 21f (corrections après le test de 21e, le 2026-12-08). 21e : tout validé sauf les retours repris
 dans 21f.
 
+### PC et corbeille (lot B)
+
+1. **Ouvrir après l'export** (B1) : PC, un document › ⋮ › « Exporter en PDF… » → le message « Exporté dans « … » » a « Ouvrir », qui ouvre le PDF dans Okular ; « Enregistrer les pages en JPEG… » → « Ouvrir » ouvre le dossier ; sélection de notes › « Exporter… » → « Ouvrir » aussi.
+2. **Ordre des réglages** (B2) : PC, Réglages → « Synchronisation » avant « Sauvegardes ».
+3. **Corbeille, appareils séparés** (B3) : Wi-Fi du téléphone coupé, une liste et un document à la corbeille sur le téléphone, leur titre changé puis du texte écrit sur le PC ; Wi-Fi rétabli → les deux hors de la corbeille des deux côtés.
+4. **Corbeille, appareils connectés** (B3) : Wi-Fi allumé, une liste et un document à la corbeille sur le téléphone (ils y sont aussi sur le PC), puis sur le PC, ouverts depuis la Corbeille, titre changé puis texte écrit → ils quittent la corbeille sur le PC, puis sur le téléphone ; pareil dans l'autre sens (corbeille sur le PC, écrit sur le téléphone).
+
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans
