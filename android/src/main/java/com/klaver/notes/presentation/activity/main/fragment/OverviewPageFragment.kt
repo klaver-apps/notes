@@ -24,6 +24,8 @@ class OverviewPageFragment : NotesFragment() {
 
     override fun isCurrentPage() = (parentFragment as? NotesOverviewFragment)?.currentType == type
 
+    override fun scrollLogName() = "page $type"
+
     fun scrollToTop() {
         binding?.MainListView?.smoothScrollToPosition(0)
     }

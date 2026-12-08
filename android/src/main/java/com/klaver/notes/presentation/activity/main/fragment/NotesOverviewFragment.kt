@@ -22,6 +22,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.utils.HomeScrollLog
 import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
@@ -63,6 +64,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 val type = TAB_TYPES[position]
+                HomeScrollLog.log { "overview page selected $type owns=${ownsTabs()}" }
                 if (!ownsTabs()) return
                 // Only a change of tab ends the selection. On the first page (Notes), ViewPager2
                 // also calls this at its first layout, e.g. after a rotation: the page displayed

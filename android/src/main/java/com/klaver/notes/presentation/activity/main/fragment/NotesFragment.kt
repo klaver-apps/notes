@@ -49,6 +49,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewMo
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
+import com.klaver.notes.utils.HomeScrollLog
 import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.security.HiddenNotes
@@ -364,6 +365,11 @@ abstract class NotesFragment : Fragment(), ItemListener {
             adapter = notesAdapter
             itemAnimator = SkippableItemAnimator(::areItemAnimationsEnabled)
             setHasFixedSize(false)
+            HomeScrollLog.attachList(
+                this,
+                scrollLogName(),
+                ::isCurrentPage,
+            )
             addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -498,6 +504,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     /** Title of the empty state, displayed when there is no note. */
     abstract fun getEmptyTitle(): String
+
+    /** Name of this list in the logs of the scroll of the home screen ([HomeScrollLog]). */
+    protected open fun scrollLogName(): String = this::class.simpleName ?: "list"
 
     /** Optional explanation displayed below [getEmptyTitle]. */
     open fun getEmptyMessage(): String? = null
