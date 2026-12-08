@@ -145,6 +145,10 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
         )
     }
 
+    override fun changesCount(peer: String, since: Long): Int = database.readBlocking {
+        changesCountSince(since, exceptOrigin = peer)
+    }
+
     private fun local(stored: StoredNote) =
         LocalNote(
             stored.id,

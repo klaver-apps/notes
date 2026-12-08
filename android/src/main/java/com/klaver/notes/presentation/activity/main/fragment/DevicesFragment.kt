@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.klaver.commons.compose.components.ardoise.ArdoiseBanner
 import com.klaver.commons.compose.components.ardoise.ArdoiseBannerTone
+import com.klaver.commons.compose.components.ardoise.ArdoiseProgressIndicator
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.commons.compose.theme.ardoise.ArdoiseSpacing
 import com.klaver.commons.dialogs.ConfirmationDialog
@@ -43,6 +45,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.DevicesUiState
 import com.klaver.notes.presentation.viewmodel.main.fragment.DevicesViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.PairedDeviceUi
 import com.klaver.notes.presentation.viewmodel.main.fragment.PairingUi
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.PairedDevice
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -170,10 +173,53 @@ class DevicesFragment : Fragment() {
                     DeviceStatus.UNREACHABLE -> R.string.sync_status_unreachable
                     DeviceStatus.INCOMPATIBLE -> R.string.sync_status_incompatible
                 }
-            group.addRow(row.device.name, statusText(getString(status), row.sync)) {
-                confirmForget(row.device)
+            val line =
+                group.addRow(row.device.name, statusText(getString(status), row.sync)) {
+                    confirmForget(row.device)
+                }
+            syncingAmount(row.sync)?.let { showProgress(line, it) }
+        }
+    }
+
+    /** What a synchronisation going on has to exchange, when there is a progress to show. */
+    private fun syncingAmount(sync: DeviceSyncStatus?): SyncAmount? =
+        sync?.takeIf { it.connected && !it.upToDate && it.problem?.isVersion != true }?.amount
+
+    /**
+     * The linear bar of Ardoise under the state of the device, over all the two devices exchange
+     * (C1 of 21f of `feat/document-scanning`).
+     */
+    private fun showProgress(row: ItemDeviceBinding, amount: SyncAmount) {
+        val label = getString(R.string.sync_progress)
+        row.DeviceProgress.isVisible = true
+        row.DeviceProgress.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        row.DeviceProgress.setContent {
+            AppTheme(systemBars = false) {
+                ArdoiseProgressIndicator(label, linear = true, progress = { amount.fraction })
             }
         }
+    }
+
+    /** "12 of 48 · 3.2 MB of 40 MB": the notes and files exchanged, then their bytes. */
+    private fun amountText(amount: SyncAmount): String {
+        val numbers = NumberFormat.getIntegerInstance()
+        val count =
+            getString(
+                R.string.sync_progress_of,
+                numbers.format(amount.done),
+                numbers.format(amount.total),
+            )
+        if (amount.bytesTotal <= 0) return count
+        val context = requireContext()
+        val bytes =
+            getString(
+                R.string.sync_progress_of,
+                Formatter.formatShortFileSize(context, amount.bytesDone),
+                Formatter.formatShortFileSize(context, amount.bytesTotal),
+            )
+        return "$count · $bytes"
     }
 
     /**
@@ -223,8 +269,8 @@ class DevicesFragment : Fragment() {
 
     /**
      * Whether the device answers, then where its synchronisation stands: up to date, going on (and
-     * how far the file on its way is), or the date of the last one. Why it can't be done comes
-     * first.
+     * how far it is over all the two devices exchange), or the date of the last one. Why it can't
+     * be done comes first.
      */
     private fun statusText(status: String, sync: DeviceSyncStatus?): String {
         if (sync == null) return status
@@ -240,12 +286,12 @@ class DevicesFragment : Fragment() {
         val state =
             when {
                 sync.connected && sync.upToDate -> getString(R.string.sync_status_synced)
-                sync.connected && sync.filePercent != null -> {
-                    // "40 %" as the language of the phone writes it
-                    val done = NumberFormat.getPercentInstance().format(sync.filePercent / PERCENT)
-                    getString(R.string.sync_status_syncing_file, done)
-                }
-                sync.connected -> getString(R.string.sync_status_syncing)
+                sync.connected ->
+                    listOfNotNull(
+                            getString(R.string.sync_status_syncing),
+                            syncingAmount(sync)?.let(::amountText),
+                        )
+                        .joinToString(" · ")
                 sync.lastSync != null -> {
                     val date =
                         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
@@ -412,7 +458,6 @@ class DevicesFragment : Fragment() {
     companion object {
         private const val STATE_PERMISSION_ASKED = "notes.state.LOCAL_NETWORK_ASKED"
         private const val PAIRING_CODE_GROUP = 3
-        private const val PERCENT = 100.0
 
         /** "123 456": two groups are easier to compare than six digits in a row. */
         fun formatPairingCode(code: String): String =

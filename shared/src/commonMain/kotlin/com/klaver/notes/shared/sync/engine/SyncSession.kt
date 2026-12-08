@@ -236,6 +236,33 @@ class SyncSession(
     private var restToldAt: Long? = null
     private var syncedRecorded = false
 
+    // How far the synchronisation is ([amount]), counted since both devices were last up to date
+
+    /** Notes (and deletions) sent and acknowledged, and those left to send after the last sent. */
+    private var notesSent = 0
+    private var notesToSend = 0
+
+    /**
+     * Notes applied, and those the other device said follow its last message ([SyncChanges.left]).
+     */
+    private var notesReceived = 0
+    private var notesToReceive = 0
+
+    /** Files and bytes received, those of the file on its way included. */
+    private var filesReceived = 0
+    private var bytesReceived = 0L
+
+    /** Files and bytes sent. */
+    private var filesSent = 0
+    private var bytesSent = 0L
+
+    /**
+     * What the other device said it will ask for after its last request
+     * ([SyncAttachmentRequest.more]).
+     */
+    private var filesToSend = 0
+    private var bytesToSend = 0L
+
     /** Whether the other device said hello: who it is and where it stands is known. */
     val isStarted: Boolean
         get() = peerHello != null
@@ -272,6 +299,60 @@ class SyncSession(
             upload?.let { if (it.source.size > 0) return percent(it.offset, it.source.size) }
             return null
         }
+
+    /**
+     * How far the synchronisation is, over everything the two devices exchange both ways since they
+     * were last up to date ([SyncAmount]): for the screens of both devices, which count the same
+     * things. Empty once they are up to date.
+     */
+    val amount: SyncAmount
+        get() {
+            // Notes, both ways: on their way, and those told to follow
+            val notes =
+                sentBatches.sumOf { it.entries.size } +
+                    notesToSend +
+                    received.sumOf { it.items.size } +
+                    notesToReceive
+            // Files received: the one on its way, then those still wanted
+            val current = download
+            val wantedNext = wanted.filter { (sha256, _) ->
+                sha256 != current?.sha256 && sha256 !in unavailable
+            }
+            var files = wantedNext.size
+            var bytes = wantedNext.values.sumOf { refs -> refs.maxOfOrNull { it.size } ?: 0 }
+            if (current != null) {
+                files++
+                bytes += (current.size - current.incoming.length).coerceAtLeast(0)
+            }
+            // Files sent: the one on its way, those asked for, those the other device will ask for
+            upload?.let {
+                files++
+                bytes += (it.source.size - it.offset).coerceAtLeast(0)
+            }
+            for (request in uploads) {
+                files++
+                bytes += ((request.size ?: 0) - request.offset).coerceAtLeast(0)
+            }
+            files += filesToSend
+            bytes += bytesToSend
+            val done = notesSent + notesReceived + filesReceived + filesSent
+            val bytesDone = bytesReceived + bytesSent
+            return SyncAmount(done, done + notes + files, bytesDone, bytesDone + bytes)
+        }
+
+    /** Both devices are up to date: what comes next is counted from zero. */
+    private fun resetAmount() {
+        notesSent = 0
+        notesToSend = 0
+        notesReceived = 0
+        notesToReceive = 0
+        filesReceived = 0
+        bytesReceived = 0
+        filesSent = 0
+        bytesSent = 0
+        filesToSend = 0
+        bytesToSend = 0
+    }
 
     private fun percent(done: Long, size: Long): Int =
         (done * PERCENT / size).toInt().coerceIn(0, PERCENT)
@@ -329,6 +410,7 @@ class SyncSession(
             giveUp(current)
         } else {
             current.incoming.write(bytes)
+            bytesReceived += bytes.size
             if (current.incoming.length >= header.size) finish(current)
         }
         recordSettled()
@@ -497,6 +579,8 @@ class SyncSession(
         val upTo = if (more) local.notes.last().revision else local.revision
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
+        // What follows this message, for the progress of both devices
+        notesToSend = if (more) store.changesCount(peer, upTo) else 0
         if (local.notes.isEmpty() && deleted.isEmpty()) return null
         val notes = local.notes
         // Kept before it is sent: the other device never holds a revision beyond it
@@ -524,6 +608,7 @@ class SyncSession(
                 deleted = deleted.map { it.copy(after = mergedFrom[it.id] ?: 0) },
                 upTo = upTo,
                 more = more,
+                left = notesToSend.takeIf { more },
             )
         sentBatches.addLast(
             SentBatch(
@@ -574,8 +659,17 @@ class SyncSession(
             refs.clear()
             refs += missing
             val incoming = store.receiveAttachment(sha256)
-            download = Download(sha256, incoming, refs.maxOf { it.size })
-            return SyncAttachmentRequest(sha256, incoming.length)
+            val size = refs.maxOf { it.size }
+            download = Download(sha256, incoming, size)
+            // What else this device wants: the other one shows how far it is too
+            val others = wanted.filter { (other, _) -> other != sha256 && other !in unavailable }
+            return SyncAttachmentRequest(
+                sha256,
+                incoming.length,
+                size = size.takeIf { it > 0 },
+                more = others.size,
+                moreBytes = others.values.sumOf { list -> list.maxOfOrNull { it.size } ?: 0 },
+            )
         }
         return null
     }
@@ -609,9 +703,11 @@ class SyncSession(
         }
         val header = SyncAttachmentData(current.sha256, size, current.offset, length.toLong())
         current.offset += length
+        bytesSent += length
         if (current.offset >= size) {
             current.source.close()
             upload = null
+            filesSent++
         }
         return send(header, bytes.takeIf { length > 0 })
     }
@@ -637,6 +733,7 @@ class SyncSession(
         } else if (!syncedRecorded) {
             syncedRecorded = true
             store.markSynced(peer, clock())
+            resetAmount()
         }
     }
 
@@ -660,7 +757,11 @@ class SyncSession(
             is SyncLabels -> onLabels(message)
             is SyncChanges -> onChanges(message)
             is SyncAck -> onAck()
-            is SyncAttachmentRequest -> uploads.addLast(message)
+            is SyncAttachmentRequest -> {
+                uploads.addLast(message)
+                filesToSend = message.more ?: 0
+                bytesToSend = message.moreBytes ?: 0
+            }
             is SyncAttachmentData -> onAttachmentData(message)
             is SyncAttachmentQuery -> onQuery(message)
             is SyncAttachmentFiles -> onFiles(message)
@@ -778,6 +879,8 @@ class SyncSession(
         message.notes.mapTo(items) { Item(it.id, it.note, it.attachments, it.labelIds, it.after) }
         message.deleted.mapTo(items) { Item(it.id, null, emptyList(), after = it.after) }
         received.addLast(ReceivedBatch(++receivedNumber, message.upTo, items))
+        // An app of before doesn't tell what follows: only what came is counted
+        notesToReceive = if (message.more) message.left ?: 0 else 0
         processReceived()
     }
 
@@ -848,6 +951,7 @@ class SyncSession(
             }
             batch.merged += merged
             unknown += nameless
+            notesReceived += applied.size
             for (item in applied) {
                 crossedAcknowledged -= item.id
                 mergedFrom[item.id] = batch.number
@@ -956,6 +1060,7 @@ class SyncSession(
 
     private fun onAck() {
         val batch = sentBatches.removeFirstOrNull() ?: return fail(SyncFailure.PROTOCOL)
+        notesSent += batch.entries.size
         // The version sent becomes the base, unless a version of the other device is to merge, or
         // was merged, against the base as it is:
         // - one made before the other device read this message still waits here (a note open in
@@ -1038,6 +1143,7 @@ class SyncSession(
         if (current.incoming.finish(refs)) {
             wanted.remove(current.sha256)
             filesChanged = true
+            filesReceived++
         } else {
             unavailable += current.sha256
         }

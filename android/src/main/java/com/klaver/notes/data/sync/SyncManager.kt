@@ -17,6 +17,7 @@ import com.klaver.notes.data.sync.transport.DeviceDiscovery
 import com.klaver.notes.data.sync.transport.NetworkPermissions
 import com.klaver.notes.data.sync.transport.NsdDeviceDiscovery
 import com.klaver.notes.data.sync.transport.SyncDevices
+import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.sync.engine.SyncFailure
 import com.klaver.notes.shared.sync.engine.SyncProgress
 import com.klaver.notes.shared.sync.engine.SyncRunner
@@ -87,15 +88,16 @@ enum class SyncProblem {
  * @property connecting the device is being reached
  * @property connected its channel is open: what changes on either device goes to the other at once
  * @property upToDate with [connected]: both devices have everything of each other
- * @property filePercent with [connected]: how far the file being sent or received is, from 0 to
- *   100, `null` when none is on its way (a long file on a slow network shows that it moves)
+ * @property amount with [connected]: how far the synchronisation is over all the two devices
+ *   exchange (notes, files, bytes, both ways), `null` when nothing is on its way (C1 of 21f of
+ *   `feat/document-scanning`: a long file on a slow network shows that it moves)
  * @property lastSync when they last had (milliseconds), `null` if never
  */
 data class DeviceSyncStatus(
     val connecting: Boolean = false,
     val connected: Boolean = false,
     val upToDate: Boolean = false,
-    val filePercent: Int? = null,
+    val amount: SyncAmount? = null,
     val lastSync: Long? = null,
     val problem: SyncProblem? = null,
 )
@@ -503,7 +505,7 @@ class SyncManager(
                 Log.i(TAG, "Channel lost: ${error.message}")
             }
             setStatus(id) {
-                it.copy(connected = false, upToDate = false, filePercent = null, problem = problem)
+                it.copy(connected = false, upToDate = false, amount = null, problem = problem)
             }
             return if (problem?.isVersion == true) Outcome.INCOMPATIBLE else Outcome.ENDED
         } catch (e: CancellationException) {
@@ -528,7 +530,7 @@ class SyncManager(
                     connecting = false,
                     connected = false,
                     upToDate = false,
-                    filePercent = null,
+                    amount = null,
                 )
             }
             tell(null)
@@ -620,7 +622,7 @@ class SyncManager(
         setStatus(id) {
             it.copy(
                 upToDate = progress.settled,
-                filePercent = progress.filePercent,
+                amount = progress.amount.takeUnless { it.isEmpty || progress.settled },
                 // The two devices said hello: their apps can talk (again)
                 problem =
                     it.problem?.takeUnless { problem -> progress.started && problem.isVersion },

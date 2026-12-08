@@ -16,6 +16,8 @@ import kotlin.concurrent.withLock
  * @property transferringFiles a file is being received or sent
  * @property filePercent how far that file is, from 0 to 100 ([SyncSession.filePercent]); `null`
  *   when none is on its way
+ * @property amount how far the synchronisation is over all it exchanges ([SyncSession.amount]),
+ *   what the screens show
  * @property failure why the session can't go on, if it can't
  */
 data class SyncProgress(
@@ -24,6 +26,7 @@ data class SyncProgress(
     val waitingForEditor: Boolean = false,
     val transferringFiles: Boolean = false,
     val filePercent: Int? = null,
+    val amount: SyncAmount = SyncAmount(),
     val failure: SyncFailure? = null,
 )
 
@@ -185,6 +188,7 @@ class SyncRunner(
                     waitingForEditor = session.isWaitingForEditor,
                     transferringFiles = session.isTransferringFiles,
                     filePercent = session.filePercent,
+                    amount = session.amount,
                     failure = session.failure,
                 )
             if (now == current) return

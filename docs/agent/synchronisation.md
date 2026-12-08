@@ -82,7 +82,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   première synchro, qui les pose. Ce que voit un appareil sans repères reste simulé : `SyncSessionSimulationTest`
   (`…WithAPhoneWithoutMarks`). Le site ne parle plus de limites (`pairing-and-sync.mdx`).
 - **Documents** (`feat/document-scanning`, sous-étape 06) : les documents sont échangés comme les notes, **format
-  d'échange 3** (`SyncFormat.VERSION = 3`, `READABLE_SINCE = 3`). Détail du modèle : [documents-scan](documents-scan.md).
+  d'échange 3** (`SyncFormat.VERSION = 3`, `READABLE_SINCE = 3` ; `VERSION` passé à 4 en 21f pour la progression,
+  information seulement, voir plus bas). Détail du modèle : [documents-scan](documents-scan.md).
   - **Refus « mettez à jour l'app » (D15)** : une app d'avant (format 2) lirait un document comme une note et le
     renverrait sans ses pages. `READABLE_SINCE` est donc monté : l'app d'avant ne lit aucun message de la nouvelle
     (`SyncDecoded.TooNew`, dès le `hello`) et dit « Mets Notes à jour sur cet appareil » ; la nouvelle lit le `hello`
@@ -111,7 +112,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     whose app is of before the documents… »), `SyncSynchronisationTest.aPhoneOfBeforeTheDocuments…`.
   - **Fichiers des pages (D14)** : photo d'origine, page traitée, PDF importé et fichier de texte sont des pièces
     jointes (`Note.attachmentKeys()`), échangées par empreinte comme les autres : morceaux de 256 Kio, reprise d'un
-    fichier interrompu, `PendingAttachment`, `SyncProgress.filePercent`. Rien de neuf dans le protocole. Un fichier
+    fichier interrompu, `PendingAttachment`. Rien de neuf dans le protocole. Un fichier
     de texte reçu est indexé pour la recherche (`PageTexts.refresh`, des deux côtés). Sur Android, les fichiers
     qu'une version reçue ne nomme plus (page retirée ou retravaillée sur l'autre appareil) sont supprimés
     (`AndroidSyncStore.dropPageFiles`, comme `DocumentPages` pour un changement local) ; le PC les garde un jour
@@ -162,6 +163,25 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   notes, rien de perdu) dans les scénarios qui finissent. Même constat sur le code d'avant la sous-étape (`49a77072`).
   Sur un vrai réseau les messages cessent de se croiser dès que l'un tarde : jamais vu en essai. Mesure et témoin :
   `SyncSessionSimulationTest.changesInAnyOrderWhenEveryMessageCrosses` (ignoré). À regarder à part.
+- **Progression de la synchro (C1 de 21f de `feat/document-scanning`, format 4)** : les deux apps montrent où en est une
+  synchro sur **tout** ce que les deux appareils échangent, dans les deux sens, depuis la dernière fois qu'ils étaient à jour :
+  notes (et suppressions définitives) et fichiers comptés un par un, puis les octets des fichiers (« 12 sur 48 · 3,2 Mo sur
+  40 Mo ») et la barre linéaire d'Ardoise (`SyncAmount`, `SyncSession.amount`, `SyncProgress.amount` ; la barre compte une
+  note ou un fichier pour un pas, et 256 Kio d'un fichier pour un pas de plus). Chaque appareil compte ce qu'il envoie, ce
+  qu'il reçoit, et ce que l'autre lui a dit qui reste : `SyncChanges.left` (notes après ce message, compté par
+  `SyncStore.changesCount`, requête `COUNT` des deux côtés) et `SyncAttachmentRequest.size`, `more`, `moreBytes` (fichiers
+  encore voulus après celui-ci). Les totaux grandissent tant que la session apprend ce qu'il y a (les fichiers d'une note se
+  savent quand la note arrive), et repartent de zéro une fois les deux appareils à jour. Ces champs ne sont qu'une
+  information : `SyncFormat.VERSION = 4`, `READABLE_SINCE` reste 3, une app au format 3 les ignore et synchronise comme
+  avant ; face à elle, seul ce qui est arrivé est compté. Où : Android, ligne de l'appareil (« Appareils »,
+  `DevicesFragment.showProgress`, `ArdoiseProgressIndicator` de Commons dans la ligne en Views) ; PC, ligne de l'écran
+  « Appareils », menu de gauche (pourcentage et barre sous la ligne) et barre système (`deviceStatusParts`,
+  `amountParts`, `syncingAmount`). `SyncProgress.filePercent` reste pour les tests du moteur, plus aucun écran ne le
+  montre. Statut de `--control status` (PC) et `do status` (récepteur de debug) : `progress` (`done`, `total`,
+  `bytesDone`, `bytesTotal`). Tests : `SyncAmountTest`, `SyncFormatTest.whatIsLeftToExchange…` (`:shared`),
+  `SyncManagerTest` « … over all it exchanges », `DevicesScreenTest` (images `13_syncing`, `14_syncing_french_dark`),
+  PC `SyncSynchronisationTest.aSynchronisationShowsHowFar…`, `DevicesScreenTest` (`Devices_syncing_*`),
+  `LiveUpdateScreenTest` (`Menu_device_syncing_light`), `DesktopTrayTest`.
 - **Items en cours** (`design/listes-en-cours-plan.md`) : `NoteItem.startedTimestamp` passe sans changer `SyncFormat.VERSION`
   (`encodeDefaults = false`, `ignoreUnknownKeys = true`), fusionné en trois voies comme `collapsed` (les deux côtés l'ont changé :
   le plus ancien non nul). Limite connue : une **ancienne version** de l'app qui réécrit la note l'envoie sans le champ, et la
@@ -216,7 +236,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
   `ss -tni` des deux côtés (`cwnd`, `retrans`, `notsent`). Pour écarter le réseau : `scripts/sync-e2e.sh --usb`. L'écran
-  « Appareils » dit où en est le fichier en cours (`SyncProgress.filePercent`), le journal du PC les fichiers lents ou coupés et
+  « Appareils » dit où en est la synchro (`SyncAmount`, ci-dessous), le journal du PC les fichiers lents ou coupés et
   la raison d'un canal perdu, logcat `NotesSync` de même. Un canal sans aucun octet pendant 45 s est fermé puis rouvert, le
   fichier reprend où il s'était arrêté. Détails : `archive/app-linux-synchro/07b-depannage-synchro-lente.md`.
   - **Voir où une session s'arrête** : `NOTES_SYNC_TRACE=1` à l'app PC, `adb -s <série> shell setprop log.tag.NotesSyncTrace

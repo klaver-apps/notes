@@ -234,6 +234,21 @@ interface SyncStore {
      */
     fun changesSince(peer: String, since: Long, limit: Int): LocalChanges
 
+    /**
+     * How many notes changed and notes deleted for good after the revision [since], without what
+     * was received from [peer]: what is left to send, for the progress the screens show
+     * ([SyncSession.amount]). A store counts them in its database; this reads them, page by page.
+     */
+    fun changesCount(peer: String, since: Long): Int {
+        var page = changesSince(peer, since, COUNT_PAGE)
+        var count = page.deleted.size + page.notes.size
+        while (page.moreNotes) {
+            page = changesSince(peer, page.notes.last().revision, COUNT_PAGE)
+            count += page.notes.size
+        }
+        return count
+    }
+
     /** The note [id] as it is now, `null` if this device doesn't have it. */
     fun localNote(id: String): LocalNote?
 
@@ -319,3 +334,5 @@ interface SyncStore {
     /** The content [sha256] to send, `null` if this device doesn't hold it. */
     fun openAttachment(sha256: String): AttachmentSource?
 }
+
+private const val COUNT_PAGE = 200

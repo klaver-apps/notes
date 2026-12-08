@@ -734,7 +734,17 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                     put("host", device.host)
                                     put("connected", status?.connected == true)
                                     put("upToDate", status?.upToDate == true)
-                                    put("filePercent", status?.filePercent)
+                                    status?.amount?.let { amount ->
+                                        put(
+                                            "progress",
+                                            buildJsonObject {
+                                                put("done", amount.done)
+                                                put("total", amount.total)
+                                                put("bytesDone", amount.bytesDone)
+                                                put("bytesTotal", amount.bytesTotal)
+                                            },
+                                        )
+                                    }
                                     put("problem", status?.problem?.name)
                                     put("lastSync", kept?.lastSyncTimestamp)
                                     put("received", kept?.receivedRevision)

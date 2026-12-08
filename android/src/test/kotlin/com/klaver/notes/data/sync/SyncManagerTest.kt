@@ -258,25 +258,36 @@ class SyncManagerTest {
         await("no channel on the computer") { computer.server.connections.isEmpty() }
     }
 
+    /**
+     * C1 of 21f of `feat/document-scanning`: the screen "Devices" shows how far the synchronisation
+     * is over all the two devices exchange (notes and files both ways, bytes), not only the file on
+     * its way.
+     */
     @Test
-    fun `a long file on its way tells how far it is`() {
+    fun `a synchronisation tells how far it is over all it exchanges`() {
         pair()
+        insert("Du téléphone, 1")
+        insert("Du téléphone, 2")
         val film = ByteArray(6_000_000) { (it * 17).toByte() }
         computerStore.addAttachment(AttachmentKind.FILE, "film.bin", film)
         computerStore.put(COMPUTER_NOTE, Note(title = "Film", files = listOf(NoteFile("film.bin"))))
+        computerStore.put(SECOND_COMPUTER_NOTE, Note(title = "Du PC"))
         val told = CopyOnWriteArrayList<DeviceSyncStatus>()
         collector.launch { manager.status.collect { now -> told += now.values } }
         manager.start()
 
         manager.onForeground()
         await("connected and up to date") { status()?.upToDate == true }
-        // The screen "Devices" had something to show while the file came, and nothing is left
-        // of it once the devices are up to date
-        val percents = told.mapNotNull { it.filePercent }
-        assertTrue("$percents", percents.any { it in 1..99 })
-        assertEquals(percents.sorted(), percents)
-        assertTrue(told.filter { it.filePercent != null }.all { it.connected && !it.upToDate })
-        assertNull(status()?.filePercent)
+        // 2 notes one way, 2 notes and their file the other way; the file moved the bar as it came
+        val amounts = told.mapNotNull { it.amount }
+        assertEquals("$amounts", 5, amounts.maxOfOrNull { it.total })
+        assertEquals("$amounts", 6_000_000L, amounts.maxOf { it.bytesTotal })
+        assertTrue("$amounts", amounts.any { it.bytesDone in 1 until 6_000_000 })
+        assertEquals(amounts.map { it.done }.sorted(), amounts.map { it.done })
+        assertEquals(amounts.map { it.bytesDone }.sorted(), amounts.map { it.bytesDone })
+        assertTrue(told.filter { it.amount != null }.all { it.connected && !it.upToDate })
+        // Nothing left of it once the devices are up to date
+        assertNull(status()?.amount)
         assertEquals("Film", title(COMPUTER_NOTE))
     }
 
@@ -605,6 +616,7 @@ class SyncManagerTest {
     private companion object {
         const val RESTART_WAIT_MILLIS = 3_000L
         const val COMPUTER_NOTE = "computernote00000000000000000001"
+        const val SECOND_COMPUTER_NOTE = "computernote00000000000000000002"
 
         fun sha256(content: ByteArray): String =
             MessageDigest.getInstance("SHA-256").digest(content).joinToString("") {

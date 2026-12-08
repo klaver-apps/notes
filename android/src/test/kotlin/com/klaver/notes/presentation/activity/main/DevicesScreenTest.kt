@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.activity.main
 
 import android.content.ContextWrapper
 import android.content.Intent
+import android.text.format.Formatter
 import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -18,6 +19,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withSubstring
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -28,6 +30,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.klaver.commons.helpers.ArdoiseColor
 import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.R
+import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.transport.DeviceDiscovery
@@ -37,7 +40,17 @@ import com.klaver.notes.data.sync.transport.TestComputer
 import com.klaver.notes.di.syncModule
 import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
 import com.klaver.notes.presentation.activity.main.fragment.DevicesFragment
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncAttachmentData
+import com.klaver.notes.shared.sync.SyncAttachmentRef
+import com.klaver.notes.shared.sync.SyncChanges
 import com.klaver.notes.shared.sync.SyncFormat
+import com.klaver.notes.shared.sync.SyncHello
+import com.klaver.notes.shared.sync.SyncLabels
+import com.klaver.notes.shared.sync.SyncNoteChange
+import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
@@ -413,6 +426,104 @@ class DevicesScreenTest {
         }
     }
 
+    /**
+     * C1 of 21f of `feat/document-scanning`: "the sync doesn't give enough information, I just have
+     * 'Synchronising... File: 0%'". While a synchronisation goes on, the row of the computer says
+     * how far it is over all the two devices exchange ("1 of 11 · 1 MB of 4.2 MB"), with the linear
+     * bar of Ardoise under it. The computer sends 1 note of 10, then a quarter of its file, and
+     * stops there.
+     */
+    @Test
+    fun aSynchronisationGoingOnSaysHowFarItIsWithABar() {
+        showsASynchronisationGoingOn("13_syncing")
+    }
+
+    @Test
+    @Config(qualifiers = "+fr-night")
+    fun aSynchronisationGoingOnInFrenchAndDark() {
+        showsASynchronisationGoingOn("14_syncing_french_dark")
+    }
+
+    private fun showsASynchronisationGoingOn(image: String) {
+        unstickComposeUiDispatchers()
+        // A database of its own: the notes another test left would be sent too
+        NotesDatabase.clearInstance()
+        val chunk = 256 * 1024
+        val size = 16L * chunk
+        val sha256 = "ab".repeat(32)
+        thread(isDaemon = true) {
+            while (!stopped) {
+                val connection = computer.connections.poll(100, TimeUnit.MILLISECONDS) ?: continue
+                thread(isDaemon = true) {
+                    try {
+                        connection.sendText(
+                            SyncFormat.encode(SyncHello(computer.local.id, "computer-database"))
+                        )
+                        connection.sendText(SyncFormat.encode(SyncLabels(emptyList())))
+                        val scan =
+                            Note(title = "Scan", files = listOf(NoteFile("scan.pdf", "scan.pdf")))
+                        val ref = SyncAttachmentRef(AttachmentKind.FILE, "scan.pdf", sha256, size)
+                        connection.sendText(
+                            SyncFormat.encode(
+                                SyncChanges(
+                                    notes =
+                                        listOf(
+                                            SyncNoteChange("a".repeat(32), 1, scan, listOf(ref))
+                                        ),
+                                    upTo = 1,
+                                    more = true,
+                                    left = 9,
+                                )
+                            )
+                        )
+                        while (true) {
+                            val frame = connection.receive(30_000) ?: break
+                            if (frame !is Frame.Text || "attachment-request" !in frame.text)
+                                continue
+                            // A quarter of the file, then nothing more
+                            for (piece in 0 until 4) {
+                                val offset = piece.toLong() * chunk
+                                connection.sendText(
+                                    SyncFormat.encode(
+                                        SyncAttachmentData(sha256, size, offset, chunk.toLong())
+                                    )
+                                )
+                                connection.sendBytes(ByteArray(chunk))
+                            }
+                        }
+                    } catch (_: IOException) {} finally {
+                        connection.close()
+                    }
+                }
+            }
+        }
+        pairWithTheComputer()
+        val manager = getKoin().get<SyncManager>()
+        manager.start()
+        manager.onForeground()
+        val bytes =
+            context.getString(
+                R.string.sync_progress_of,
+                Formatter.formatShortFileSize(context, 4L * chunk),
+                Formatter.formatShortFileSize(context, size),
+            )
+        val expected =
+            listOf(
+                    context.getString(R.string.sync_status_syncing),
+                    context.getString(R.string.sync_progress_of, "1", "11"),
+                    bytes,
+                )
+                .joinToString(" · ")
+        launch().use { scenario ->
+            await { onView(withSubstring(expected)).check(matches(isDisplayed())) }
+            await { shownInCompose(context.getString(R.string.sync_progress), description = true) }
+            capture(image)
+        }
+        manager.close()
+        // (the note received stays out of the tests that follow)
+        NotesDatabase.clearInstance()
+    }
+
     /** The phone and the computer paired, as by the screen. */
     private fun pairWithTheComputer() {
         computer.server.pairingOpen = true
@@ -438,7 +549,7 @@ class DevicesScreenTest {
             """"database":"computer-database","version":$version,"readableSince":$readableSince}"""
 
     /** A text drawn by Compose (the banner): Espresso sees only the views. */
-    private fun shownInCompose(text: String): ViewInteraction {
+    private fun shownInCompose(text: String, description: Boolean = false): ViewInteraction {
         val found = ArrayList<View>()
         val root = onView(isRoot())
         root.check { view, _ ->
@@ -448,7 +559,8 @@ class DevicesScreenTest {
                         (view.getChildAt(0) as? androidx.compose.ui.node.RootForTest)
                             ?.semanticsOwner
                             ?.unmergedRootSemanticsNode
-                    if (semantics != null && semantics.texts().any { it == text }) found += view
+                    val said = if (description) semantics?.descriptions() else semantics?.texts()
+                    if (said != null && said.any { it == text }) found += view
                 }
                 if (view is android.view.ViewGroup) {
                     for (i in 0 until view.childCount) look(view.getChildAt(i))
@@ -459,6 +571,11 @@ class DevicesScreenTest {
         assertTrue("\"$text\" not shown", found.isNotEmpty())
         return root
     }
+
+    private fun androidx.compose.ui.semantics.SemanticsNode.descriptions(): List<String> =
+        config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) {
+            emptyList()
+        } + children.flatMap { it.descriptions() }
 
     private fun androidx.compose.ui.semantics.SemanticsNode.texts(): List<String> =
         config

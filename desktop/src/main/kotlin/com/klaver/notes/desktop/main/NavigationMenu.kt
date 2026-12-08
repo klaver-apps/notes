@@ -41,6 +41,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
 import com.klaver.notes.desktop.ardoise.ArdoiseMiniButton
 import com.klaver.notes.desktop.ardoise.ArdoiseNavRow
 import com.klaver.notes.desktop.ardoise.ArdoiseNavSectionHeader
+import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.resources.Res
@@ -66,11 +67,13 @@ import com.klaver.notes.desktop.resources.rename
 import com.klaver.notes.desktop.resources.settings
 import com.klaver.notes.desktop.resources.sync_devices
 import com.klaver.notes.desktop.resources.sync_not_connected
+import com.klaver.notes.desktop.resources.sync_progress
 import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.sync.DeviceRow
 import com.klaver.notes.desktop.sync.formatPercent
+import com.klaver.notes.desktop.sync.syncingAmount
 import com.klaver.notes.shared.model.NoteType
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -97,6 +100,7 @@ object NavigationTags {
     const val HIDDEN_NOTES = "nav-hidden-notes"
     const val SETTINGS = "nav-settings"
     const val DEVICE_PREFIX = "nav-device-"
+    const val DEVICE_PROGRESS_PREFIX = "nav-device-progress-"
 
     /** The row "Devices" while no device is paired. */
     const val DEVICES = "nav-devices"
@@ -355,6 +359,22 @@ fun NavigationMenu(
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICE_PREFIX + device.id),
                         )
+                        syncingAmount(device)?.let { amount ->
+                            // Over all the two devices exchange (C1 of 21f of
+                            // feat/document-scanning), under the row of the device
+                            ArdoiseProgressIndicator(
+                                label = stringResource(Res.string.sync_progress),
+                                linear = true,
+                                progress = { amount.fraction },
+                                modifier =
+                                    Modifier.padding(
+                                            horizontal =
+                                                if (compact) ArdoiseDimens.space1
+                                                else ArdoiseDimens.space3
+                                        )
+                                        .testTag(NavigationTags.DEVICE_PROGRESS_PREFIX + device.id),
+                            )
+                        }
                     }
                 }
             }
@@ -454,18 +474,21 @@ private fun countText(count: Int?): String? = count?.takeIf { it > 0 }?.toString
 
 /**
  * Where the synchronisation with [device] stands, in a word for its row of the menu, from the same
- * state as the screen of the devices and the system tray: up to date, synchronising (how far the
- * file on its way is, when there is one), not connected, an app to update (in `warning`, C4 of 21e:
- * said while the phone tries again), or a problem to look at on the screen of the devices (a
- * synchronisation cut short). It follows the state as it changes.
+ * state as the screen of the devices and the system tray: up to date, synchronising (how far it is
+ * over all the two devices exchange, a bar under the row with it: C1 of 21f), not connected, an app
+ * to update (in `warning`, C4 of 21e: said while the phone tries again), or a problem to look at on
+ * the screen of the devices (a synchronisation cut short). It follows the state as it changes.
  */
 @Composable
 internal fun deviceShortStatus(device: DeviceRow): String =
     when {
         device.problem?.isVersion == true -> stringResource(Res.string.desktop_sync_status_update)
         device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
-        device.connected && device.filePercent != null -> formatPercent(device.filePercent)
+        syncingAmount(device) != null ->
+            formatPercent((checkNotNull(syncingAmount(device)).fraction * PERCENT).toInt())
         device.connected -> stringResource(Res.string.sync_status_syncing)
         device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
         else -> stringResource(Res.string.sync_not_connected)
     }
+
+private const val PERCENT = 100

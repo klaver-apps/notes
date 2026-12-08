@@ -774,8 +774,10 @@
     <string name="sync_discovery_failed">Notes can\'t search the local network. Check that it is allowed to use the network.</string>
     <string name="sync_open_app_settings">Open the settings of the app</string>
     <string name="sync_status_syncing">Synchronising…</string>
-    <string name="sync_status_syncing_file">Synchronising… file: %1$s</string>
     <string name="sync_status_synced">Up to date</string>
+    <!-- "12 of 48", "3.2 MB of 40 MB": how far a synchronisation is (C1 of 21f) -->
+    <string name="sync_progress_of">%1$s of %2$s</string>
+    <string name="sync_progress">Synchronisation progress</string>
     <string name="sync_last_sync">Last synchronised: %1$s</string>
     <string name="sync_never_synced">Never synchronised</string>
     <string name="sync_update_this_device">Update Notes on this device to synchronise</string>
