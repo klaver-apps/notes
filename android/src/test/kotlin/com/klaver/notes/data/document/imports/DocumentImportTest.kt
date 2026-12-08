@@ -478,8 +478,9 @@ class DocumentImportTest {
         val notAnImage = File(work, "fake.jpg").apply { writeText("text") }
         val gone = ImportFile(ImportKind.IMAGE, "image/jpeg", "gone.jpg") { throw IOException() }
 
+        val scanner = scanner()
         val result = runBlocking {
-            scanner()
+            scanner
                 .addImages(
                     id,
                     listOf(
@@ -488,14 +489,16 @@ class DocumentImportTest {
                         gone,
                     ),
                 )
+                .also { withTimeout(10_000) { scanner.processing.first { it.isEmpty() } } }
         }
 
         assertThat(result.failed).isEqualTo(2)
         assertThat(result.pages).hasSize(1)
-        assertThat(pagesOf(id)).hasSize(1)
-        // Nothing of the files that could not be read is left
+        val page = pagesOf(id).single()
+        // Nothing of the files that could not be read is left: only the image added and the page
+        // processed from it, once its processing (started by the import) is over
         assertThat(app.getCurrentImagesDirectory().listFiles().orEmpty().map { it.name })
-            .containsOnly(result.pages.single().original!!.localName)
+            .containsOnly(page.original!!.localName, page.processed!!)
     }
 
     @Test
