@@ -43,8 +43,8 @@ object SettingsSections {
         listOf(
             AppearanceSettingsSection,
             DocumentSettingsSection,
-            BackupSettingsSection,
             SyncSettingsSection,
+            BackupSettingsSection,
             SecuritySettingsSection,
             ReminderSettingsSection,
             DesktopIntegrationSettingsSection,

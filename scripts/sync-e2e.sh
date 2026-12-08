@@ -23,7 +23,7 @@
 #             rend très longs (« document-20-pages » nommé sur la ligne de commande est toujours fait)
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression listes deplacement conflit simultane etiquettes
-#     pieces-jointes fichier audio documents document-retravail masquees editeur ouverte sauvegarde
+#     pieces-jointes fichier audio documents document-retravail corbeille masquees editeur ouverte sauvegarde
 #     rappels arriere-plan reouverture periodique app-tuee coupure document-20-pages notifications
 #   (documents, feat/document-scanning : un document scanné sur le téléphone et un document importé
 #   sur le PC, avec les fichiers de leurs pages et le texte lu ; une page retravaillée sur le PC,
@@ -83,7 +83,7 @@ done
 EXPLICIT=0
 [ ${#SCENARIOS[@]} -gt 0 ] && EXPLICIT=1
 [ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression listes
-    deplacement conflit simultane etiquettes pieces-jointes fichier audio documents document-retravail masquees editeur
+    deplacement conflit simultane etiquettes pieces-jointes fichier audio documents document-retravail corbeille masquees editeur
     ouverte sauvegarde rappels arriere-plan reouverture periodique app-tuee coupure
     document-20-pages notifications)
 
@@ -883,6 +883,68 @@ scenario_masquees() {
     wait_for 5 "note du PC sur le téléphone" phone_has "$id" .title "Masquée sur le PC"
     pc_change "$id" '.hidden = true'
     wait_for 5 "masquée sur le PC, masquée sur le téléphone" phone_has "$id" .hidden true
+}
+
+# Corbeille et modification (B3 de 21f) : une liste et un document mis à la corbeille sur un appareil,
+# leur titre changé puis du texte écrit sur l'autre ; ils sortent de la corbeille des deux côtés.
+# Appareils séparés (la fusion les sort), puis connectés : déjà à la corbeille des deux côtés, écrits
+# dans le vrai éditeur du téléphone (frappe par adb, champ du titre trouvé par uiautomator).
+folder_of_phone() { phone_note "$1" | jq -r '.folder // "NOTES"'; }
+out_of_bin() { pc_has "$1" .folder NOTES && [ "$(folder_of_phone "$1")" = NOTES ]; }
+in_bin_on_phone() { [ "$(folder_of_phone "$1")" = DELETED ]; }
+now_millis() { echo $(($(date +%s%N) / 1000000)); }
+# Touche le champ de ressource <id> de l'écran du téléphone (Pixel 7 de test seulement)
+phone_tap_id() {
+    adb -s "$SERIAL" shell uiautomator dump /sdcard/notes-e2e-ui.xml >/dev/null 2>&1
+    local bounds
+    bounds=$(adb -s "$SERIAL" shell cat /sdcard/notes-e2e-ui.xml | tr '>' '\n' |
+        grep "resource-id=\"$PACKAGE:id/$1\"" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    adb -s "$SERIAL" shell rm -f /sdcard/notes-e2e-ui.xml
+    [ -n "$bounds" ] || return 1
+    read -r x1 y1 x2 y2 <<<"$bounds"
+    adb -s "$SERIAL" shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+scenario_corbeille() {
+    step "Corbeille et modification (liste et document : séparés, puis connectés et écrits dans l'éditeur)"
+    phone_open
+    local doc list id
+    doc=$(phone document title "Assurance corbeille" body "Contrat" pages 1 | jq -r .id)
+    list=$(phone create list true title "Courses corbeille" body $'Pain\nLait' | jq -r .id)
+    wait_for 15 "document et liste du téléphone sur le PC" pc_has "$doc" .type DOCUMENT
+    wait_for 10 "liste aussi" pc_has "$list" .title "Courses corbeille"
+    link_cut
+    wait_for 60 "appareils séparés" not_connected
+    phone bin id "$doc" >/dev/null
+    phone bin id "$list" >/dev/null
+    for id in "$doc" "$list"; do pc_change "$id" ".title += \" (PC)\" | .modifiedTimestamp = $(now_millis)"; done
+    pc_change "$doc" ".body += \"\nSigné\" | .modifiedTimestamp = $(now_millis)"
+    pc_change "$list" ".items += [{body:\"Œufs\"}] | .modifiedTimestamp = $(now_millis)"
+    link_restore
+    phone_open
+    wait_for 60 "séparés : document hors de la corbeille des deux côtés" out_of_bin "$doc"
+    wait_for 10 "séparés : liste hors de la corbeille des deux côtés" out_of_bin "$list"
+
+    for id in "$list" "$doc"; do
+        pc_change "$id" '.folder = "DELETED"'
+        wait_for 10 "connectés : mise à la corbeille sur le PC, à la corbeille sur le téléphone" in_bin_on_phone "$id"
+        phone open id "$id" >/dev/null
+        sleep 2
+        if phone_tap_id EnterTitle; then
+            adb -s "$SERIAL" shell input keyevent KEYCODE_MOVE_END
+            adb -s "$SERIAL" shell input text "%sbis"
+            sleep 2
+            adb -s "$SERIAL" shell input keyevent KEYCODE_BACK
+            sleep 1
+            adb -s "$SERIAL" shell input keyevent KEYCODE_BACK
+            phone_open
+            wait_for 15 "connectés : écrite dans l'éditeur du téléphone, hors de la corbeille des deux côtés" out_of_bin "$id"
+        else
+            fail "champ du titre introuvable à l'écran"
+            adb -s "$SERIAL" shell input keyevent KEYCODE_BACK
+        fi
+    done
+    for id in "$doc" "$list"; do pc "note delete $id" >/dev/null; done
+    wait_for 10 "notes de l'essai supprimées" phone_lacks "$doc"
 }
 
 scenario_editeur() {

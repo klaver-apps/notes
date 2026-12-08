@@ -43,6 +43,7 @@ import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PdfEntry
 import com.klaver.notes.shared.model.pdfPlan
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -186,6 +187,8 @@ class ExportRequest(quality: ScanQuality) {
  *   exports do nothing
  * @param settings where the default quality is read ([DocumentSettings])
  * @param message tells the window what an export did (a snackbar)
+ * @param exported tells the window an export done, with what it wrote (a file, or the folder of
+ *   several), which its message offers to open (B1 of 21f)
  */
 @Stable
 class DocumentViewerState(
@@ -194,6 +197,7 @@ class DocumentViewerState(
     val exports: DocumentExports? = null,
     private val settings: SettingsStore = SettingsStore.inMemory(),
     private val message: (FeedbackKind, String) -> Unit = { _, _ -> },
+    private val exported: (String, File) -> Unit = { text, _ -> message(FeedbackKind.TEXT, text) },
     /** The identity of the note of the tab (`null` while it is not in the database). */
     private val noteId: () -> String? = { null },
     /**
@@ -658,7 +662,7 @@ class DocumentViewerState(
             try {
                 val result = exports.exportPdf(note, quality, target)
                 if (result is DocumentExportResult.Done) {
-                    message(FeedbackKind.TEXT, getString(Res.string.document_exported, target.name))
+                    exported(getString(Res.string.document_exported, target.name), target)
                 } else tell(result)
             } finally {
                 busy = false
@@ -677,13 +681,13 @@ class DocumentViewerState(
             try {
                 when (val result = exports.exportJpegs(note(), defaultQuality, folder)) {
                     is DocumentExportResult.Done ->
-                        message(
-                            FeedbackKind.TEXT,
+                        exported(
                             getPluralString(
                                 Res.plurals.document_images_saved,
                                 result.files.size,
                                 result.files.size,
                             ),
+                            folder,
                         )
                     else -> tell(result)
                 }

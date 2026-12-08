@@ -17,6 +17,7 @@ import com.klaver.notes.desktop.editor.list.listItemsOfText
 import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.merge.outOfTheBinIfRewritten
 import com.klaver.notes.shared.model.MAX_NOTE_TEXT_LENGTH
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteAudio
@@ -719,7 +720,9 @@ class NoteEditorState(
             return true
         }
         val base = base ?: return false
-        val toSave = snapshot.datedForSave(base, clock()) ?: return false
+        // Written in while in the bin: it leaves it (B3 of 21f)
+        val toSave =
+            snapshot.datedForSave(base, clock())?.outOfTheBinIfRewritten(base) ?: return false
         val saved = store.saveStored(id, base, toSave)
         if (saved == null) {
             gone()
@@ -729,7 +732,7 @@ class NoteEditorState(
         this.base = written
         baseRevision = saved.revision
         if (written == toSave.canonical()) {
-            note = note.copy(modifiedTimestamp = written.modifiedTimestamp)
+            note = note.copy(modifiedTimestamp = written.modifiedTimestamp, folder = written.folder)
         } else {
             // Merged with a change of the database: what was typed since the save goes on it
             rebase(snapshot, written)

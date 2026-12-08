@@ -73,6 +73,39 @@ test ajoutés. « Tout vérifier » est relancé par l'orchestrateur à la fin, 
 
 ## Notes du sous-agent
 
+### Lot B (PC et corbeille)
+
+- **B3 · corbeille (bug)** : cause trouvée en rejouant le cas en JVM avec les vrais éditeurs (`NoteEditorState`) et la vraie
+  synchro du PC des deux côtés. Appareils **séparés** (Wi-Fi coupé) : la fusion sortait déjà la note de la corbeille (vert
+  d'emblée). Appareils **connectés** (ou synchro passée avant la modification) : la mise à la corbeille arrive d'abord sur
+  l'autre appareil, l'onglet ouvert la suit (titre et texte restent modifiables), puis l'utilisateur écrit dans une note **déjà
+  à la corbeille des deux côtés** : base et versions sont à la corbeille, la fusion n'a rien pour l'en sortir, et l'éditeur
+  l'enregistrait à la corbeille (pareil sur Android, dont l'éditeur laisse écrire dans une note de la corbeille). Rouge :
+  `SyncSynchronisationTest.aDocumentAndAListInTheBinOnThePhoneLeaveItWhenTheComputerEditorChangesThem` (« apart: false
+  expected:<NOTES> but was:<DELETED> ») ; Android `EditorBinWriteTest` (« NOTE expected:<(NOTES, Assurance habitation)> but
+  was:<(DELETED, Assurance habitation)> »). Correction commune : `outOfTheBinIfRewritten` (`:shared`, `NoteMerge.kt`, même
+  règle `rewrittenSince` que la fusion : titre, texte, éléments, type, pièces jointes, pages hors texte de l'OCR), appliquée à
+  l'enregistrement de l'éditeur des deux apps (`NoteEditorState.saveLocked`, `NoteModel.leaveTheBinIfWritten`), seulement si
+  la version lue était déjà à la corbeille (une note écrite puis mise à la corbeille par le même enregistrement y reste). Puis
+  la synchro la sort de la corbeille de l'autre appareil (règle de 06 : base à la corbeille, une version dehors). Deux parties
+  sur le PC, chacune retirée le temps d'un essai : sans la règle, rouge ; sans `folder = written.folder` dans l'état de
+  l'éditeur, le deuxième enregistrement la remettait à la corbeille (rouge, même message). Android : barre du haut et étiquettes
+  redessinées quand la note sort (`EditActivity.saveNote`). Test `BinRewriteTest` (`:shared`).
+- **B1 · « Ouvrir » après l'export** : `Feedback.file` (ce que l'export a écrit), `MainModel.showExported`, snackbar
+  « … · Ouvrir » (`showOpenSnackbar` dans `App.kt`, 10 s comme « Annuler ») qui donne le fichier à `LocalFileOpener`
+  (« Aucune application… » sinon). PDF : le fichier exporté ; JPEG : le dossier ; export de notes : le fichier (une note) ou
+  le dossier (plusieurs). Rouge puis vert : `ExportOpenScreenTest` (« could not find any node … 'Ouvrir' »). Images
+  `Export_open_light`, `Export_open_dark`, regardées.
+- **B2 · réglages** : `SettingsSlot.SYNC` avant `BACKUPS` (A3). Rouge puis vert :
+  `SettingsScreenTest.theSynchronisationComesBeforeTheBackups` ; image `Settings_sync_backups_light`. « Bin » : voir plus bas.
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **B · écrire dans la corbeille la restaure, sur l'appareil même** : pas seulement à la synchro ; dès l'enregistrement de
+  l'éditeur (une seconde après la frappe sur le PC), sans message, l'onglet ou l'écran restant ouvert. Ce qui restaure :
+  titre, texte, éléments (cocher compris), pièces jointes, pages ; pas les étiquettes, la couleur, l'épingle ni le texte de
+  l'OCR (même règle que la fusion). Où : `outOfTheBinIfRewritten`.
+- **B · « Ouvrir » après l'export** : action du message (comme « Annuler »), 10 s ; JPEG et export de plusieurs notes ouvrent
+  le **dossier** (gestionnaire de fichiers), un export d'une note ouvre son fichier (pas le PDF d'à côté). Où :
+  `FeedbackSnackbars`, `showExported`.

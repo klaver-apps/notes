@@ -264,20 +264,7 @@ private class NoteMerger(
             NoteFolder.DELETED -> 0
         }
 
-    private fun rewritten(note: Note): Boolean =
-        base != null &&
-            (note.contentBlock() != base.contentBlock() ||
-                note.title != base.title ||
-                note.images != base.images ||
-                note.files != base.files ||
-                note.audios != base.audios ||
-                note.pages.withoutTexts() != base.pages.withoutTexts())
-
-    /**
-     * The pages as the user made them: the text read from a page is written by the phone in the
-     * background (the OCR), which rewrites nothing of the document.
-     */
-    private fun List<NotePage>.withoutTexts() = map { it.copy(text = null) }
+    private fun rewritten(note: Note): Boolean = base != null && note.rewrittenSince(base)
 
     /** The type of a note and what goes with it: the text of a note, the items of a list. */
     private fun Note.contentBlock() = listOf(type, body, spans, items)
@@ -459,3 +446,40 @@ internal fun hash128(text: String): String {
     return low.toULong().toString(16).padStart(16, '0') +
         high.toULong().toString(16).padStart(16, '0')
 }
+
+/**
+ * Whether the user rewrote this note since [before]: its title, its text or its items, its type,
+ * its attachments or its pages. Its labels, color, pin, reminders and folder are not a rewriting,
+ * nor the text read from a page by the phone in the background (the OCR).
+ */
+fun Note.rewrittenSince(before: Note): Boolean =
+    type != before.type ||
+        body != before.body ||
+        spans != before.spans ||
+        items != before.items ||
+        title != before.title ||
+        images != before.images ||
+        files != before.files ||
+        audios != before.audios ||
+        pages.withoutTexts() != before.pages.withoutTexts()
+
+/**
+ * This note, saved by an editor over [before], the version it showed: a note of the bin that the
+ * user rewrites there ([rewrittenSince]) leaves the bin, as it does when it is rewritten on another
+ * device ([mergeNote]; B3 of 21f, "written in, it is restored"). A note put in the bin by this save
+ * stays there.
+ */
+fun Note.outOfTheBinIfRewritten(before: Note): Note =
+    if (
+        folder == NoteFolder.DELETED &&
+            before.folder == NoteFolder.DELETED &&
+            rewrittenSince(before)
+    ) {
+        copy(folder = NoteFolder.NOTES)
+    } else this
+
+/**
+ * The pages as the user made them: the text read from a page is written by the phone in the
+ * background (the OCR), which rewrites nothing of the document.
+ */
+private fun List<NotePage>.withoutTexts() = map { it.copy(text = null) }

@@ -8,7 +8,8 @@ import java.io.File
 
 /**
  * The place of a section in the screen of the settings, in the order of Notes Android (Look & feel,
- * Backups, Synchronisation, Privacy, Advanced, Settings), with the places of the PC.
+ * Synchronisation, Backups, Privacy, Advanced, Settings; the synchronisation before the backups
+ * since 21f), with the places of the PC.
  */
 enum class SettingsSlot {
     /** Look & feel: appearance (theme, accent), language. */
@@ -20,11 +21,11 @@ enum class SettingsSlot {
      */
     DOCUMENTS,
 
-    /** Backups and restore (sous-étape 15). */
-    BACKUPS,
-
     /** Synchronisation: the paired devices. */
     SYNC,
+
+    /** Backups and restore (sous-étape 15). */
+    BACKUPS,
 
     /** Security: lock of the app with the password of the session (sous-étape 13). */
     SECURITY,

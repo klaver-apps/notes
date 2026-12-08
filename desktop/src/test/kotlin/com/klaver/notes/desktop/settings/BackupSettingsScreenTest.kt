@@ -35,6 +35,8 @@ import com.klaver.notes.desktop.main.WINDOW_WIDTH
 import com.klaver.notes.desktop.main.awaitCard
 import com.klaver.notes.desktop.main.awaitText
 import com.klaver.notes.desktop.main.showMainWindow
+import com.klaver.notes.desktop.sync.SyncOptions
+import com.klaver.notes.desktop.sync.SyncService
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
 import java.nio.file.Files
@@ -283,6 +285,37 @@ class BackupSettingsScreenTest {
         }
 
     @Test fun backupsLight() = capture("Settings_backups_light", dark = false)
+
+    /**
+     * B2 of 21f, as Android: "Synchronisation" before "Backups" (image
+     * Settings_sync_backups_light).
+     */
+    @Test
+    fun theSynchronisationBeforeTheBackupsLight() {
+        val syncDir = Files.createTempDirectory("notes-settings-sync").toFile()
+        val sync = SyncService(syncDir, SyncOptions(port = 0, discovery = false))
+        try {
+            sync.start()
+            runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+                val model =
+                    showMainWindow(
+                        data,
+                        settings = settings,
+                        filePicker = picker,
+                        backups = backups,
+                        sync = sync,
+                    )
+                runOnIdle { model.open(Screen.Settings) }
+                awaitText("Aucun appareil appairé")
+                onNodeWithTag(DEVICES_ROW_TAG).performScrollTo()
+                waitForIdle()
+                onNodeWithTag(APP_ROOT_TAG).captureRoboImage("Settings_sync_backups_light.png")
+            }
+        } finally {
+            sync.close()
+            syncDir.deleteRecursively()
+        }
+    }
 
     @Test fun backupsDark() = capture("Settings_backups_dark", dark = true)
 

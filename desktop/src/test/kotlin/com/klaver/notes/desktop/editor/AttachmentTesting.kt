@@ -46,12 +46,15 @@ internal class FakeFilePicker : FilePicker {
     }
 }
 
-/** Opens nothing on the desktop: keeps the name and the content of each file asked to be opened. */
+/**
+ * Opens nothing on the desktop: keeps the name and the content of each file asked to be opened (no
+ * content for a folder).
+ */
 internal class FakeFileOpener(private val opens: Boolean = true) : FileOpener {
     val opened = mutableListOf<Pair<String, ByteArray>>()
 
     override suspend fun open(file: File): Boolean {
-        opened += file.name to file.readBytes()
+        opened += file.name to (if (file.isDirectory) ByteArray(0) else file.readBytes())
         return opens
     }
 }

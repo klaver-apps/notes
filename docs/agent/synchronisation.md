@@ -137,7 +137,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     au PC avec son fichier. Un OCR parti d'une image qui a changé entre-temps est jeté là où il s'écrit
     (`DocumentPages.writeText` : `PageTextWrite.CHANGED`). Un texte lu en fond ne sort pas un document de la corbeille ;
     un document que l'utilisateur change sur l'autre appareil (titre, texte, pages) en sort (`NoteMerger.rewritten` ;
-    confirmé par C2 de 21e, tests `DocumentSyncTest` et `SyncSynchronisationTest.aDocumentInTheBinLeavesIt…`).
+    confirmé par C2 de 21e, tests `DocumentSyncTest` et `SyncSynchronisationTest.aDocumentInTheBinLeavesIt…`). Déjà
+    à la corbeille des deux côtés (synchro passée avant la modification), c'est l'éditeur qui la sort en enregistrant
+    (B3 de 21f, `outOfTheBinIfRewritten`, voir [documents-scan](documents-scan.md), « Corbeille »).
   - Limite sans effet réel : un document fait par un essai avant la sous-étape 06 et déjà dépassé par une session ne
     part qu'à son prochain changement (aucun écran ne créait de document).
 - **Suppression croisée (sous-étape 06 de `feat/document-scanning`, trouvée par la simulation)** : une note supprimée

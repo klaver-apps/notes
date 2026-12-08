@@ -94,7 +94,9 @@ touche ou au prochain clic dans l'éditeur (`EditorScrollTest`).
   étiquette renommée, commande d'essai, action de l'écran principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`,
   `mergeNote`), et un enregistrement ne l'écrase jamais (`EditorStore.save` fusionne dans la même transaction si la base a
   changé). Vrai pour chaque onglet, **affiché ou non** (`EditorTabs.watch`). Une note supprimée définitivement ailleurs ferme
-  son onglet ; archivée ailleurs, ou mise à la corbeille par la synchro, l'onglet reste et la suit (lecture seule dans la corbeille) ;
+  son onglet ; archivée ailleurs, ou mise à la corbeille par la synchro, l'onglet reste et la suit (étiquettes, rappels et pages
+  en lecture seule dans la corbeille ; titre et texte modifiables : **écrire dans une note de la corbeille la restaure**, B3 de
+  21f, `outOfTheBinIfRewritten` de `:shared` dans `NoteEditorState.saveLocked`, comme Android) ;
   mise à la corbeille **par l'utilisateur** (« Supprimer » du menu ⋮, ou la sélection de la colonne : `MainModel.move`, après avoir
   enregistré l'onglet), elle ferme son onglet (sous-étape 11) ; masquée ailleurs pendant que les notes
   masquées sont verrouillées, l'onglet se ferme (une fois que la liste affichée ne la montre plus : `MainModel.awaitUnlisted`).

@@ -250,8 +250,14 @@ abstract class EditActivity(private val type: Type) :
 
     open suspend fun saveNote(checkAutoSave: Boolean = true): Long {
         updateModel()
+        val folder = noteModel.folder
         return noteModel.saveNote(checkAutoSave).also {
             WidgetProvider.sendBroadcast(application, longArrayOf(it))
+            // Written in while in the bin, it left it (B3 of 21f): its labels and actions follow
+            if (folder != noteModel.folder && isNoteLoaded && !isFinishing && !crashing) {
+                bindLabels()
+                updateTopActions()
+            }
             // Everything saved: what another device sent for the note meanwhile can be written,
             // and shown here (sous-étape 27)
             if (isNoteLoaded && !isFinishing && !crashing) {
