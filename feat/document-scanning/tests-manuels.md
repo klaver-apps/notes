@@ -38,41 +38,19 @@ Format : **titre**, action, « → » résultat attendu.
 
 1. **Boutons de la caméra** (A34) : « Add pages » › « Scan » → « Finish » et la galerie plus gros qu'avant, toujours alignés.
 
+> ok
+
 ## Choix à valider
 
 2. **Choix des sous-étapes et questions Q1 à Q17** : cocher dans [`choix-a-valider.md`](choix-a-valider.md) (fichier temporaire,
    écrit par un agent) ; ajouter un mot sous la ligne quand un choix ne va pas.
 
-## 21e
+> fait sur la page html
 
-### PC (lot B)
+## 21f
 
-App PC d'essai : `export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-21e-pc --trial --sample-data"`, puis `rm -rf /tmp/notes-essai-21e-pc`.
-
-1. **Dépôt sur l'écran Notes** (B1) : écran Notes, « Réunion d'équipe » ouverte, glisser une image depuis Dolphin sur la colonne → zone « Nouveau document », le dépôt crée un document ouvert dans un onglet ; déposée sur la note → pièce jointe, comme avant.
-2. **Ctrl+E dans un document** (B2) : texte d'un document, sélectionner un mot, Ctrl+E → chasse fixe ; Ctrl+Maj+E → « Exporter en PDF », et ⋮ dit « Exporter en PDF… (Ctrl+Maj+E) ».
-3. **« Ajouter des pages… » à l'étroit** (B3) : document › « Modifier les pages », rétrécir la fenêtre → l'icône « + » seule, son nom en bulle au survol, le clic ouvre le sélecteur.
-4. **Séparateurs d'Ardoise** (B5) : ouvrir un ⋮ → fin bord gris autour du menu ; Paramètres → traits entre les lignes en retrait des deux côtés, et un trait sous la barre du haut une fois la page défilée.
-
-### Téléphone (lot A)
-
-Pixel 7 : `export JAVA_HOME=~/android-studio/jbr && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`.
-
-1. **Titre en gras** (A1) : ouvrir une note, une liste, un document → titre (et « Title » vide) en gras ; « + Label » inchangé.
-2. **Cadenas des notes masquées** (A2) : ⋮ › Hidden notes, déverrouiller → cadenas à droite de la loupe ; le toucher → retour à l'écran d'avant, les rouvrir redemande le déverrouillage.
-3. **Pastille du nombre de pages** (A3) : onglet Documents, thème clair → pastille sombre, lisible sur une page blanche.
-4. **Page en grand après la photo** (A4) : « Scan », photographier une page → la page recadrée s'affiche en grand environ 1 s puis descend dans la bande ; une deuxième photo est possible pendant ce temps.
-5. **« Finish » grisé** (A5) : « Scan », sans photo → « Finish » grisé et sans effet ; la croix ferme la caméra.
-6. **Note vide après un arrêt forcé** (A6) : « New document » › « Scan », fermer la caméra, `adb -s $PIXEL7_SERIAL shell am force-stop com.klaver.notes`, relancer Notes → pas de carte « Empty note » (pareil pour une note et une liste neuves).
-
-### Les deux apps (lot C)
-
-Pixel 7 et app PC d'essai (commandes ci-dessus), appairés.
-
-1. **Page retravaillée des deux côtés** (C1) : Wi-Fi du téléphone coupé, tourner la page 1 d'un document sur le téléphone, puis autrement sur le PC ; Wi-Fi rétabli → une seule page 1 des deux côtés, celle du PC.
-2. **Corbeille et modification** (C2) : Wi-Fi coupé, le document à la corbeille sur le téléphone, son titre changé sur le PC ; Wi-Fi rétabli → il est sorti de la corbeille des deux côtés.
-3. **PDF signé** (C3) : PC, « Importer… » `scan-core/src/pdfboxTest/assets/documentpdf/signed.pdf`, ⋮ › « Exporter en PDF… », puis `pdfsig <fichier>` → « Signature is Valid » ; exporté depuis le téléphone, pareil.
-4. **Bandeau « mettez à jour »** (C4) : app PC d'essai fermée, ancienne app PC (`git worktree add ../Notes-ancienne 49a77072 && cd ../Notes-ancienne && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-21e-ancienne --trial"`) appairée au téléphone → Appareils du téléphone : « Synchronisation arrêtée » en orange et bandeau jaune « Mettez à jour Notes sur … ». Ensuite : `git worktree remove --force ../Notes-ancienne && rm -rf /tmp/notes-essai-21e-ancienne`, oublier ce PC sur le téléphone.
+Points écrits par les agents de 21f (corrections après le test de 21e, le 2026-12-08). 21e : tout validé sauf les retours repris
+dans 21f.
 
 ## Questions à trancher
 
@@ -124,7 +102,6 @@ Pixel 7 et app PC d'essai (commandes ci-dessus), appairés.
   « Source code ». À remplir avant de publier l'app : quelle adresse, et quand ?
 
 Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes 04 à 21 seront présentés par la revue finale (22).
-
 
 ## Après les tests
 
