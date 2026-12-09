@@ -58,7 +58,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   `VERSION = 4`, spec à jour des décisions D4 / D18 / D24 modifiées, statuts du tableau et des fichiers 21 à 21d, `design.md`,
   mesure Wi-Fi faite, `choix-a-valider.md` avec les réponses).
 
-## L4 · Essais de bout en bout (`sonnet` / `high`, après L1 et L2)
+## L4 · Essais de bout en bout (`opus` / `high`, après L1 et L2)
 
 - **A11** : `scripts/sync-e2e.sh` complet et `scripts/backup-e2e.sh --reset-phone` sur le Pixel 7 (autorisés par l'utilisateur ; le
   script oublie son PC d'essai), Wi-Fi puis câble si le réseau perd des paquets ; tout `ok`, ou anomalie écrite.
@@ -69,6 +69,9 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   existe), puis installer `HEAD` par-dessus (`installDebug`, sans désinstaller) et vérifier que tout est là et que l'app s'ouvre sans
   erreur. Pour repartir de zéro et remettre ensuite le Pixel 7 dans son état, passer par le même chemin que `backup-e2e.sh
   --reset-phone` (autorisé par l'utilisateur), données du Pixel 7 sauvegardées avant et restaurées après.
+
+- **Relevé par L1** : `DocumentReworkInstrumentedTest.theReviewAndTheCropOfAPageScanned` rouge sur le Pixel 7 (« Timed out waiting
+  for photo of the crop »), déjà rouge avant 22b : cause et correction (test ou app), test vert sur le Pixel 7.
 
 ## Fin
 
