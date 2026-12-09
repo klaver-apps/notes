@@ -282,24 +282,35 @@ class PageTextInstrumentedTest {
                     .copy(pages = listOf(page), modifiedTimestamp = 1_700_000_000_000)
             )
         }
-        val reader = GlobalContext.get().get<PageTextReader>()
-        val start = SystemClock.uptimeMillis()
-        runBlocking {
-            reader.look()
-            withTimeout(60_000) { while (documents.pages(id)!!.single().text == null) delay(100) }
-        }
-        Log.i(TAG, "Page read by the app in ${SystemClock.uptimeMillis() - start} ms")
+        try {
+            val reader = GlobalContext.get().get<PageTextReader>()
+            val start = SystemClock.uptimeMillis()
+            runBlocking {
+                reader.look()
+                withTimeout(60_000) {
+                    while (documents.pages(id)!!.single().text == null) delay(100)
+                }
+            }
+            Log.i(TAG, "Page read by the app in ${SystemClock.uptimeMillis() - start} ms")
 
-        val read = runBlocking { documents.pages(id) }!!.single()
-        assertEquals(processed, read.text!!.source)
-        val file = PageTexts.read(app, read.text!!.file)!!
-        assertEquals("tesseract", file.engine)
-        assertTrue(file.pages.single().words.isNotEmpty())
-        runBlocking {
-            val dao = database.getBaseNoteDao()
-            assertEquals(1_700_000_000_000, dao.get(id)!!.modifiedTimestamp)
-            val indexed = dao.getPageTexts(listOf(read.text!!.file)).joinToString { it.text }
-            assertTrue(indexed, indexed.plain().contains("facture"))
+            val read = runBlocking { documents.pages(id) }!!.single()
+            assertEquals(processed, read.text!!.source)
+            val file = PageTexts.read(app, read.text!!.file)!!
+            assertEquals("tesseract", file.engine)
+            assertTrue(file.pages.single().words.isNotEmpty())
+            runBlocking {
+                val dao = database.getBaseNoteDao()
+                assertEquals(1_700_000_000_000, dao.get(id)!!.modifiedTimestamp)
+                val indexed = dao.getPageTexts(listOf(read.text!!.file)).joinToString { it.text }
+                assertTrue(indexed, indexed.plain().contains("facture"))
+            }
+        } finally {
+            // Left as it was: the document, its page and its text gone, for good (A6 of the final
+            // review)
+            runBlocking {
+                documents.pages(id)?.let { pages -> documents.remove(id, pages.map { it.id }) }
+                database.getBaseNoteDao().delete(id)
+            }
         }
     }
 

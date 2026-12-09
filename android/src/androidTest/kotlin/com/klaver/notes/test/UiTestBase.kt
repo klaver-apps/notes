@@ -14,10 +14,40 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Compa
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup
 import org.hamcrest.Matchers.allOf
 import org.junit.Before
+import org.junit.BeforeClass
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
+/**
+ * The base of the tests that drive the screens of the app over its own data (database, settings):
+ * they encrypt the database, enable the lock, add and delete notes. They only run where the data of
+ * the app is cleared before each test, `connectedDebugAndroidTest` (the orchestrator with
+ * `clearPackageData`, `android/build.gradle.kts`): run alone by `am instrument`, one of them
+ * encrypted the database of the phone and enabled its lock (21). See
+ * `docs/agent/android-tests-instrumentes.md`.
+ */
 abstract class UiTestBase : KoinComponent {
+
+    companion object {
+        /**
+         * Refuses to run outside of `connectedDebugAndroidTest`: before any rule of the test (an
+         * activity launched) and any `@Before`, so that nothing of the app is opened on data that
+         * is not cleared. The orchestrator gives the test its own arguments, `clearPackageData`
+         * among them, and `orchestratorService` (A7 of the final review).
+         */
+        @JvmStatic
+        @BeforeClass
+        fun onlyOnClearedData() {
+            val arguments = InstrumentationRegistry.getArguments()
+            check(
+                arguments.getString("clearPackageData") == "true" &&
+                    arguments.getString("orchestratorService") != null
+            ) {
+                "UiTestBase changes the data of the app: run it with connectedDebugAndroidTest " +
+                    "(data cleared before each test), never alone by am instrument"
+            }
+        }
+    }
 
     val context
         get() = ContextWrapper(InstrumentationRegistry.getInstrumentation().targetContext)
