@@ -46,6 +46,15 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
   (« expected 0 but was 8 » : points absents), PC `EditorAttachmentsScreenTest.severalImagesShowADotEachAndTheirPlaceWithoutThePointer`
   (« 1 / 3 » introuvable) et `aSingleImageShowsNeitherDotsNorItsPlace` (déjà vert avant : rien n'était montré pour une image) ;
   `imagesChosenJoinTheNote` et la visionneuse adaptés au nouveau texte.
+- **G3** (PC) : `ImageWheel` dans `ImagePager` (`EditorAttachments.kt`), en passe `Initial` sur la zone de l'image. Une image par
+  geste : un geste = évènements à moins de 200 ms les uns des autres (`GESTURE_GAP_MILLIS`) ; les petits pas (Wayland) se cumulent
+  jusqu'à un cran, puis le reste du geste est pris sans effet (sous X11, le pavé tactile donne des crans entiers, plusieurs par
+  geste). Molette verticale, de côté, et boutons AWT 4 et 5 (glissement de côté sous X11, constantes `X11_SCROLL_*` d'`ArdoiseTabs`
+  rendues `internal`). Test `EditorImageWheelTest` : 7 tests rouges avant (« expected 2 / 3 but was 1 / 3 »), `besideTheImages…`
+  vert avant comme après ; 8 verts après. Retirer le verrou du geste fait échouer `aGestureOfTheTouchpad…` et
+  `theTouchpadSideways…` (« 3 / 3 »), retirer la garde du défilement de la note `aScrollOfTheNoteGoesOn…` (« 1 / 3 »). Les pas
+  d'un geste sont envoyés image par image (`frameStep`) : tous dans la même rafale, le pager n'a pas encore bougé et le test passe
+  sans verrou. Affichage inchangé (pas de nouvelle image Roborazzi).
 - Robolectric ne dessine pas les images de Glide dans `NoteImagesIndicatorTest` (zone vide au-dessus des points) : la pastille et
   les points y sont vérifiés, l'image réelle sur le Pixel 7.
 
@@ -59,3 +68,10 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
    la pastille donnant le total.
 3. Points non cliquables (indice seulement) ; sur le PC, flèches au survol et clavier de la visionneuse pour changer d'image.
 4. Icônes du ⋮ : celles du menu de gauche du PC (« Modifier les labels » : l'étiquette).
+5. G3 : à la dernière image (ou à la première), la molette rend la main à la note, qui défile (pas « rien ») ; à la première image,
+   la molette vers le haut sur une note en haut ne fait donc rien de visible.
+6. G3 : une image par geste ; un geste finit après 200 ms sans défilement. Une molette tournée vite (plusieurs crans en moins de
+   200 ms) ne passe qu'une image ; un cran à la fois, une image par cran.
+7. G3 : un défilement de la note qui amène l'image sous le pointeur continue de faire défiler la note (pas de changement d'image en
+   route) ; il faut une pause (200 ms) pour que la molette passe aux images.
+8. G3 : le glissement de côté du pavé tactile (et Maj + molette) change aussi d'image.

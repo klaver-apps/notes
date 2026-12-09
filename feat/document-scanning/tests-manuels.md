@@ -48,6 +48,7 @@ revérifié par l'utilisateur.
 > OK mais ajoute aussi possibilité de scroll avec la molette pour faire defiler les images; une fois sur la derniere image scroller ne reviens _pas_ au debut
 
 3. **Images d'une note (téléphone)** : note à 2 images ou plus, glisser l'image → le point en accent et « 2 / 3 » suivent ; une seule image → ni points ni pastille.
+4. **Molette sur les images (PC)** : « Week-end à la mer », molette (puis pavé tactile) vers le bas sur l'image → une image par cran ou par geste jusqu'à « 3 / 3 », puis la note défile ; vers le haut, retour à « 1 / 3 » sans boucle.
 
 > OK
 

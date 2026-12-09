@@ -323,8 +323,8 @@ private fun scrollStep(event: PointerEvent): Float? =
     }
 
 /** Les boutons X 6 et 7 (défilement à gauche, à droite) tels qu'AWT les nomme. */
-private const val X11_SCROLL_LEFT = 4
-private const val X11_SCROLL_RIGHT = 5
+internal const val X11_SCROLL_LEFT = 4
+internal const val X11_SCROLL_RIGHT = 5
 
 /**
  * Le fondu d'un bord de la barre, sur toute sa hauteur (il ne prend pas la souris) : absent quand

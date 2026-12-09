@@ -50,6 +50,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   Android (`ImageDotsView`, `ImagePreviewPosition` d'`activity_edit.xml`, `EditActivity.showImagePosition`). Tests
   `EditorAttachmentsScreenTest` (`severalImages…`, `aSingleImage…`), `NoteImagesIndicatorTest` d'Android ; images
   `Attachments_note_*` et `NoteImagesIndicatorTest/`.
+- **Molette sur les images d'une note** (G3 de 21g) : la molette et le pavé tactile (vertical ou de côté, et les boutons AWT 4 et
+  5 du glissement de côté sous X11) au-dessus des images montrent la suivante ou la précédente, **une par geste** (`ImageWheel` :
+  évènements à moins de `GESTURE_GAP_MILLIS`, 200 ms, les uns des autres ; petits pas cumulés jusqu'à un cran). Pas de boucle : au
+  bout, le geste va à la note, qui défile. Un geste commencé pendant que les images bougent (la note qui défile les amène sous le
+  pointeur) va à la note en entier. Passe `Initial`, avant le pager et la note. Tests `EditorImageWheelTest` (vrais évènements :
+  ceux du test et ceux d'AWT sous X11, pas à pas par image).
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.
