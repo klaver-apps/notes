@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -108,6 +107,7 @@ import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_audio_recording_forever
 import com.klaver.notes.desktop.resources.delete_file
 import com.klaver.notes.desktop.resources.delete_image_forever
+import com.klaver.notes.desktop.resources.desktop_adding_files_progress
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_audio_needs_ffmpeg
 import com.klaver.notes.desktop.resources.desktop_cant_play_audio
@@ -1006,16 +1006,19 @@ internal fun ImportProgress(progress: Pair<Int, Int>?, ink: Color) {
             Modifier.fillMaxWidth()
                 .padding(horizontal = ArdoiseDimens.space6, vertical = ArdoiseDimens.space2)
     ) {
+        val label = stringResource(Res.string.adding_files)
         Text(
-            text = stringResource(Res.string.adding_files) + " · $done/$total",
+            text = stringResource(Res.string.desktop_adding_files_progress, label, done, total),
             style = ArdoiseTheme.textStyles.subtext,
             color = ink,
         )
-        LinearProgressIndicator(
+        // The bar of Ardoise (A10 of the final review of feat/document-scanning): the accent on
+        // its track, without the gap nor the stop point of Material 3
+        ArdoiseProgressIndicator(
+            label,
+            modifier = Modifier.padding(top = ArdoiseDimens.space1),
+            linear = true,
             progress = { if (total == 0) 0f else done.toFloat() / total },
-            color = ink,
-            trackColor = ink.copy(alpha = TRACK_ALPHA),
-            modifier = Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space1),
         )
     }
 }

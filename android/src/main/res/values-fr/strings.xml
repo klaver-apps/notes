@@ -895,11 +895,12 @@
     <string name="desktop_file_saved">Enregistré : %1$s</string>
     <string name="desktop_no_microphone">Aucun micro n\'est utilisable. Vérifie qu\'un micro est branché et autorisé.</string>
     <string name="desktop_attachment_waiting">En attente de la synchronisation</string>
+    <string name="desktop_adding_files_progress">%1$s · %2$d/%3$d</string>
     <string name="desktop_drop_to_attach">Déposer pour joindre à la note</string>
     <string name="desktop_cant_play_audio">Impossible de lire cet enregistrement</string>
     <string name="desktop_audio_needs_ffmpeg">Installe ffmpeg pour lire cet enregistrement</string>
     <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
-    <string name="desktop_empty_hidden_notes_message">Les notes et les listes que vous masquez apparaissent ici. Elles s\'ouvrent avec le mot de passe de votre session.</string>
+    <string name="desktop_empty_hidden_notes_message">Les notes, listes et documents que vous masquez apparaissent ici. Ils s\'ouvrent avec le mot de passe de votre session.</string>
     <string name="desktop_lock_screen_title">Notes est verrouillée</string>
     <string name="desktop_lock_screen_message">Déverrouillez-la avec le mot de passe de votre session.</string>
     <string name="desktop_unlock">Déverrouiller</string>
