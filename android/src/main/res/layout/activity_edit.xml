@@ -158,22 +158,44 @@
                             app:layout_constraintTop_toTopOf="parent"
                             />
 
-                        <com.google.android.material.chip.Chip
+                        <!-- "2 / 5": the image shown, in the badge of the number of pages of a
+                             document (dark scrim in both themes, painted in code; G2 of 21g) -->
+                        <TextView
                             android:id="@+id/ImagePreviewPosition"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:clickable="false"
-                            android:stateListAnimator="@null"
+                            android:layout_marginTop="@dimen/ardoise_space_2"
+                            android:layout_marginEnd="@dimen/ardoise_space_2"
+                            android:background="@drawable/page_count_badge"
+                            android:drawablePadding="3dp"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="center_vertical"
+                            android:paddingStart="5dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="7dp"
+                            android:paddingBottom="3dp"
                             android:textAppearance="@style/TextAppearance.Ardoise.Caption"
-                            android:visibility="visible"
-                            app:chipIcon="@drawable/add_images"
-                            app:chipStartPadding="@dimen/ardoise_space_2"
+                            android:textColor="@android:color/white"
+                            android:textIsSelectable="false"
+                            android:visibility="gone"
+                            app:drawableStartCompat="@drawable/image_14"
+                            app:drawableTint="@android:color/white"
                             app:layout_constraintEnd_toEndOf="@id/ImagePreview"
                             app:layout_constraintTop_toTopOf="@id/ImagePreview"
-                            app:textStartPadding="2dp"
-                            android:layout_marginEnd="@dimen/ardoise_space_2"
-                            android:layout_marginTop="@dimen/ardoise_space_2"
-                            />
+                            tools:text="2 / 5" />
+
+                        <!-- A dot per image, the one shown in accent (G2 of 21g) -->
+                        <com.klaver.notes.presentation.view.misc.ImageDotsView
+                            android:id="@+id/ImagePreviewDots"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no"
+                            android:paddingHorizontal="@dimen/ardoise_space_6"
+                            android:paddingTop="@dimen/ardoise_space_2"
+                            android:visibility="gone"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toBottomOf="@id/ImagePreview" />
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <!-- Title in bold, for the three types (design `.edt`, weight 700; A1 of 21e) -->

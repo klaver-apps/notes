@@ -43,6 +43,13 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   (`NotesIcons.Document`). « Page 1 sur N » est un champ (P13 de 21c, `PageNumberField`) : un clic ou Ctrl+G, un numéro et
   Entrée vont à la page, Échap ferme le champ (pas la visionneuse). Tests `EditorPdfViewerTest`, images
   `Attachments_pdf_viewer_*`. Côté Android : A26 et A27 de 21b.
+- **Images d'une note** (G2 de 21g, demande de l'utilisateur) : dès deux images, « 2 / 5 » dans le coin de l'image (`ImagePosition`,
+  pastille `DarkBadge` de `main/NoteCard.kt`, celle du nombre de pages des documents) et un point par image dessous, celui de l'image
+  affichée en accent (`ImageDots`, tag `EDITOR_IMAGE_DOT_TAG`, état `selected` ; ceux qui tiennent autour de l'image affichée s'ils
+  sont trop nombreux), toujours visibles ; les flèches restent au survol. Une seule image : ni l'un ni l'autre. Même chose sur
+  Android (`ImageDotsView`, `ImagePreviewPosition` d'`activity_edit.xml`, `EditActivity.showImagePosition`). Tests
+  `EditorAttachmentsScreenTest` (`severalImages…`, `aSingleImage…`), `NoteImagesIndicatorTest` d'Android ; images
+  `Attachments_note_*` et `NoteImagesIndicatorTest/`.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.

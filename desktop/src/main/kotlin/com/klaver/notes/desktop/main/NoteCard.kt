@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -519,25 +520,44 @@ private fun DocumentPageImage(page: CardPage, thumbnails: Thumbnails, hidden: Bo
  */
 @Composable
 private fun PageCountBadge(count: Int, modifier: Modifier) {
-    val description = pluralStringResource(Res.plurals.pages_count, count, count)
+    DarkBadge(
+        NotesIcons.Document,
+        count.toString(),
+        modifier.padding(ArdoiseDimens.space2).testTag(DOCUMENT_PAGE_COUNT_TAG),
+        description = pluralStringResource(Res.plurals.pages_count, count, count),
+    )
+}
+
+/**
+ * An icon and a few words over an image, white on the scrim of the dark theme in both themes: the
+ * badge of the number of pages of a document, also "2 / 5" on the images of a note (G2 of 21g).
+ * [description] replaces the words for a screen reader.
+ */
+@Composable
+internal fun DarkBadge(
+    icon: ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+) {
     Row(
         modifier =
             modifier
-                .padding(ArdoiseDimens.space2)
-                .testTag(DOCUMENT_PAGE_COUNT_TAG)
                 .background(ardoisePalette(dark = true).scrim, ArdoiseShapes.small)
                 .padding(horizontal = BADGE_PADDING_H, vertical = BADGE_PADDING_V)
-                .semantics(mergeDescendants = true) { contentDescription = description },
+                .semantics(mergeDescendants = true) {
+                    if (description != null) contentDescription = description
+                },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BADGE_GAP),
     ) {
         Icon(
-            NotesIcons.Document,
+            icon,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(BADGE_ICON),
         )
-        Text(text = count.toString(), style = ArdoiseTheme.textStyles.caption, color = Color.White)
+        Text(text = text, style = ArdoiseTheme.textStyles.caption, color = Color.White)
     }
 }
 
