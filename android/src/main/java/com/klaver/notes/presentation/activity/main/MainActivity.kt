@@ -887,9 +887,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         binding.AppBar.setExpanded(atTop, false)
     }
 
-    internal fun onNotesScrolled(dy: Int, atTop: Boolean) {
+    /**
+     * The overview list scrolled by [dy], [atTop] if it is now at its top, [dragged] if the finger
+     * is on it (RecyclerView.SCROLL_STATE_DRAGGING).
+     */
+    internal fun onNotesScrolled(dy: Int, atTop: Boolean, dragged: Boolean) {
         HomeScrollLog.log {
-            "onNotesScrolled dy=$dy atTop=$atTop wasAtTop=$isOverviewAtTop" +
+            "onNotesScrolled dy=$dy atTop=$atTop wasAtTop=$isOverviewAtTop dragged=$dragged" +
                 " root=${navController.currentDestination?.id in ROOT_DESTINATIONS}"
         }
         binding.TakeNote.apply {
@@ -901,12 +905,34 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 extend()
             }
         }
-        // The finger already folds and unfolds the large title (nested scrolling). Like in
-        // Contacts, it is also unfolded in full once the overview list is back at its top (fling,
-        // scroll to the top) and folded when the list leaves it.
+        // The finger already folds and unfolds the large title (nested scrolling). While it is on
+        // the list, nothing else moves the header: an animation would move the list under the
+        // finger, which the list reads as moves of the finger (its touches are local to it). It
+        // folded the header again while it came back, and flung itself towards its bottom at the
+        // release while the finger went down. The header is placed once the list is at rest
+        // again (onNotesScrollEnded); a fling after the release scrolls it with dragged false.
+        if (dragged) return
+        placeHeaderForListTop(atTop, by = "onNotesScrolled")
+    }
+
+    /**
+     * The overview list is at rest after a drag or a fling, at its top if [atTop]: the header is
+     * unfolded in full if the list came back to its top while the finger was on it, folded if it
+     * left it.
+     */
+    internal fun onNotesScrollEnded(atTop: Boolean) {
+        HomeScrollLog.log { "onNotesScrollEnded atTop=$atTop wasAtTop=$isOverviewAtTop" }
+        placeHeaderForListTop(atTop, by = "onNotesScrollEnded")
+    }
+
+    /**
+     * Like in Contacts, the large title is unfolded in full once the overview list is back at its
+     * top (fling, scroll to the top, drag) and folded when the list leaves it.
+     */
+    private fun placeHeaderForListTop(atTop: Boolean, by: String) {
         if (navController.currentDestination?.id in ROOT_DESTINATIONS && atTop != isOverviewAtTop) {
             isOverviewAtTop = atTop
-            HomeScrollLog.log { "setExpanded($atTop, animate=true) by onNotesScrolled" }
+            HomeScrollLog.log { "setExpanded($atTop, animate=true) by $by" }
             binding.AppBar.setExpanded(atTop, true)
         }
     }
