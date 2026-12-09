@@ -27,6 +27,11 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   **Minimum à supporter (utilisateur, 2026-12-09)** : la version installée sur le Pixel 9a, Notes 7.11.4 debug (`versionCode`
   71140, installée le 2026-11-21, build du commit `053640c5`), base **version 15** : la mise à jour 15 → 16 doit garder toutes ses
   données (notes, listes, images, fichiers, labels, notes masquées, rappels, réglages, appairage), base chiffrée comprise.
+- **Anciennes bases d'Android (utilisateur, 2026-12-09)** : « on peut retirer le support des anciennes bases avant celle du Pixel 9a ;
+  aucun autre téléphone n'a une version plus ancienne » → retirer les migrations Room d'Android **avant la version 15** et leurs
+  tests (dont `Migration14EncryptedTest`, qui règle A4), garder 15 → 16 et ses tests (base chiffrée comprise). Une base plus
+  ancienne que 15 ne doit **pas** être effacée en silence (pas de `fallbackToDestructiveMigration`) : échec clair. Schémas exportés
+  anciens : les garder s'ils servent aux tests restants, sinon les retirer. Le PC n'est pas concerné (ses migrations restent).
 - **A6** : les tests instrumentés qui créent « Essai revue » et « Essai OCR » les suppriment à la fin.
 - **A7** : garde-fou contre `am instrument` sur une classe `UiTestBase` (le test refuse de tourner hors de
   `connectedDebugAndroidTest`, ou équivalent sûr) ; `docs/agent/android-tests-instrumentes.md` à jour (nombre de tests compris).
