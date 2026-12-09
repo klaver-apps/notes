@@ -400,6 +400,9 @@ Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, d
   - Un point d'avancement à l'utilisateur à chaque fin de sous-agent.
   - Agents en parallèle et hook pre-commit : le hook reformate et **réindexe le fichier `.kt` entier** ; un `git add -p` peut donc
     emporter les lignes de l'autre agent dans le même fichier (vu en 21f). Vérifier `git show --stat` et le diff après le commit.
+  - `tests-manuels.md` : l'utilisateur répond sous chaque point (`> OK`…). Un nouveau point s'ajoute **après la dernière réponse** de
+    la section, jamais entre un point et sa réponse ; ne modifier ni déplacer aucune ligne `>` ; lire tout le document avant (vu en
+    21g : un point inséré avant le `> OK` du point précédent).
   - Mémoire juste (30 Go, deux builds tués en 21e) : `--max-workers=2`, tests ciblés pendant les lots, « Tout vérifier » groupe par
     groupe à la fin (`scratchpad/tout-verifier.sh`).
   - Boucles d'attente des sous-agents : `until ! pgrep -f "<motif>"` se trouve lui-même et ne finit jamais ; six boucles de ce genre
