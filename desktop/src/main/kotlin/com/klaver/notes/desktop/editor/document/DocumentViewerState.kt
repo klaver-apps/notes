@@ -14,6 +14,7 @@ import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.editor.mostVisibleItem
 import com.klaver.notes.desktop.main.FeedbackKind
+import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.crop_no_page_found
 import com.klaver.notes.desktop.resources.desktop_export_missing_files
@@ -205,6 +206,11 @@ class DocumentViewerState(
      * (tests of other screens), the tools do nothing.
      */
     val reworks: DocumentReworks? = null,
+    /**
+     * The writes the app waits for before it closes its data: the pages worked again are written
+     * there, so that they end even when the window goes meanwhile; `null`: in the scope (tests).
+     */
+    private val writes: PendingWrites? = null,
 ) {
     /** Where the pages of the reading mode are scrolled, kept while another tab is shown. */
     val readerScroll = LazyListState()
@@ -506,9 +512,11 @@ class DocumentViewerState(
         deleteRequest = null
         val reworks = reworks ?: return null
         val id = noteId() ?: return null
-        if (page.kind != NotePageKind.PDF) return scope.launch { reworks.remove(id, page.entryId) }
+        if (page.kind != NotePageKind.PDF) {
+            return scope.launch { written { reworks.remove(id, page.entryId) } }
+        }
         return scope.launch {
-            when (reworks.removePdfPage(id, page.entryId, page.pdfIndex)) {
+            when (written { reworks.removePdfPage(id, page.entryId, page.pdfIndex) }) {
                 ReworkResult.NO_ORIGINAL -> tell(Res.string.desktop_export_missing_files)
                 ReworkResult.FAILED -> tell(Res.string.something_went_wrong)
                 ReworkResult.DONE,
@@ -555,14 +563,14 @@ class DocumentViewerState(
         val at = note().pages.indexOfFirst { it.id == page.entryId }
         if (at < 0 || at == index) return null
         selectedKey = page.key
-        return scope.launch { reworks.move(id, page.entryId, index) }
+        return scope.launch { written { reworks.move(id, page.entryId, index) } }
     }
 
     private fun launchRework(pageId: String, change: (PageSettings) -> PageSettings): Job? {
         val reworks = reworks ?: return null
         val id = noteId() ?: return null
         return scope.launch {
-            when (reworks.rework(id, pageId, change)) {
+            when (written { reworks.rework(id, pageId, change) }) {
                 ReworkResult.NO_ORIGINAL -> tell(Res.string.desktop_page_original_missing)
                 ReworkResult.PROCESSING -> tell(Res.string.page_still_processing)
                 ReworkResult.FAILED -> tell(Res.string.page_rework_failed)
@@ -574,6 +582,10 @@ class DocumentViewerState(
     }
 
     private suspend fun tell(text: StringResource) = message(FeedbackKind.TEXT, getString(text))
+
+    /** [block] among the [writes], when there are some. */
+    private suspend fun <T> written(block: suspend () -> T): T =
+        if (writes != null) writes.await(block) else block()
 
     private fun tellLater(text: StringResource) {
         scope.launch { tell(text) }
