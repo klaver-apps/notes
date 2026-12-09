@@ -48,10 +48,9 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
   `ardoiseTopAppBarColors`, `ArdoiseFab`…). Un composant qui manque s'ajoute dans Commons (D34), jamais une copie dans Notes.
 - Les API Material 3 expérimentales (`TopAppBar`…) demandent `@OptIn(ExperimentalMaterial3Api::class)` : pas d'opt-in global
   dans `:android`.
-- Écran de démonstration : `android/src/debug/java/com/klaver/notes/debug/ComposeDemoScreen.kt` (builds debug seulement, atteint par
-  aucun écran). Test Roborazzi `android/src/testDebug/kotlin/com/klaver/notes/debug/ComposeDemoScreenTest.kt` (`captureRoboImage { }`
-  de `roborazzi-compose`), images `android/src/screenshots/ComposeDemoScreenTest/` en clair et en sombre (`+night`). Il pourra
-  disparaître quand les vrais écrans auront leurs images.
+- Les écrans Compose ont leurs images Roborazzi (`captureRoboImage { }` de `roborazzi-compose`, en clair et en sombre, `+night`) :
+  `CameraScreenScreenshotTest`, `DocumentEditorScreenshotTest`, `CropScreenScreenshotTest`… L'écran de démonstration de 02
+  (`ComposeDemoScreen`) est retiré depuis 22b (choix 02.6).
 - **Environnement des tests Robolectric** : tout test qui démarre l'application (un écran Compose aussi) prend la même
   configuration que les tests d'écrans de l'app : `shadows = [ShadowContextImplMedia::class]`, `FakeAndroidKeyStore.setup` en
   `@BeforeClass`, `@SQLiteMode(NATIVE)`. Les classes de test tournent dans une seule JVM, par ordre alphabétique : sans le faux
@@ -226,8 +225,6 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.data.Migration16EncryptedTest
 ./gradlew :android:downloadScanAssets                       # télécharger ou reprendre du cache les fichiers embarqués
 ./gradlew :android:checkDebugAarMetadata                    # les dépendances tiennent-elles en compileSdk 36 ?
-./gradlew testDebugUnitTest --tests '*ComposeDemoScreenTest*'
-./gradlew recordRoborazziDebug --tests '*ComposeDemoScreenTest*'   # (verifyRoborazziDebug : vérifier)
 unzip -l android/build/outputs/apk/debug/Notes-*.apk | grep -E ' lib/|tflite|traineddata'
 ./gradlew :scan-core:test                                   # tests repris de FairScan
 ./gradlew :desktop:test --tests '*OpenCvNativeTest*'        # OpenCV du PC, hors de /tmp
