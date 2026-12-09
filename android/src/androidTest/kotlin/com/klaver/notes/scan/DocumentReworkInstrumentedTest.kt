@@ -116,78 +116,89 @@ class DocumentReworkInstrumentedTest {
         val id = runBlocking {
             documents.create(createBaseNote(type = Type.DOCUMENT, title = "Essai revue"))
         }
-        val taken =
+        try {
+            val taken =
+                runBlocking {
+                    scanner.addCapture(id, CapturedPhoto(reference("fairscan-img02.jpg"), 0))
+                }!!
+            runBlocking { withTimeout(30_000) { scanner.awaitProcessed() } }
+            fun page(): NotePage = runBlocking { documents.pages(id) }!!.single()
+            fun size(page: NotePage): Pair<Int, Int> {
+                val file = app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.processed!!)!!
+                val image = decode(file.readBytes())
+                return image.width() to image.height()
+            }
+            val first = page()
+            val detected = first.settings!!.quad!!
+            val (width, height) = size(first)
+            val intent =
+                Intent(app, EditDocumentActivity::class.java)
+                    .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
+
+            ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+                waitUntil("editor on screen (is the phone unlocked?)") {
+                    scenario.state == Lifecycle.State.RESUMED
+                }
+                scenario.onActivity { activity ->
+                    activity.finishScan(listOf(taken.id))
+                    assertEquals(taken.id, activity.reviewStart.value)
+                }
+
+                // Right
+                scenario.onActivity { it.rotate(it.noteModel.shownPages.value.single(), true) }
+                waitUntil("page turned") { page().settings!!.rotation == 90 }
+                assertEquals(height to width, size(page()))
+
+                // Crop: the whole photo
+                scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
+                waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
+                scenario.onActivity { activity ->
+                    activity.pageCrop.value!!.wholeImage()
+                    activity.applyCrop()
+                }
+                waitUntil("whole photo") { page().settings!!.quad != detected }
+                val whole = page()
+                assertTrue(whole.settings!!.quad!!.isCloseTo(WHOLE, 1e-6))
+                // The whole photo (1050 × 1400) turned: wider than the page alone
+                assertTrue(size(whole).first > height)
+
+                // Crop: "Detect" finds the page again
+                scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
+                waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
+                scenario.onActivity { it.detectPage() }
+                waitUntil("page found") { pageCrop(scenario)?.detecting == false }
+                scenario.onActivity { it.applyCrop() }
+                waitUntil("frame found again") {
+                    page().settings!!.quad!!.isCloseTo(detected, 0.02)
+                }
+
+                // Black and white
+                scenario.onActivity {
+                    it.setColorMode(
+                        it.noteModel.shownPages.value.single(),
+                        PageColorMode.BLACK_AND_WHITE,
+                    )
+                }
+                waitUntil("black and white") { page().processed!!.endsWith(".png") }
+
+                scenario.onActivity { activity ->
+                    activity.closeReview()
+                    assertEquals(null, activity.reviewStart.value)
+                }
+            }
+            val last = page()
+            // The photo stays the one taken, the files made before are gone
+            assertEquals(taken.original, last.original)
+            assertTrue(
+                app.resolveAttachmentFile(SUBFOLDER_IMAGES, first.processed!!)?.exists() != true
+            )
+        } finally {
+            // Left as it was: the document and its pages gone, for good (A6 of the final review)
             runBlocking {
-                scanner.addCapture(id, CapturedPhoto(reference("fairscan-img02.jpg"), 0))
-            }!!
-        runBlocking { withTimeout(30_000) { scanner.awaitProcessed() } }
-        fun page(): NotePage = runBlocking { documents.pages(id) }!!.single()
-        fun size(page: NotePage): Pair<Int, Int> {
-            val file = app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.processed!!)!!
-            val image = decode(file.readBytes())
-            return image.width() to image.height()
-        }
-        val first = page()
-        val detected = first.settings!!.quad!!
-        val (width, height) = size(first)
-        val intent =
-            Intent(app, EditDocumentActivity::class.java)
-                .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
-
-        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
-            waitUntil("editor on screen (is the phone unlocked?)") {
-                scenario.state == Lifecycle.State.RESUMED
-            }
-            scenario.onActivity { activity ->
-                activity.finishScan(listOf(taken.id))
-                assertEquals(taken.id, activity.reviewStart.value)
-            }
-
-            // Right
-            scenario.onActivity { it.rotate(it.noteModel.shownPages.value.single(), true) }
-            waitUntil("page turned") { page().settings!!.rotation == 90 }
-            assertEquals(height to width, size(page()))
-
-            // Crop: the whole photo
-            scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
-            waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
-            scenario.onActivity { activity ->
-                activity.pageCrop.value!!.wholeImage()
-                activity.applyCrop()
-            }
-            waitUntil("whole photo") { page().settings!!.quad != detected }
-            val whole = page()
-            assertTrue(whole.settings!!.quad!!.isCloseTo(WHOLE, 1e-6))
-            // The whole photo (1050 × 1400) turned: wider than the page alone
-            assertTrue(size(whole).first > height)
-
-            // Crop: "Detect" finds the page again
-            scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
-            waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
-            scenario.onActivity { it.detectPage() }
-            waitUntil("page found") { pageCrop(scenario)?.detecting == false }
-            scenario.onActivity { it.applyCrop() }
-            waitUntil("frame found again") { page().settings!!.quad!!.isCloseTo(detected, 0.02) }
-
-            // Black and white
-            scenario.onActivity {
-                it.setColorMode(
-                    it.noteModel.shownPages.value.single(),
-                    PageColorMode.BLACK_AND_WHITE,
-                )
-            }
-            waitUntil("black and white") { page().processed!!.endsWith(".png") }
-
-            scenario.onActivity { activity ->
-                activity.closeReview()
-                assertEquals(null, activity.reviewStart.value)
+                documents.pages(id)?.let { pages -> documents.remove(id, pages.map { it.id }) }
+                database.getBaseNoteDao().delete(id)
             }
         }
-        val last = page()
-        // The photo stays the one taken, the files made before are gone
-        assertEquals(taken.original, last.original)
-        assertTrue(app.resolveAttachmentFile(SUBFOLDER_IMAGES, first.processed!!)?.exists() != true)
-        runBlocking { documents.remove(id, listOf(last.id)) }
     }
 
     private fun pageCrop(scenario: ActivityScenario<EditDocumentActivity>): PageCrop? {
