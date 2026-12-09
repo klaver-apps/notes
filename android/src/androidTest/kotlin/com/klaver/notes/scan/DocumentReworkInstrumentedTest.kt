@@ -128,6 +128,20 @@ class DocumentReworkInstrumentedTest {
                 val image = decode(file.readBytes())
                 return image.width() to image.height()
             }
+            /**
+             * The page as the editor shows it once the scanner is done with it, as a touch would
+             * find it. The scanner writes the page before it lets it go (`reworkInOrder`), and the
+             * editor refuses to crop a page still processed (a toast): waiting for the page stored
+             * only, the crop was refused and never opened (22b, L4).
+             */
+            fun shownOnceWorked(scenario: ActivityScenario<EditDocumentActivity>): NotePage {
+                var shown: NotePage? = null
+                waitUntil("page worked and shown") {
+                    scenario.onActivity { shown = it.noteModel.shownPages.value.single() }
+                    shown!!.id !in scanner.processing.value && shown == page()
+                }
+                return shown!!
+            }
             val first = page()
             val detected = first.settings!!.quad!!
             val (width, height) = size(first)
@@ -150,7 +164,8 @@ class DocumentReworkInstrumentedTest {
                 assertEquals(height to width, size(page()))
 
                 // Crop: the whole photo
-                scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
+                val turned = shownOnceWorked(scenario)
+                scenario.onActivity { it.crop(turned) }
                 waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
                 scenario.onActivity { activity ->
                     activity.pageCrop.value!!.wholeImage()
@@ -163,7 +178,8 @@ class DocumentReworkInstrumentedTest {
                 assertTrue(size(whole).first > height)
 
                 // Crop: "Detect" finds the page again
-                scenario.onActivity { it.crop(it.noteModel.shownPages.value.single()) }
+                val wholeShown = shownOnceWorked(scenario)
+                scenario.onActivity { it.crop(wholeShown) }
                 waitUntil("photo of the crop") { pageCrop(scenario)?.photo != null }
                 scenario.onActivity { it.detectPage() }
                 waitUntil("page found") { pageCrop(scenario)?.detecting == false }
