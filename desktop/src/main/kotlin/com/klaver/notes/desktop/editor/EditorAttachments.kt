@@ -214,23 +214,15 @@ internal fun ImagePager(
                     .testTag(EDITOR_IMAGES_TAG)
                     .hoverChanges { hovered = it }
                     .onGloballyPositioned { wheel.placed(it.positionInWindow(), uptimeMillis()) }
-                    .pointerInput(pager, wheel) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                // Before the pager and the note (the initial pass)
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val delta = imageWheelDelta(event) ?: continue
-                                val step =
-                                    wheel.scrolled(delta, uptimeMillis()) { direction ->
-                                        pager.targetPage + direction in 0 until pager.pageCount
-                                    } ?: continue
-                                event.changes.forEach { it.consume() }
-                                if (step != 0) {
-                                    val target = pager.targetPage + step
-                                    scope.launch { pager.animateScrollToPage(target) }
-                                }
-                            }
-                        }
+                    .imageWheel(
+                        wheel,
+                        pager,
+                        canMove = { direction ->
+                            pager.targetPage + direction in 0 until pager.pageCount
+                        },
+                    ) { step ->
+                        val target = pager.targetPage + step
+                        scope.launch { pager.animateScrollToPage(target) }
                     }
         ) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page
@@ -279,6 +271,31 @@ internal fun ImagePager(
         if (images.size > 1) ImageDots(images.size, pager.currentPage, ink)
     }
 }
+
+/**
+ * The wheel and the touchpad over images ([ImageWheel]): [onStep] (1, -1) to the next or the
+ * previous image when [canMove] there, one per gesture; the events are taken before the element and
+ * its parents (the initial pass), but left to them past the last image or before the first one.
+ * [key] restarts the listening when it changes; [canMove] and [onStep] are read when the events
+ * come (they must read the current state, not capture it).
+ */
+internal fun Modifier.imageWheel(
+    wheel: ImageWheel,
+    key: Any?,
+    canMove: (Int) -> Boolean,
+    onStep: (Int) -> Unit,
+): Modifier =
+    pointerInput(wheel, key) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val delta = imageWheelDelta(event) ?: continue
+                val step = wheel.scrolled(delta, uptimeMillis(), canMove) ?: continue
+                event.changes.forEach { it.consume() }
+                if (step != 0) onStep(step)
+            }
+        }
+    }
 
 /**
  * How much an event over the images of a note scrolls (in notches of the wheel, > 0 towards the

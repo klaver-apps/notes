@@ -83,10 +83,13 @@ class AttachmentsScreenshotTest {
             awaitText("Ajouter des images")
         }
 
-    /** An image in the whole window. */
-    @Test
-    fun viewerDark() =
-        capture("Attachments_viewer_dark", dark = true) {
+    /** An image in the whole window ("Save as…": the icon of Android's, G4 of 21g). */
+    @Test fun viewerDark() = captureViewer("Attachments_viewer_dark", dark = true)
+
+    @Test fun viewerLight() = captureViewer("Attachments_viewer_light", dark = false)
+
+    private fun captureViewer(name: String, dark: Boolean) =
+        capture(name, dark) {
             onNodeWithTag(EDITOR_IMAGES_TAG).performClick()
             awaitTag(IMAGE_VIEWER_TAG)
             awaitText("1 / 3")

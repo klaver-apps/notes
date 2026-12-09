@@ -55,6 +55,8 @@ revérifié par l'utilisateur.
 
 > OK ; dans la visionneuse une fois la photo ouverte on doit pouvoir utiliser la molette et fleches du clavier pour naviguer et le bouton save as doit utiliser le meme icone que sur mobile
 
+5. **Visionneuse d'une image (PC)** : « Week-end à la mer », clic sur l'image, puis → / ← et molette (puis pavé tactile) → une image par touche, cran ou geste, sans boucle de « 3 / 3 » à « 1 / 3 » ; « Enregistrer sous… » a la disquette du téléphone.
+
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans
