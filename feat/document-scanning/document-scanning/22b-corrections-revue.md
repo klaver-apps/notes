@@ -24,6 +24,9 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 - **A4** : `Migration14EncryptedTest` (Pixel 7) attend une révision périmée. **Décision de l'utilisateur (2026-12-09) : pas besoin de
   supporter les anciennes versions de l'app pour les migrations de base** : simplifier ou retirer ce test de migration ancienne (le
   dire dans le commit) ; la migration de la version installée (15 → 16) reste testée.
+  **Minimum à supporter (utilisateur, 2026-12-09)** : la version installée sur le Pixel 9a, Notes 7.11.4 debug (`versionCode`
+  71140, installée le 2026-11-21, build du commit `053640c5`), base **version 15** : la mise à jour 15 → 16 doit garder toutes ses
+  données (notes, listes, images, fichiers, labels, notes masquées, rappels, réglages, appairage), base chiffrée comprise.
 - **A6** : les tests instrumentés qui créent « Essai revue » et « Essai OCR » les suppriment à la fin.
 - **A7** : garde-fou contre `am instrument` sur une classe `UiTestBase` (le test refuse de tourner hors de
   `connectedDebugAndroidTest`, ou équivalent sûr) ; `docs/agent/android-tests-instrumentes.md` à jour (nombre de tests compris).
@@ -54,6 +57,13 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 - **A11** : `scripts/sync-e2e.sh` complet et `scripts/backup-e2e.sh --reset-phone` sur le Pixel 7 (autorisés par l'utilisateur ; le
   script oublie son PC d'essai), Wi-Fi puis câble si le réseau perd des paquets ; tout `ok`, ou anomalie écrite.
+
+- **Mise à jour réelle depuis la version du Pixel 9a** : sur le **Pixel 7** (jamais le 9a, qui a les vraies notes), installer le build
+  de `053640c5` (worktree à côté du dépôt, `installDebug`), y créer un jeu de données varié (notes, listes avec sous-tâches, images,
+  fichiers, enregistrement audio, labels, couleurs, rappels, notes masquées, archive, corbeille, réglages, base chiffrée si l'option
+  existe), puis installer `HEAD` par-dessus (`installDebug`, sans désinstaller) et vérifier que tout est là et que l'app s'ouvre sans
+  erreur. Pour repartir de zéro et remettre ensuite le Pixel 7 dans son état, passer par le même chemin que `backup-e2e.sh
+  --reset-phone` (autorisé par l'utilisateur), données du Pixel 7 sauvegardées avant et restaurées après.
 
 ## Fin
 
