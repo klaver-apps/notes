@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.editor
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -125,7 +127,7 @@ class EditorAttachmentsScreenTest {
             picker.open += listOf(first, second)
             addMenu("Ajouter des images")
             awaitTag(EDITOR_IMAGES_TAG)
-            awaitText("2/2")
+            awaitText("2 / 2")
             assertEquals(
                 "Ajouter des images" to com.klaver.notes.desktop.attachments.PickKind.IMAGES,
                 picker.asked.single(),
@@ -155,6 +157,53 @@ class EditorAttachmentsScreenTest {
             assertEquals(0, onAllNodesWithText("anim.gif").fetchSemanticsNodes().size)
         }
 
+    /**
+     * G2 of 21g (the user: "dans une note avec plusieurs images, quand le curseur n'est pas sur
+     * l'image on n'a aucune indication sur le fait qu'il y ait plusieurs images"): without the
+     * pointer on the images, a dot per image under them, the one shown selected (in accent), and "1
+     * / 3" in a corner; the arrows only under the pointer.
+     */
+    @Test
+    fun severalImagesShowADotEachAndTheirPlaceWithoutThePointer() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            open(MainTestData.id("Week-end à la mer"))
+            awaitTag(EDITOR_IMAGES_TAG)
+            onNodeWithText("1 / 3").assertExists()
+            val dots = onAllNodesWithTag(EDITOR_IMAGE_DOT_TAG, useUnmergedTree = true)
+            dots.assertCountEquals(3)
+            assertEquals(
+                listOf(true, false, false),
+                dots.fetchSemanticsNodes().map {
+                    it.config.getOrNull(SemanticsProperties.Selected)
+                },
+            )
+            onAllNodesWithContentDescription("Suivant").assertCountEquals(0)
+            // Under the pointer, the arrows; the next image moves the dot and the place
+            onNodeWithTag(EDITOR_IMAGES_TAG).performMouseInput { moveTo(center) }
+            waitForIdle()
+            onNodeWithContentDescription("Suivant").performClick()
+            awaitText("2 / 3")
+            assertEquals(
+                listOf(false, true, false),
+                onAllNodesWithTag(EDITOR_IMAGE_DOT_TAG, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .map { it.config.getOrNull(SemanticsProperties.Selected) },
+            )
+        }
+
+    @Test
+    fun aSingleImageShowsNeitherDotsNorItsPlace() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val beach = MainTestData.id("Week-end à la mer")
+            runBlocking {
+                data.database.updateNotes(listOf(beach)) { it.copy(images = it.images.take(1)) }
+            }
+            open(beach)
+            awaitTag(EDITOR_IMAGES_TAG)
+            onAllNodesWithTag(EDITOR_IMAGE_DOT_TAG, useUnmergedTree = true).assertCountEquals(0)
+            onAllNodesWithText("1 / 1").assertCountEquals(0)
+        }
+
     @Test
     fun anImageIsShownInTheWholeWindowSavedAndDeleted() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
@@ -163,7 +212,8 @@ class EditorAttachmentsScreenTest {
             awaitTag(EDITOR_IMAGES_TAG)
             onNodeWithTag(EDITOR_IMAGES_TAG).performClick()
             awaitTag(IMAGE_VIEWER_TAG)
-            onNodeWithText("1 / 3").assertExists()
+            // The viewer's, not the badge of the images under it (G2 of 21g)
+            onNode(hasText("1 / 3") and hasAnyAncestor(hasTestTag(IMAGE_VIEWER_TAG))).assertExists()
             onNodeWithTag(IMAGE_VIEWER_TAG).performKeyInput { pressKey(Key.DirectionRight) }
             awaitText("2 / 3")
 

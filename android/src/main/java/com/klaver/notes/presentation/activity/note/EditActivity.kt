@@ -49,6 +49,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.commons.helpers.ArdoiseMotion
+import com.klaver.commons.helpers.getAccentRoles
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -78,6 +79,7 @@ import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.replaceDifference
 import com.klaver.notes.presentation.setCancelButton
+import com.klaver.notes.presentation.setCompoundDrawableTint
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.setLightStatusAndNavBar
@@ -94,6 +96,7 @@ import com.klaver.notes.presentation.view.note.action.AddBottomSheet
 import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.view.note.action.MoreNoteBottomSheet
 import com.klaver.notes.presentation.view.note.audio.AudioAdapter
+import com.klaver.notes.presentation.view.note.document.pageCountBadgeColor
 import com.klaver.notes.presentation.view.note.preview.PreviewFileAdapter
 import com.klaver.notes.presentation.view.note.preview.PreviewImageAdapter
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
@@ -1322,8 +1325,7 @@ abstract class EditActivity(private val type: Type) :
 
                 override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
                     binding.ImagePreview.scrollToPosition(positionStart)
-                    binding.ImagePreviewPosition.text =
-                        "${positionStart + 1}/${imageAdapter.itemCount}"
+                    showImagePosition(positionStart, imageAdapter.itemCount)
                 }
             }
         )
@@ -1334,17 +1336,15 @@ abstract class EditActivity(private val type: Type) :
 
             val pagerSnapHelper = PagerSnapHelper()
             pagerSnapHelper.attachToRecyclerView(this)
+            // The image the most shown, while it is swiped and after a layout (an image added,
+            // scrollToPosition): dx and dy are then 0
             addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
-                    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                        super.onScrollStateChanged(recyclerView, newState)
-                        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                            val snappedView = pagerSnapHelper.findSnapView(layoutManager)
-                            if (snappedView != null) {
-                                val position = recyclerView.getChildAdapterPosition(snappedView)
-                                binding.ImagePreviewPosition.text =
-                                    "${position + 1}/${imageAdapter.itemCount}"
-                            }
+                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                        val snappedView = pagerSnapHelper.findSnapView(layoutManager) ?: return
+                        val position = recyclerView.getChildAdapterPosition(snappedView)
+                        if (position != RecyclerView.NO_POSITION) {
+                            showImagePosition(position, imageAdapter.itemCount)
                         }
                     }
                 }
@@ -1356,9 +1356,42 @@ abstract class EditActivity(private val type: Type) :
                 noteModel.images.collect { list ->
                     imageAdapter.submitList(list)
                     binding.ImagePreview.isVisible = list.isNotEmpty()
+                    // A single image: neither dots nor its place (G2 of 21g)
                     binding.ImagePreviewPosition.isVisible = list.size > 1
+                    binding.ImagePreviewDots.isVisible = list.size > 1
+                    binding.ImagePreviewDots.count = list.size
+                    showImagePosition(
+                        binding.ImagePreviewDots.current.coerceAtMost(list.size - 1),
+                        list.size,
+                    )
                 }
             }
+        }
+    }
+
+    /**
+     * The image shown among those of the note (G2 of 21g): its dot in the accent color, "2 / 5" in
+     * the corner of the image, always visible as soon as there are several.
+     */
+    private fun showImagePosition(position: Int, count: Int) {
+        if (position < 0 || count < 1) return
+        binding.ImagePreviewDots.current = position
+        binding.ImagePreviewPosition.text = getString(R.string.count, position + 1, count)
+    }
+
+    /**
+     * The badge "2 / 5" on the image, as the one of the number of pages of a document: the scrim of
+     * the dark theme in both themes, white words, whatever the color of the note.
+     */
+    private fun paintImageBadges() {
+        binding.ImagePreviewPosition.apply {
+            setTextColor(android.graphics.Color.WHITE)
+            setCompoundDrawableTint(android.graphics.Color.WHITE)
+            backgroundTintList = ColorStateList.valueOf(pageCountBadgeColor())
+        }
+        binding.ImagePreviewDots.apply {
+            activeColor = getAccentRoles().accent
+            inactiveColor = getContrastFontColor(colorInt).withAlpha(0.3f)
         }
     }
 
@@ -1487,6 +1520,7 @@ abstract class EditActivity(private val type: Type) :
             MainListView.setBackgroundColor(colorInt)
             EditNoteReminderChip.setControlsContrastColorForAllViews(colorInt)
         }
+        paintImageBadges()
         setTopActionBarColor(barColor)
         setBottomAppBarColor(barColor)
         if (::fileAdapter.isInitialized) fileAdapter.setColor(colorInt)

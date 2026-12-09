@@ -9,6 +9,7 @@ import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -58,6 +59,8 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -79,6 +82,7 @@ import com.klaver.notes.desktop.attachments.ImportErrorReason
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.attachments.audio.PlayerStatus
 import com.klaver.notes.desktop.integration.SystemFormats
+import com.klaver.notes.desktop.main.DarkBadge
 import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.main.rememberThumbnail
 import com.klaver.notes.desktop.resources.Res
@@ -90,6 +94,7 @@ import com.klaver.notes.desktop.resources.cant_add_files
 import com.klaver.notes.desktop.resources.cant_add_images
 import com.klaver.notes.desktop.resources.cant_load_image
 import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.count
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_audio_recording_forever
 import com.klaver.notes.desktop.resources.delete_file
@@ -165,9 +170,10 @@ internal fun attachmentItems(controller: AttachmentsController): List<ArdoiseMen
     )
 
 /**
- * The images of the note, above its title, as the pager of Android: one at a time (4:3, cropped),
- * its place among them ("2/3"), the previous and the next one; a click shows it in the whole
- * window.
+ * The images of the note, above its title, as the pager of Android: one at a time (4:3, cropped);
+ * when there are several, their place ("2 / 3") in a corner and a dot per image under them, the one
+ * shown in accent, always visible (G2 of 21g); the previous and the next one under the pointer; a
+ * click shows it in the whole window.
  */
 @Composable
 internal fun ImagePager(
@@ -187,55 +193,105 @@ internal fun ImagePager(
     }
     if (images.isEmpty()) return
     var hovered by remember { mutableStateOf(false) }
-    Box(
-        modifier =
-            Modifier.fillMaxWidth().height(IMAGE_HEIGHT).testTag(EDITOR_IMAGES_TAG).hoverChanges {
-                hovered = it
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(IMAGE_HEIGHT)
+                    .testTag(EDITOR_IMAGES_TAG)
+                    .hoverChanges { hovered = it }
+        ) {
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page
+                ->
+                val image = images.getOrNull(page) ?: return@HorizontalPager
+                Box(
+                    modifier = Modifier.fillMaxSize().clickable(role = Role.Image) { onOpen(page) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AttachmentImage(
+                        image,
+                        thumbnails,
+                        availability.of(AttachmentKind.IMAGE, image.localName),
+                        ink,
+                        ContentScale.Crop,
+                    )
+                }
             }
-    ) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
-            val image = images.getOrNull(page) ?: return@HorizontalPager
-            Box(
-                modifier = Modifier.fillMaxSize().clickable(role = Role.Image) { onOpen(page) },
-                contentAlignment = Alignment.Center,
-            ) {
-                AttachmentImage(
-                    image,
-                    thumbnails,
-                    availability.of(AttachmentKind.IMAGE, image.localName),
-                    ink,
-                    ContentScale.Crop,
+            if (images.size > 1) {
+                ImagePosition(
+                    stringResource(Res.string.count, pager.currentPage + 1, images.size),
+                    Modifier.align(Alignment.TopEnd).padding(ArdoiseDimens.space2),
                 )
+                if (hovered) {
+                    if (pager.currentPage > 0) {
+                        RoundButton(
+                            ArdoiseIcons.ChevronLeft,
+                            stringResource(Res.string.previous),
+                            Modifier.align(Alignment.CenterStart).padding(ArdoiseDimens.space2),
+                        ) {
+                            scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+                        }
+                    }
+                    if (pager.currentPage < images.size - 1) {
+                        RoundButton(
+                            ArdoiseIcons.ChevronRight,
+                            stringResource(Res.string.next),
+                            Modifier.align(Alignment.CenterEnd).padding(ArdoiseDimens.space2),
+                        ) {
+                            scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                        }
+                    }
+                }
             }
         }
-        if (images.size > 1) {
-            ImagePosition(
-                "${pager.currentPage + 1}/${images.size}",
-                Modifier.align(Alignment.TopEnd).padding(ArdoiseDimens.space2),
-            )
-            if (hovered) {
-                if (pager.currentPage > 0) {
-                    RoundButton(
-                        ArdoiseIcons.ChevronLeft,
-                        stringResource(Res.string.previous),
-                        Modifier.align(Alignment.CenterStart).padding(ArdoiseDimens.space2),
-                    ) {
-                        scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
-                    }
-                }
-                if (pager.currentPage < images.size - 1) {
-                    RoundButton(
-                        ArdoiseIcons.ChevronRight,
-                        stringResource(Res.string.next),
-                        Modifier.align(Alignment.CenterEnd).padding(ArdoiseDimens.space2),
-                    ) {
-                        scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-                    }
-                }
+        if (images.size > 1) ImageDots(images.size, pager.currentPage, ink)
+    }
+}
+
+/**
+ * A dot per image under the images of a note, the one shown in accent, the others in the ink of the
+ * note, faint (as Android's `ImageDotsView`). Equidistant; when they don't fit, those around the
+ * one shown (Ardoise "page controls": clipped if too many).
+ */
+@Composable
+private fun ImageDots(count: Int, current: Int, ink: Color) {
+    val accent = ArdoiseTheme.colors.accent
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space2),
+        contentAlignment = Alignment.Center,
+    ) {
+        val capacity = ((maxWidth + DOT_GAP) / (DOT_SIZE + DOT_GAP)).toInt().coerceAtLeast(1)
+        Row(horizontalArrangement = Arrangement.spacedBy(DOT_GAP)) {
+            for (index in visibleDots(count, current, capacity)) {
+                val selected = index == current
+                Box(
+                    Modifier.size(DOT_SIZE)
+                        .background(
+                            if (selected) accent else ink.copy(alpha = DOT_ALPHA),
+                            CircleShape,
+                        )
+                        .testTag(EDITOR_IMAGE_DOT_TAG)
+                        .semantics { this.selected = selected }
+                )
             }
         }
     }
 }
+
+/** The dots drawn: all of them, or the [capacity] around [current] when they don't fit. */
+internal fun visibleDots(count: Int, current: Int, capacity: Int): IntRange {
+    if (count <= 0) return IntRange.EMPTY
+    if (count <= capacity) return 0 until count
+    val start = (current - capacity / 2).coerceIn(0, count - capacity)
+    return start until start + capacity
+}
+
+private val DOT_SIZE = 6.dp
+private val DOT_GAP = 6.dp
+private const val DOT_ALPHA = 0.3f
+
+/** A dot under the images of a note, one per image (G2 of 21g, tests). */
+const val EDITOR_IMAGE_DOT_TAG = "editor-image-dot"
 
 /** An image of the note: read, waiting for the synchronisation, or missing. */
 @Composable
@@ -289,25 +345,10 @@ internal fun AttachmentImage(
     }
 }
 
-/** "2/3" on an image, light on a dark background (as the chip of Android over the image). */
+/** "2 / 3" on an image, in the badge of the number of pages of a document (G2 of 21g). */
 @Composable
 internal fun ImagePosition(text: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier =
-            modifier
-                .background(ArdoiseTheme.colors.scrim, ArdoiseShapes.small)
-                .padding(horizontal = ArdoiseDimens.space2, vertical = ArdoiseDimens.space1),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
-    ) {
-        Icon(
-            ArdoiseIcons.Image,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(ArdoiseDimens.iconSmall),
-        )
-        Text(text = text, style = ArdoiseTheme.textStyles.caption, color = Color.White)
-    }
+    DarkBadge(ArdoiseIcons.Image, text, modifier)
 }
 
 /** A round button over an image (previous, next). */

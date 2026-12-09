@@ -39,6 +39,10 @@ Format : **titre**, action, « → » résultat attendu.
 Points écrits par l'agent de 21g (2026-12-09). 21f : tout validé ; saut de l'en-tête « Notes » de l'accueil corrigé (`27e162b2`) et
 revérifié par l'utilisateur.
 
+1. **Icônes du menu ⋮ (téléphone)** : accueil, ⋮ → chaque entrée (Modifier les labels, Archives, Corbeille, Notes masquées, Réglages) a son icône à gauche.
+2. **Images d'une note (PC)** : ouvrir « Week-end à la mer », pointeur hors de l'image → trois points sous l'image (le premier en accent) et « 1 / 3 » dans le coin ; flèches au survol seulement.
+3. **Images d'une note (téléphone)** : note à 2 images ou plus, glisser l'image → le point en accent et « 2 / 3 » suivent ; une seule image → ni points ni pastille.
+
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans

@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Context
@@ -61,6 +62,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
@@ -339,6 +341,15 @@ fun Menu.add(
  * Teinte les icônes d'un menu de barre d'outils : les symboles Ardoise sont blancs et prennent la
  * couleur des contrôles du thème (colorControlNormal), ou [color].
  */
+/**
+ * Shows the icons of the entries of the ⋮ menu, left of their words (AppCompat hides them by
+ * default). The flag lives on the MenuBuilder of the toolbar.
+ */
+@SuppressLint("RestrictedApi")
+fun Menu.showOptionalIcons() {
+    (this as? MenuBuilder)?.setOptionalIconsVisible(true)
+}
+
 fun Menu.tintIcons(context: Context, @ColorInt color: Int? = null) {
     val tint = color ?: context.getColorFromAttr(androidx.appcompat.R.attr.colorControlNormal)
     forEach { item -> item.icon?.mutate()?.setTint(tint) }

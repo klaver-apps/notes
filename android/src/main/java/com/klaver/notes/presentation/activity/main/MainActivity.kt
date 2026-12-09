@@ -69,6 +69,7 @@ import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.showKeyboard
+import com.klaver.notes.presentation.showOptionalIcons
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.main.BaseNoteAdapter
@@ -1458,22 +1459,29 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                     .setIcon(R.drawable.sort)
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             }
-            // Rare functions (Ardoise): in the ⋮ menu of the search bar
+            // Rare functions (Ardoise): in the ⋮ menu of the search bar, each with its icon left
+            // of its words (G1 of 21g), those of the PC's menu on the left
+            menu.showOptionalIcons()
             menu
                 .add(Menu.NONE, ACTION_EDIT_LABELS, Menu.NONE, R.string.edit_labels)
+                .setIcon(R.drawable.label)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
                 .add(Menu.NONE, ACTION_OPEN_ARCHIVED, Menu.NONE, R.string.archived)
+                .setIcon(R.drawable.archive)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
                 .add(Menu.NONE, ACTION_OPEN_DELETED, Menu.NONE, R.string.deleted_chip)
+                .setIcon(R.drawable.delete)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             // Always there, whether there are hidden notes or not: it tells nothing about them
             menu
                 .add(Menu.NONE, ACTION_OPEN_HIDDEN, Menu.NONE, R.string.hidden_notes)
+                .setIcon(R.drawable.visibility_off)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
                 .add(Menu.NONE, ACTION_OPEN_SETTINGS, Menu.NONE, CommonsR.string.settings)
+                .setIcon(R.drawable.settings)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         } else if (
             currentDestinationId != R.id.Search &&
