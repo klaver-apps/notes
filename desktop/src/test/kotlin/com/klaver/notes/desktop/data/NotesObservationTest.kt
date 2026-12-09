@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.data
 
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import java.awt.EventQueue
@@ -8,7 +9,6 @@ import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -29,7 +29,7 @@ class NotesObservationTest {
 
     @After
     fun cleanUp() {
-        scope.cancel()
+        scope.cancelAndWait()
         database.close()
         check(dir.deleteRecursively())
     }

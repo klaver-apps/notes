@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.editor.document
 
 import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.editor.FakeFileOpener
 import com.klaver.notes.desktop.editor.FakeFilePicker
 import com.klaver.notes.desktop.main.FeedbackKind
@@ -22,7 +23,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -68,7 +68,7 @@ class DocumentViewerStateTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
         out.deleteRecursively()
         Locale.setDefault(defaultLocale)

@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.main
 
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.millisBeforeDatesChange
 import com.klaver.notes.desktop.settings.AppSettings
@@ -11,7 +12,6 @@ import com.klaver.notes.shared.model.NoteType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -42,7 +42,7 @@ class LiveUpdateModelTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
     }
 

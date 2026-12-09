@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.main
 
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SampleData
@@ -12,7 +13,6 @@ import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,7 +41,7 @@ class MainModelSettingsTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
         check(dir.deleteRecursively())
     }
@@ -159,13 +159,16 @@ class MainModelSettingsTest {
     }
 
     @Test
-    fun aLabelHiddenFromHomeKeepsItWhenRenamedAndLosesItWhenDeleted() = runBlocking {
-        val settings = SettingsStore.inMemory()
-        val model = model(settings)
-        model.setLabelHidden(SampleData.LABEL_TRAVEL, true)
-        assertTrue(model.renameLabel(SampleData.LABEL_TRAVEL, "Vacances"))
-        assertEquals(setOf("Vacances"), settings[AppSettings.LabelsHiddenInNavigation])
-        model.deleteLabel("Vacances")
-        assertFalse("Vacances" in settings[AppSettings.LabelsHiddenInNavigation])
-    }
+    fun aLabelHiddenFromHomeKeepsItWhenRenamedAndLosesItWhenDeleted() =
+        runBlocking<Unit> {
+            val settings = SettingsStore.inMemory()
+            val model = model(settings)
+            model.setLabelHidden(SampleData.LABEL_TRAVEL, true)
+            assertTrue(model.renameLabel(SampleData.LABEL_TRAVEL, "Vacances"))
+            assertEquals(setOf("Vacances"), settings[AppSettings.LabelsHiddenInNavigation])
+            model.deleteLabel("Vacances")
+            assertFalse("Vacances" in settings[AppSettings.LabelsHiddenInNavigation])
+            // The deletion is written before the test closes the database
+            await(model.labels) { labels -> labels.none { it.value == "Vacances" } }
+        }
 }

@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.main
 
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.data.StoredNote
@@ -17,7 +18,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -60,7 +60,7 @@ class HiddenNotesModelTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
     }
 
