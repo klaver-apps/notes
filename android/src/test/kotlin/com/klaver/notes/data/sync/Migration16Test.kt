@@ -14,6 +14,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -298,6 +299,33 @@ class Migration16Test {
             val device = third.getSyncDao().getDevice("device0000000000")!!
             assertEquals(11L, device.sentRevision)
             assertEquals(6L, device.seenRevision)
+        }
+    }
+
+    /**
+     * The oldest database the app updates is the version 15 (the one of the Pixel 9a, 22b): the
+     * migrations of before are gone. An older one is neither migrated nor deleted (no destructive
+     * migration): its opening fails, saying which migration is missing, and its notes stay.
+     */
+    @Test
+    fun `a database older than the version 15 fails to open and is kept`() {
+        createVersion15()
+        raw { db -> db.execSQL("PRAGMA user_version = 14") }
+        lateinit var before: List<String>
+        raw { db -> before = db.rows("BaseNote") }
+
+        val failure =
+            assertThrows(IllegalStateException::class.java) {
+                openAsTheApp().getBaseNoteDao().getAll()
+            }
+
+        assertTrue(failure.message, failure.message!!.contains("from 14 to 16"))
+        opened?.close()
+        opened = null
+        raw { db ->
+            assertEquals(14, db.version)
+            assertEquals(before, db.rows("BaseNote"))
+            assertEquals(4, before.size)
         }
     }
 

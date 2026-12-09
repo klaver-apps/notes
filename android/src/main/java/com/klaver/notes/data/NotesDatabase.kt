@@ -20,11 +20,8 @@ import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.dao.CommonDao
 import com.klaver.notes.data.dao.LabelDao
 import com.klaver.notes.data.model.BaseNote
-import com.klaver.notes.data.model.Color
 import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.Label
-import com.klaver.notes.data.model.NoteViewMode
-import com.klaver.notes.data.model.toColorString
 import com.klaver.notes.data.sync.AttachmentHash
 import com.klaver.notes.data.sync.DeletedLabel
 import com.klaver.notes.data.sync.DeletedNote
@@ -367,23 +364,11 @@ abstract class NotesDatabase : RoomDatabase() {
                     NotesDatabase::class.java,
                     getCurrentDatabaseName(context, dataInPublic),
                 )
-                .addMigrations(
-                    Migration2,
-                    Migration3,
-                    Migration4,
-                    Migration5,
-                    Migration6,
-                    Migration7,
-                    Migration8,
-                    Migration9,
-                    Migration10,
-                    Migration11,
-                    Migration12,
-                    Migration13,
-                    Migration14,
-                    Migration15,
-                    Migration16,
-                )
+                // The oldest database the app updates is the version 15 (the one of the oldest
+                // version installed, 22b of feat/document-scanning): the migrations of before are
+                // gone. An older one fails to open, saying which migration is missing, and is kept
+                // as it is: never a destructive migration
+                .addMigrations(Migration16)
 
         @VisibleForTesting
         internal fun Builder<NotesDatabase>.setupEncryption(
@@ -476,171 +461,6 @@ abstract class NotesDatabase : RoomDatabase() {
             synchronized(this) {
                 instance.value = notesDatabase
                 replacementInProgress = false
-            }
-        }
-
-        object Migration2 : Migration(1, 2) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE `BaseNote` ADD COLUMN `color` TEXT NOT NULL DEFAULT 'DEFAULT'"
-                )
-            }
-        }
-
-        object Migration3 : Migration(2, 3) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `BaseNote` ADD COLUMN `images` TEXT NOT NULL DEFAULT `[]`")
-            }
-        }
-
-        object Migration4 : Migration(3, 4) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `BaseNote` ADD COLUMN `audios` TEXT NOT NULL DEFAULT `[]`")
-            }
-        }
-
-        object Migration5 : Migration(4, 5) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `BaseNote` ADD COLUMN `files` TEXT NOT NULL DEFAULT `[]`")
-            }
-        }
-
-        object Migration6 : Migration(5, 6) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE `BaseNote` ADD COLUMN `modifiedTimestamp` INTEGER NOT NULL DEFAULT 'timestamp'"
-                )
-                // The default above is the text 'timestamp', not the column: read as 0 (1970)
-                db.execSQL("UPDATE `BaseNote` SET `modifiedTimestamp` = `timestamp`")
-            }
-        }
-
-        object Migration7 : Migration(6, 7) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE `BaseNote` ADD COLUMN `reminders` TEXT NOT NULL DEFAULT `[]`"
-                )
-            }
-        }
-
-        object Migration8 : Migration(7, 8) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                val cursor = db.query("SELECT id, color FROM BaseNote")
-                while (cursor.moveToNext()) {
-                    val id = cursor.getLong(cursor.getColumnIndexOrThrow("id"))
-                    val colorString = cursor.getString(cursor.getColumnIndexOrThrow("color"))
-                    val color = Color.valueOfOrDefault(colorString)
-                    val hexColor = color.toColorString()
-                    db.execSQL(
-                        "UPDATE BaseNote SET color = ? WHERE id = ?",
-                        arrayOf<Any>(hexColor, id),
-                    )
-                }
-                cursor.close()
-            }
-        }
-
-        object Migration9 : Migration(8, 9) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE `BaseNote` ADD COLUMN `viewMode` TEXT NOT NULL DEFAULT '${NoteViewMode.EDIT.name}'"
-                )
-            }
-        }
-
-        object Migration10 : Migration(9, 10) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE `BaseNote` ADD COLUMN `isPinnedToStatus` INTEGER NOT NULL DEFAULT 0"
-                )
-            }
-        }
-
-        object Migration11 : Migration(10, 11) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `Label` ADD COLUMN `order` INTEGER NOT NULL DEFAULT 0")
-                val cursor = db.query("SELECT value FROM Label ORDER BY value DESC")
-                var order = 0
-                while (cursor.moveToNext()) {
-                    val value = cursor.getString(0)
-                    db.execSQL(
-                        "UPDATE Label SET `order` = ? WHERE value = ?",
-                        arrayOf(order, value),
-                    )
-                    order++
-                }
-                cursor.close()
-            }
-        }
-
-        /**
-         * Repairs the modification dates left by [Migration6] before it was fixed: the text
-         * 'timestamp', read as 0 (1970), or that 0 saved back with the note. They become the
-         * creation date. No change of schema.
-         */
-        object Migration12 : Migration(11, 12) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "UPDATE `BaseNote` SET `modifiedTimestamp` = `timestamp` WHERE typeof(`modifiedTimestamp`) != 'integer' OR `modifiedTimestamp` <= 0"
-                )
-            }
-        }
-
-        /**
-         * The hidden notes ([BaseNote.hidden]): none before. The column is only added if missing: a
-         * database that already has it (its version set back, a migration run again) is kept as it
-         * is.
-         */
-        object Migration13 : Migration(12, 13) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                val hasColumn =
-                    db.query("PRAGMA table_info(`BaseNote`)").use { cursor ->
-                        val nameIndex = cursor.getColumnIndexOrThrow("name")
-                        generateSequence { if (cursor.moveToNext()) cursor else null }
-                            .any { it.getString(nameIndex) == "hidden" }
-                    }
-                if (!hasColumn) {
-                    db.execSQL(
-                        "ALTER TABLE `BaseNote` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0"
-                    )
-                }
-            }
-        }
-
-        /**
-         * The tracking of the changes for the synchronisation between devices ([SyncTracking]): new
-         * tables next to the notes and the labels, which are not changed. Every note and every
-         * label gets an identity and the first revision. Run again (the version set back), it keeps
-         * what is there.
-         */
-        object Migration14 : Migration(13, 14) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                SyncTracking.TABLES.forEach { db.execSQL(it) }
-                SyncTracking.install(db)
-            }
-        }
-
-        /**
-         * What the synchronisation keeps for each paired device ([SyncDevice], [SyncNoteBase]) and
-         * the files it still has to get ([PendingAttachment]): three new tables, empty. The notes
-         * and the labels are not touched. Run again (the version set back), it keeps what is there.
-         */
-        object Migration15 : Migration(14, 15) {
-
-            override fun migrate(db: SupportSQLiteDatabase) {
-                SyncTracking.DEVICE_TABLES.forEach { db.execSQL(it) }
             }
         }
 

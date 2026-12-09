@@ -9,12 +9,12 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 # Tests du moteur (dont les simulations : deux appareils, n'importe quel ordre, coupures) et des deux branchements
 ./gradlew :shared:jvmTest --tests '*engine*' :shared:testAndroidHostTest --tests '*engine*'   # allTests ne prend pas --tests
 ./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*SyncHeadlessTest*'
-./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration1?Test*' \
-  --tests '*SyncPhoneMarksTest*' --tests '*DocumentSyncTest*'
+./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration16Test*' \
+  --tests '*SyncTrackingOpenTest*' --tests '*SyncPhoneMarksTest*' --tests '*DocumentSyncTest*'
 # Documents : format 3, fusion des pages, session, refus « mettez à jour », suppression croisée
 ./gradlew :shared:jvmTest --tests '*PagesMergeTest*' --tests '*SyncDocumentsTest*' --tests '*SyncFormatTest*' \
   --tests '*SyncDeletionCrossedTest*' --tests '*SyncSessionSimulationTest*'
-# Base 13 de 120 notes migrée puis synchronisée, et réparation d'une base migrée par une version d'avant (sous-étape 26)
+# Réparation d'une base de notes laissées à une seule révision par une version d'avant (sous-étape 26)
 ./gradlew testDebugUnitTest --tests '*SyncOfMigratedNotesTest*'
 ./gradlew :shared:jvmTest --tests '*SyncSharedRevisionTest*'
 
@@ -188,8 +188,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   fusion efface alors l'état en cours (`ItemsMergeTest.startedOnOneSideWhileTheOtherSideDoesNotKnowTheField`). Rien ne casse.
 - **Une révision par note** (sous-étape 26) : la synchro envoie les notes par révision, un message après l'autre, la suite
   étant lue « après la révision de la dernière note envoyée ». Deux notes ne doivent donc jamais partager une révision : les
-  triggers d'Android et `NotesWriter` du PC en donnent une à chaque écriture, et `SyncTracking.heal` (migration 13 → 14, et
-  avant chaque session par `AndroidSyncStore.prepare`) en redonne une à chaque note qui partage la sienne (`spread`). Avant
+  triggers d'Android et `NotesWriter` du PC en donnent une à chaque écriture, et `SyncTracking.heal` (ouverture d'une base
+  dont les triggers manquaient, et avant chaque session par `AndroidSyncStore.prepare`) en redonne une à chaque note qui partage la sienne (`spread`). Avant
   cette correction, la migration donnait la révision 1 à toutes les notes d'avant le suivi : au-delà de 50 notes (un message),
   les autres n'étaient jamais envoyées et les deux écrans disaient « à jour ». La session se protège aussi : elle ne coupe
   jamais un message entre deux notes de même révision (`SyncSession.wholeRevisions`). Une base déjà migrée par une version

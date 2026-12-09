@@ -49,36 +49,6 @@ object SyncTracking {
 
     private const val ORIGIN = "(SELECT remoteOrigin FROM SyncState WHERE id = 0)"
 
-    /** The tables of the tracking, as Room makes them (schema 14). */
-    internal val TABLES =
-        listOf(
-            "CREATE TABLE IF NOT EXISTS `NoteSync` (`noteId` INTEGER NOT NULL, `syncId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `origin` TEXT, PRIMARY KEY(`noteId`))",
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_NoteSync_syncId` ON `NoteSync` (`syncId`)",
-            "CREATE INDEX IF NOT EXISTS `index_NoteSync_revision` ON `NoteSync` (`revision`)",
-            "CREATE TABLE IF NOT EXISTS `DeletedNote` (`syncId` TEXT NOT NULL, `noteId` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `deletedTimestamp` INTEGER NOT NULL, `origin` TEXT, PRIMARY KEY(`syncId`))",
-            "CREATE INDEX IF NOT EXISTS `index_DeletedNote_revision` ON `DeletedNote` (`revision`)",
-            "CREATE INDEX IF NOT EXISTS `index_DeletedNote_noteId` ON `DeletedNote` (`noteId`)",
-            "CREATE TABLE IF NOT EXISTS `LabelSync` (`value` TEXT NOT NULL, `syncId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `origin` TEXT, PRIMARY KEY(`value`))",
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_LabelSync_syncId` ON `LabelSync` (`syncId`)",
-            "CREATE INDEX IF NOT EXISTS `index_LabelSync_revision` ON `LabelSync` (`revision`)",
-            "CREATE TABLE IF NOT EXISTS `DeletedLabel` (`syncId` TEXT NOT NULL, `value` TEXT NOT NULL, `revision` INTEGER NOT NULL, `deletedTimestamp` INTEGER NOT NULL, `origin` TEXT, PRIMARY KEY(`syncId`))",
-            "CREATE INDEX IF NOT EXISTS `index_DeletedLabel_revision` ON `DeletedLabel` (`revision`)",
-            "CREATE TABLE IF NOT EXISTS `SyncState` (`id` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `remoteOrigin` TEXT, `databaseId` TEXT NOT NULL, PRIMARY KEY(`id`))",
-            "CREATE TABLE IF NOT EXISTS `AttachmentHash` (`subfolder` TEXT NOT NULL, `name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, `lastModified` INTEGER NOT NULL, PRIMARY KEY(`subfolder`, `name`))",
-            "CREATE INDEX IF NOT EXISTS `index_AttachmentHash_sha256` ON `AttachmentHash` (`sha256`)",
-        )
-
-    /**
-     * The tables of what the synchronisation keeps for the paired devices, as Room makes them
-     * (schema 15).
-     */
-    internal val DEVICE_TABLES =
-        listOf(
-            "CREATE TABLE IF NOT EXISTS `SyncDevice` (`device` TEXT NOT NULL, `databaseId` TEXT, `receivedRevision` INTEGER NOT NULL, `acknowledgedRevision` INTEGER NOT NULL, `lastSyncTimestamp` INTEGER, `labelsBase` TEXT, PRIMARY KEY(`device`))",
-            "CREATE TABLE IF NOT EXISTS `SyncNoteBase` (`device` TEXT NOT NULL, `syncId` TEXT NOT NULL, `content` TEXT NOT NULL, PRIMARY KEY(`device`, `syncId`))",
-            "CREATE TABLE IF NOT EXISTS `PendingAttachment` (`subfolder` TEXT NOT NULL, `name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, PRIMARY KEY(`subfolder`, `name`))",
-        )
-
     /** Installs the tracking each time a database is opened, a new one included. */
     val callback =
         object : RoomDatabase.Callback() {
