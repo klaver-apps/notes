@@ -362,6 +362,68 @@ abstract class DocumentPdfWriterContract {
     }
 
     /**
+     * A2 of the final review of `feat/document-scanning`: a signed PDF that lost a page ("Delete"
+     * on a page, P9 of 21c: the PDF written again without it) keeps its `/Sig`, but its signature
+     * no longer covers the file (its `/ByteRange` names the bytes of the PDF before). It is not
+     * signed any more: exported as any other imported PDF, merged alone, without what it says of
+     * itself (P8), never copied byte for byte with a broken signature. The same bytes on both apps.
+     */
+    @Test
+    fun aSignedPdfThatLostAPageIsMergedAsAnyOther() {
+        val signed = File(fixtures, "signed.pdf").readBytes()
+        for ((what, source) in
+            listOf("signed" to signed, "signed, tagged" to signed.withMetadata())) {
+            val rewritten =
+                ByteArrayOutputStream()
+                    .also { PdfPageRemoval.write(source.inputStream(), 1, it) }
+                    .toByteArray()
+            // Its signature is still there, with the /ByteRange of before
+            read(rewritten) { pdf -> assertEquals(what, 1, pdf.signatureDictionaries.size) }
+            val page =
+                contract.copy(
+                    id = "f7".padEnd(32, '0'),
+                    original = NoteFile("signed-less.pdf", "signed.pdf", "application/pdf"),
+                    pageCount = 1,
+                )
+            val withoutAPage =
+                object : DocumentPdfFiles by files {
+                    override fun exists(kind: AttachmentKind, name: String) =
+                        name == "signed-less.pdf" || files.exists(kind, name)
+
+                    override fun open(kind: AttachmentKind, name: String): InputStream =
+                        if (name == "signed-less.pdf") rewritten.inputStream()
+                        else files.open(kind, name)
+                }
+            fun export() =
+                ByteArrayOutputStream()
+                    .also {
+                        writer.write(
+                            listOf(page),
+                            withoutAPage,
+                            ScanQuality.HIGH,
+                            it,
+                            DocumentPdfInfo("Bail", date = date),
+                        )
+                    }
+                    .toByteArray()
+            val exported = export()
+            assertFalse("$what: copied byte for byte", exported.contentEquals(rewritten))
+            assertArrayEquals(what, exported, export())
+            assertFalse(what, String(exported, Charsets.ISO_8859_1).contains("ImageMagick"))
+            read(exported) { pdf ->
+                assertEquals(what, 1, pdf.numberOfPages)
+                assertEquals(what, null, pdf.document.trailer.getDictionaryObject(COSName.INFO))
+                assertEquals(
+                    what,
+                    null,
+                    pdf.documentCatalog.cosObject.getDictionaryObject(COSName.METADATA),
+                )
+                read(rewritten) { source -> assertSamePages(source, pdf) }
+            }
+        }
+    }
+
+    /**
      * A PDF made says nothing of itself nor of where its pages come from (P8 of 21c): no properties
      * (`/Info`: author, producer, title, dates), no XMP (`/Metadata` of the catalog, of a page, of
      * an image), nothing of an imported PDF (ImageMagick here) nor of the photo of a page (EXIF,
