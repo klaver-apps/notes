@@ -23,6 +23,12 @@ Deux demandes de l'utilisateur, à faire telles quelles (test qui échoue d'abor
   boucle pas. Choisir et noter ce que fait alors la molette (laisser défiler la note, ou rien) ; le défilement de la note reste normal
   hors de l'image.
 
+- **G4 · visionneuse d'une image (PC)** (retour du test de G3, 2026-12-09) : « dans la visionneuse, une fois la photo ouverte, on doit
+  pouvoir utiliser la molette et les flèches du clavier pour naviguer, et le bouton save as doit utiliser la même icône que sur
+  mobile » → dans la visionneuse plein écran d'une image d'une note (PC), molette (une image par geste, comme G3) et flèches gauche /
+  droite passent à l'image précédente / suivante, sans boucle ; « Enregistrer sous… » prend l'icône du même bouton sur Android
+  (icône Ardoise, aucune valeur recopiée dans `desktop/`).
+
 ## Conditions de succès
 
 Tests rouges puis verts ; images regardées (clair et sombre) ; `ktfmtCheck` ; tests ciblés verts ; doc (`docs/agent/`, site) à jour ;
