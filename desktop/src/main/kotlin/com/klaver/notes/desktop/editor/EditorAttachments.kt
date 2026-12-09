@@ -46,17 +46,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.awtEventOrNull
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.DragData
 import androidx.compose.ui.draganddrop.dragData
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -76,6 +83,8 @@ import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.ardoise.X11_SCROLL_LEFT
+import com.klaver.notes.desktop.ardoise.X11_SCROLL_RIGHT
 import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
 import com.klaver.notes.desktop.attachments.AttachmentAvailability
 import com.klaver.notes.desktop.attachments.ImportErrorReason
@@ -120,11 +129,13 @@ import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.awt.dnd.DnDConstants
 import java.awt.dnd.DropTargetDropEvent
+import java.awt.event.MouseWheelEvent
 import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -173,7 +184,8 @@ internal fun attachmentItems(controller: AttachmentsController): List<ArdoiseMen
  * The images of the note, above its title, as the pager of Android: one at a time (4:3, cropped);
  * when there are several, their place ("2 / 3") in a corner and a dot per image under them, the one
  * shown in accent, always visible (G2 of 21g); the previous and the next one under the pointer; a
- * click shows it in the whole window.
+ * click shows it in the whole window. The wheel and the touchpad over the images show the next or
+ * the previous one (G3 of 21g, [ImageWheel]).
  */
 @Composable
 internal fun ImagePager(
@@ -193,6 +205,7 @@ internal fun ImagePager(
     }
     if (images.isEmpty()) return
     var hovered by remember { mutableStateOf(false) }
+    val wheel = remember { ImageWheel() }
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier =
@@ -200,6 +213,25 @@ internal fun ImagePager(
                     .height(IMAGE_HEIGHT)
                     .testTag(EDITOR_IMAGES_TAG)
                     .hoverChanges { hovered = it }
+                    .onGloballyPositioned { wheel.placed(it.positionInWindow(), uptimeMillis()) }
+                    .pointerInput(pager, wheel) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                // Before the pager and the note (the initial pass)
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val delta = imageWheelDelta(event) ?: continue
+                                val step =
+                                    wheel.scrolled(delta, uptimeMillis()) { direction ->
+                                        pager.targetPage + direction in 0 until pager.pageCount
+                                    } ?: continue
+                                event.changes.forEach { it.consume() }
+                                if (step != 0) {
+                                    val target = pager.targetPage + step
+                                    scope.launch { pager.animateScrollToPage(target) }
+                                }
+                            }
+                        }
+                    }
         ) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page
                 ->
@@ -245,6 +277,93 @@ internal fun ImagePager(
             }
         }
         if (images.size > 1) ImageDots(images.size, pager.currentPage, ink)
+    }
+}
+
+/**
+ * How much an event over the images of a note scrolls (in notches of the wheel, > 0 towards the
+ * next image), `null` if it doesn't: the wheel and the touchpad (vertical or sideways), and a step
+ * of the touchpad sideways under X11 (AWT buttons 4 and 5, see `ArdoiseTabBar`).
+ */
+private fun imageWheelDelta(event: PointerEvent): Float? =
+    when (event.type) {
+        PointerEventType.Scroll -> {
+            val delta = event.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta }
+            val along = if (abs(delta.y) >= abs(delta.x)) delta.y else delta.x
+            along.takeIf { it != 0f }
+        }
+        PointerEventType.Press -> {
+            val awt = event.awtEventOrNull
+            when {
+                awt == null || awt is MouseWheelEvent -> null
+                awt.button == X11_SCROLL_LEFT -> -1f
+                awt.button == X11_SCROLL_RIGHT -> 1f
+                else -> null
+            }
+        }
+        else -> null
+    }
+
+/**
+ * The wheel and the touchpad over the images of a note (G3 of 21g): the next or the previous image,
+ * **one per gesture**. A gesture is a run of events closer than [gapMillis]: the touchpad gives
+ * many small steps, or under X11 many whole notches, for one stroke of two fingers, which must not
+ * skip images; its steps add up to a notch ([notch]) before the image changes, then the rest of the
+ * gesture is taken without effect. A notch of a mouse, alone, is a gesture: an image.
+ *
+ * No loop: towards an image that doesn't exist (past the last one, before the first one) the events
+ * go on to the note, which scrolls. A gesture that starts while the images move (the note scrolling
+ * under the pointer, brought them there) goes on to the note too, whole: a scroll of the note
+ * doesn't turn into a change of image on the way.
+ */
+internal class ImageWheel(
+    private val gapMillis: Long = GESTURE_GAP_MILLIS,
+    private val notch: Float = 1f,
+) {
+    private var last = Long.MIN_VALUE / 2
+    private var movedAt = Long.MIN_VALUE / 2
+    private var where: Offset? = null
+    private var sum = 0f
+    private var changed = false
+    private var forNote = false
+
+    /** The images are at [position] in the window, at [now]: they moved if it changed. */
+    fun placed(position: Offset, now: Long) {
+        if (position != where) {
+            if (where != null) movedAt = now
+            where = position
+        }
+    }
+
+    /**
+     * A scroll of [delta] notches (> 0: towards the next image) at [now]; [canMove] says whether
+     * there is an image in a direction (1, -1). Returns the image to move by (1, -1), 0 to take the
+     * event without moving, `null` to leave it to the note.
+     */
+    fun scrolled(delta: Float, now: Long, canMove: (Int) -> Boolean): Int? {
+        if (now - last > gapMillis) {
+            sum = 0f
+            changed = false
+            forNote = now - movedAt <= gapMillis
+        }
+        last = now
+        if (forNote) return null
+        if (changed) return 0
+        val direction = if (delta > 0f) 1 else -1
+        if (!canMove(direction)) {
+            sum = 0f
+            return null
+        }
+        if (sum != 0f && (sum > 0f) != (delta > 0f)) sum = 0f
+        sum += delta
+        if (abs(sum) < notch - EPSILON) return 0
+        changed = true
+        sum = 0f
+        return direction
+    }
+
+    private companion object {
+        const val EPSILON = 0.001f
     }
 }
 
@@ -1041,6 +1160,15 @@ internal fun DropOverlay(visible: Boolean, accent: Color) {
 private fun Modifier.hoverChanges(onChange: (Boolean) -> Unit): Modifier =
     onPointerEvent(PointerEventType.Enter) { onChange(true) }
         .onPointerEvent(PointerEventType.Exit) { onChange(false) }
+
+/**
+ * The pause that ends a gesture of the wheel or of the touchpad over the images of a note: the
+ * events closer than this are the same gesture (G3 of 21g).
+ */
+internal const val GESTURE_GAP_MILLIS = 200L
+
+/** A clock for the gestures over the images (the events and the layout read the same). */
+private fun uptimeMillis(): Long = System.nanoTime() / 1_000_000
 
 /** The height of the images in the editor: 4:3 of the column (Android), at most this. */
 private val IMAGE_HEIGHT = 320.dp
