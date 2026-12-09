@@ -40,8 +40,16 @@ Points écrits par l'agent de 21g (2026-12-09). 21f : tout validé ; saut de l'e
 revérifié par l'utilisateur.
 
 1. **Icônes du menu ⋮ (téléphone)** : accueil, ⋮ → chaque entrée (Modifier les labels, Archives, Corbeille, Notes masquées, Réglages) a son icône à gauche.
+
+> OK
+
 2. **Images d'une note (PC)** : ouvrir « Week-end à la mer », pointeur hors de l'image → trois points sous l'image (le premier en accent) et « 1 / 3 » dans le coin ; flèches au survol seulement.
+
+> OK mais ajoute aussi possibilité de scroll avec la molette pour faire defiler les images; une fois sur la derniere image scroller ne reviens _pas_ au debut
+
 3. **Images d'une note (téléphone)** : note à 2 images ou plus, glisser l'image → le point en accent et « 2 / 3 » suivent ; une seule image → ni points ni pastille.
+
+> OK
 
 ## Questions tranchées
 
