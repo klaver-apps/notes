@@ -102,6 +102,9 @@ fun main(args: Array<String>) {
     prepareDataDirectory(dataDir)
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
+    // The font cache of PDFBox in the cache of the app, not ~/.pdfbox.cache (A8 of the final
+    // review of feat/document-scanning): before any PDF is read
+    usePdfBoxFontCache(resolveCacheDirectory(dataDir))
     // La boîte à outils de la fenêtre (sous-étape 24b) : avant tout accès à AWT
     if (!options.headless) {
         val windowSystem = WindowSystems.configure(options.windowSystem)
