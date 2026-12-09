@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +55,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -272,25 +272,33 @@ data class FileDrag(
 )
 
 /**
- * Writes that end even when the window closes (the last save of each tab of the editor, which is
- * made as the tab closes): the app waits for them ([awaitAll]) before it closes its data.
+ * Writes that end even when the window closes: the last save of each tab of the editor (made as the
+ * tab closes), and every write of the actions of the window (pin, colour, move, deletion, labels,
+ * import, pages worked again; remark 1 of the final review of `feat/document-scanning`). The app
+ * waits for them ([awaitAll]) before it closes its data. The scope of the window is cancelled as it
+ * goes: a write launched there could be dropped before it ran, or stopped while it runs.
  */
 class PendingWrites {
     private val job = SupervisorJob()
     private val scope = CoroutineScope(job + Dispatchers.IO)
 
-    fun launch(block: suspend () -> Unit) {
-        scope.launch {
-            try {
-                block()
-            } catch (e: IllegalStateException) {
-                // The database closed meanwhile (the app stops)
-                AppLog.warning("Écriture abandonnée : ${e.message}")
-            } catch (e: SQLException) {
-                AppLog.error("Écriture impossible", e)
-            }
+    /** Launches [block] among these writes; a database closed meanwhile is only logged. */
+    fun launch(block: suspend () -> Unit): Job = scope.launch {
+        try {
+            block()
+        } catch (e: IllegalStateException) {
+            // The database closed meanwhile (the app stops)
+            AppLog.warning("Écriture abandonnée : ${e.message}")
+        } catch (e: SQLException) {
+            AppLog.error("Écriture impossible", e)
         }
     }
+
+    /**
+     * Runs [block] among these writes and returns what it returns (its failures are the caller's):
+     * the caller cancelled (the window gone), the write goes on, and the app still waits for it.
+     */
+    suspend fun <T> await(block: suspend () -> T): T = scope.async { block() }.await()
 
     /**
      * Waits for the writes launched, at most [timeoutMillis]; `false` if some are still running.
@@ -818,13 +826,13 @@ class MainModel(
         if (notes.isEmpty()) return
         val pinned = notes.any { !it.note.pinned }
         clearSelection()
-        scope.launch { database.updateNotes(notes.map { it.id }) { it.copy(pinned = pinned) } }
+        writes.launch { database.updateNotes(notes.map { it.id }) { it.copy(pinned = pinned) } }
     }
 
     fun setColor(color: String) {
         val ids = selectedNotes().map { it.id }
         clearSelection()
-        scope.launch { database.updateNotes(ids) { it.copy(color = color) } }
+        writes.launch { database.updateNotes(ids) { it.copy(color = color) } }
     }
 
     /**
@@ -833,13 +841,15 @@ class MainModel(
      */
     fun setLabelOfSelection(label: String, checked: Boolean) {
         val ids = selectedNotes().map { it.id }
-        scope.launch {
-            database.updateNotes(ids) { note ->
-                when {
-                    checked && label !in note.labels -> note.copy(labels = note.labels + label)
-                    !checked && label in note.labels -> note.copy(labels = note.labels - label)
-                    else -> note
-                }
+        writes.launch { setLabel(ids, label, checked) }
+    }
+
+    private suspend fun setLabel(ids: List<String>, label: String, checked: Boolean) {
+        database.updateNotes(ids) { note ->
+            when {
+                checked && label !in note.labels -> note.copy(labels = note.labels + label)
+                !checked && label in note.labels -> note.copy(labels = note.labels - label)
+                else -> note
             }
         }
     }
@@ -848,12 +858,13 @@ class MainModel(
     fun createLabelForSelection(label: String) {
         val value = label.trim()
         if (value.isEmpty()) return
-        scope.launch {
+        val ids = selectedNotes().map { it.id }
+        writes.launch {
             if (!database.addLabel(value)) {
                 _feedback.emit(Feedback(FeedbackKind.LABEL_EXISTS, undo = null))
                 return@launch
             }
-            setLabelOfSelection(value, true)
+            setLabel(ids, value, true)
         }
     }
 
@@ -878,24 +889,24 @@ class MainModel(
         if (before.isEmpty()) return
         clearSelection()
         val now = clock()
-        scope.launch {
-            // A note the user puts in the bin closes its tab, once what is typed in it is saved
-            // (nouveau design, sous-étape 11); put there by the synchronisation, or archived, it
-            // keeps its tab
-            val tabs =
-                if (folder == NoteFolder.DELETED) before.mapNotNull { editors.tabOf(it.id) }
-                else emptyList()
-            tabs.forEach { it.state.save() }
+        // A note the user puts in the bin closes its tab, once what is typed in it is saved
+        // (nouveau design, sous-étape 11); put there by the synchronisation, or archived, it keeps
+        // its tab
+        val tabs =
+            if (folder == NoteFolder.DELETED) before.mapNotNull { editors.tabOf(it.id) }
+            else emptyList()
+        val restoresDate =
+            folder == NoteFolder.DELETED || before.any { it.note.folder == NoteFolder.DELETED }
+        suspend fun write() {
             database.updateNotes(before.map { it.id }) { note ->
                 if (folder == NoteFolder.DELETED) {
                     note.copy(folder = folder, modifiedTimestamp = now)
                 } else note.copy(folder = folder)
             }
-            tabs.forEach(editors::close)
-            val restoresDate =
-                folder == NoteFolder.DELETED || before.any { it.note.folder == NoteFolder.DELETED }
-            _feedback.emit(
-                Feedback(kind, before.size) {
+        }
+        val feedback =
+            Feedback(kind, before.size) {
+                writes.await {
                     database.write {
                         before.forEach { old ->
                             updateNote(old.id) { note ->
@@ -909,7 +920,21 @@ class MainModel(
                         }
                     }
                 }
-            )
+            }
+        if (tabs.isEmpty()) {
+            writes.launch {
+                write()
+                _feedback.emit(feedback)
+            }
+            return
+        }
+        // The tabs are saved on the thread of the interface first; then the move outlives the
+        // window
+        scope.launch {
+            tabs.forEach { it.state.save() }
+            writes.await { write() }
+            tabs.forEach(editors::close)
+            _feedback.emit(feedback)
         }
     }
 
@@ -918,11 +943,11 @@ class MainModel(
         val ids = selectedNotes().map { it.id }
         if (ids.isEmpty()) return
         clearSelection()
-        scope.launch {
+        writes.launch {
             val deleted = database.deleteNotes(ids)
             _feedback.emit(
                 Feedback(FeedbackKind.DELETED_FOREVER, deleted.size) {
-                    database.restoreNotes(deleted)
+                    writes.await { database.restoreNotes(deleted) }
                 }
             )
         }
@@ -941,7 +966,7 @@ class MainModel(
     fun emptyBin() {
         val hidden = screen.value is Screen.HiddenNotes
         clearSelection()
-        scope.launch {
+        writes.launch {
             if (hidden && lock.hiddenNotesLocked.value) return@launch
             val ids =
                 database
@@ -960,22 +985,33 @@ class MainModel(
     fun hide(hidden: Boolean) {
         val before = selectedNotes()
         if (before.isEmpty()) return
-        scope.launch {
-            if (hidden && !lock.checkCanHide()) return@launch
-            clearSelection()
+        val change = suspend {
             database.updateNotes(before.map { it.id }) { it.copy(hidden = hidden) }
             _feedback.emit(
                 Feedback(
                     if (hidden) FeedbackKind.HIDDEN else FeedbackKind.SHOWN,
                     before.size,
                 ) {
-                    database.write {
-                        before.forEach { old ->
-                            updateNote(old.id) { it.copy(hidden = old.note.hidden) }
+                    writes.await {
+                        database.write {
+                            before.forEach { old ->
+                                updateNote(old.id) { it.copy(hidden = old.note.hidden) }
+                            }
                         }
                     }
                 }
             )
+        }
+        if (!hidden) {
+            clearSelection()
+            writes.launch(change)
+            return
+        }
+        // Whether the password can be asked here first (a dialog says why not)
+        scope.launch {
+            if (!lock.checkCanHide()) return@launch
+            clearSelection()
+            writes.launch(change)
         }
     }
 
@@ -1016,7 +1052,7 @@ class MainModel(
 
     fun deleteLabel(value: String) {
         setBackStack(_backStack.value.filterNot { it is Screen.LabelNotes && it.label == value })
-        scope.launch { database.deleteLabel(value) }
+        writes.launch { database.deleteLabel(value) }
         if (value in hiddenLabels.value) {
             settings.set(AppSettings.LabelsHiddenInNavigation, hiddenLabels.value - value)
         }
@@ -1043,7 +1079,7 @@ class MainModel(
     /** Puts the labels in the order of [values] (drag and drop), the first one first. */
     fun reorderLabels(values: List<String>) {
         if (values == labels.value.map { it.value }) return
-        scope.launch { database.write { reorderLabels(values) } }
+        writes.launch { database.write { reorderLabels(values) } }
     }
 
     // --- Notes ---
@@ -1160,8 +1196,8 @@ class MainModel(
             if (importer == null || files.isEmpty()) return@launch
             _importing.update { it + 1 }
             try {
-                val result =
-                    withContext(Dispatchers.IO) { importer.create(files, title, hidden = hidden) }
+                // Among the writes that outlive the window (the app waits for them)
+                val result = writes.await { importer.create(files, title, hidden = hidden) }
                 tellImport(result)
                 val id = result.noteId ?: return@launch
                 // Not among the hidden notes locked meanwhile: it is not even shown
@@ -1183,7 +1219,7 @@ class MainModel(
         if (files.isEmpty()) return@launch
         _importing.update { it + 1 }
         try {
-            val result = withContext(Dispatchers.IO) { importer.add(noteId, files) }
+            val result = writes.await { importer.add(noteId, files) }
             val added =
                 if (result.pages.isEmpty()) null
                 else {
@@ -1354,7 +1390,7 @@ class MainModel(
      * Android writes them (`BaseNoteDao.updateReminders`); an editor open on the note merges them.
      */
     suspend fun setReminders(id: String, reminders: List<NoteReminder>) {
-        database.write { updateNote(id) { it.copy(reminders = reminders) } }
+        writes.await { database.write { updateNote(id) { it.copy(reminders = reminders) } } }
     }
 
     /**
@@ -1399,6 +1435,7 @@ class MainModel(
                     exported = ::showExported,
                     noteId = id,
                     reworks = documentReworks,
+                    writes = writes,
                 )
             },
         )
@@ -1497,7 +1534,11 @@ class MainModel(
                         if (event.hidden) FeedbackKind.HIDDEN else FeedbackKind.SHOWN,
                         1,
                     ) {
-                        database.write { updateNote(event.id) { it.copy(hidden = !event.hidden) } }
+                        writes.await {
+                            database.write {
+                                updateNote(event.id) { it.copy(hidden = !event.hidden) }
+                            }
+                        }
                     }
                 is EditorEvent.Created,
                 EditorEvent.NoteGone -> null
@@ -1536,11 +1577,16 @@ class MainModel(
             }
         val restoresDate = event.to == NoteFolder.DELETED || event.from == NoteFolder.DELETED
         return Feedback(kind, 1) {
-            database.write {
-                updateNote(event.id) { note ->
-                    if (restoresDate) {
-                        note.copy(folder = event.from, modifiedTimestamp = event.dateWithoutMove)
-                    } else note.copy(folder = event.from)
+            writes.await {
+                database.write {
+                    updateNote(event.id) { note ->
+                        if (restoresDate) {
+                            note.copy(
+                                folder = event.from,
+                                modifiedTimestamp = event.dateWithoutMove,
+                            )
+                        } else note.copy(folder = event.from)
+                    }
                 }
             }
         }
