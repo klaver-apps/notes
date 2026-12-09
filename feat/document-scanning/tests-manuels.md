@@ -53,6 +53,8 @@ revérifié par l'utilisateur.
 
 4. **Molette sur les images (PC)** : « Week-end à la mer », molette (puis pavé tactile) vers le bas sur l'image → une image par cran ou par geste jusqu'à « 3 / 3 », puis la note défile ; vers le haut, retour à « 1 / 3 » sans boucle.
 
+> OK ; dans la visionneuse une fois la photo ouverte on doit pouvoir utiliser la molette et fleches du clavier pour naviguer et le bouton save as doit utiliser le meme icone que sur mobile
+
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans
