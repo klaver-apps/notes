@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.main
 
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
@@ -47,7 +48,7 @@ class MainModelTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
     }
 

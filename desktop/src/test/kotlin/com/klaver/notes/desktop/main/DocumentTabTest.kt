@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.main
 
 import androidx.compose.ui.text.input.TextFieldValue
 import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.cancelAndWait
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.document.ViewerMode
 import com.klaver.notes.desktop.lock.FakeAuthenticator
@@ -14,7 +15,6 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,7 +64,7 @@ class DocumentTabTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         data.close()
     }
 
