@@ -129,7 +129,6 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   affichée avant que l'éditeur ait pris la page retravaillée : toast « en cours de traitement » et retour). L'autre test de la
   classe et les autres classes sûres sont verts.
 
-
 ### L2 · PC et commun
 
 - **A2** (`cf49ef7c`) : `isSigned` (`scan-core/src/pdfbox/…/DocumentPdfWriter.kt`, même source pour les deux apps) ne se
@@ -167,7 +166,6 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   `PendingWrites` (fichiers copiés puis ajoutés à l'état de l'éditeur, enregistrés par l'onglet). La règle `ModifierComposed`
   de detekt (Compose) pourrait signaler le `composed {}` de la barre dans Commons (detekt de Commons non lancé).
 
-
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
@@ -184,7 +182,6 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   dédié ; aucun téléphone n'a une telle base (utilisateur).
 - **L1.5** : A1, la mesure est un test instrumenté gardé (`PageReworkDeviceTest.detectNeverFreezesTheMainThread`, seuil 150 ms),
   sûr par `am instrument` (photo d'essai dans le dossier des images, supprimée à la fin, aucune note).
-
 - **L2 · A2** : « signature valable » = vérification de structure (la signature couvre encore ce fichier), pas vérification
   cryptographique (pdfbox-android est sans BouncyCastle). Un PDF signé puis complété par une mise à jour incrémentale reste
   « signé » (sa signature couvre une révision) et est copié à l'octet.
