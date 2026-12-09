@@ -137,9 +137,14 @@ tasks.test {
     // … ni à sa configuration (démarrage avec la session : ~/.config/autostart, sous-étape 16)
     val testConfigDir = layout.buildDirectory.dir("tmp/test-config")
     environment("XDG_CONFIG_HOME", testConfigDir.get().asFile.absolutePath)
+    // … ni à son dossier personnel : le cache des polices de PDFBox (~/.pdfbox.cache sinon, A8 de
+    // la revue finale de feat/document-scanning)
+    val pdfBoxCacheDir = layout.buildDirectory.dir("tmp/test-cache/pdfbox")
+    systemProperty("pdfbox.fontcache", pdfBoxCacheDir.get().asFile.absolutePath)
     doFirst {
         testDataDir.get().asFile.mkdirs()
         testConfigDir.get().asFile.mkdirs()
+        pdfBoxCacheDir.get().asFile.mkdirs()
     }
     // Les modules de l'app, pour CreditsModulesTest (chacun est dans les crédits de :shared)
     val runtimeClasspath = configurations.runtimeClasspath

@@ -56,6 +56,53 @@ fun isDefaultDataDirectory(
     return default.name == DATA_DIR_NAME && default.absoluteFile == dataDir.absoluteFile
 }
 
+/** The system property where Apache PDFBox keeps its cache of the fonts of the system. */
+const val PDFBOX_FONT_CACHE = "pdfbox.fontcache"
+
+/**
+ * The cache folder of the app (A8 of the final review of `feat/document-scanning`: the fonts of
+ * PDFBox), never in the home folder itself:
+ * - for the default data folder of the user, `$XDG_CACHE_HOME/com.klaver.notes` (by default
+ *   `~/.cache/com.klaver.notes`);
+ * - for any other data folder (`--data-dir`, `NOTES_DATA_DIR`, a trial, the tests), its `cache`
+ *   folder: a trial leaves nothing out of its folder.
+ */
+fun resolveCacheDirectory(
+    dataDir: File,
+    environment: Map<String, String> = System.getenv(),
+    userHome: String = System.getProperty("user.home"),
+): File {
+    if (!isDefaultDataDirectory(dataDir, environment, userHome)) return File(dataDir, "cache")
+    // The XDG specification asks for an absolute path; a relative one is ignored
+    val xdgCacheHome =
+        environment["XDG_CACHE_HOME"]
+            ?.takeIf { it.isNotBlank() && File(it).isAbsolute }
+            ?.let(::File) ?: File(userHome, ".cache")
+    return File(xdgCacheHome, DATA_DIR_NAME)
+}
+
+/**
+ * Tells Apache PDFBox to keep its cache of the fonts of the system (`.pdfbox.cache`, the paths of
+ * the fonts) in [cacheDir], made `rwx------` if it is not there: without it, PDFBox writes it in
+ * the home folder. Before anything reads a PDF (PDFBox reads the property once).
+ */
+fun usePdfBoxFontCache(cacheDir: File) {
+    if (!cacheDir.isDirectory) {
+        try {
+            cacheDir.absoluteFile.parentFile?.mkdirs()
+            Files.createDirectory(
+                cacheDir.toPath(),
+                PosixFilePermissions.asFileAttribute(OWNER_ONLY),
+            )
+        } catch (_: IOException) {
+            // Made meanwhile, or can't be: PDFBox then keeps no cache
+        } catch (_: UnsupportedOperationException) {
+            cacheDir.mkdirs()
+        }
+    }
+    System.setProperty(PDFBOX_FONT_CACHE, cacheDir.absolutePath)
+}
+
 /** Les dossiers du dossier de données qui gardent quelque chose de l'utilisateur. */
 private val PRIVATE_FOLDERS = listOf("attachments", "sync", "logs")
 
