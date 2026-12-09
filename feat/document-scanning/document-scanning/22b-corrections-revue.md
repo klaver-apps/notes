@@ -21,8 +21,9 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 - **A3** : sauvegardes concurrentes du même éditeur qui écrivent une version fusionnée que l'éditeur ne montre pas (graine 24 de
   `NoteModelLifecycleFuzzTest`) : cause exacte d'après `22-verification.md`, test déterministe, correction ; le fuzz vert sur
   plusieurs graines et répétitions.
-- **A4** : `Migration14EncryptedTest` (Pixel 7) attend une révision périmée : mettre à jour le test (vérifier que c'est bien le test
-  qui est périmé, pas la migration).
+- **A4** : `Migration14EncryptedTest` (Pixel 7) attend une révision périmée. **Décision de l'utilisateur (2026-12-09) : pas besoin de
+  supporter les anciennes versions de l'app pour les migrations de base** : simplifier ou retirer ce test de migration ancienne (le
+  dire dans le commit) ; la migration de la version installée (15 → 16) reste testée.
 - **A6** : les tests instrumentés qui créent « Essai revue » et « Essai OCR » les suppriment à la fin.
 - **A7** : garde-fou contre `am instrument` sur une classe `UiTestBase` (le test refuse de tourner hors de
   `connectedDebugAndroidTest`, ou équivalent sûr) ; `docs/agent/android-tests-instrumentes.md` à jour (nombre de tests compris).
