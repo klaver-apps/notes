@@ -1,15 +1,17 @@
 package com.klaver.notes.data.sync
 
 import android.app.Application
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
 import android.os.Environment
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.BackupOpenHelperFactory
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
-import com.klaver.notes.data.model.Converters
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.ListItem
+import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.sync.engine.LocalChanges
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
@@ -32,13 +34,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 
 /**
- * The synchronisation of a phone whose notes were made before the tracking of the changes: a
- * database of version 13 with more notes than a message takes, migrated, then synchronised
- * (sous-étape 26).
+ * The synchronisation of a phone whose notes a version of before left at one revision, more than a
+ * message takes (sous-étape 26).
  *
- * Seen on the real phone: 120 notes of before, all given the revision 1 by the migration; the first
- * message took fifty of them, what followed was read "after the revision 1", and the other others were
- * never sent, while both devices said they were up to date.
+ * Seen on a real phone: notes of before, all given the revision 1 by the migration 14; the first
+ * message took fifty of them, what followed was read "after the revision 1", and the others were
+ * never sent, while both devices said they were up to date. (The migration itself and
+ * its test are gone with the migrations of before the version 15: 22b of `feat/document-scanning`.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
@@ -52,9 +54,6 @@ class SyncOfMigratedNotesTest {
     private lateinit var onComputer: SyncSession
     private val toComputer = ArrayDeque<Outgoing>()
     private val toPhone = ArrayDeque<Outgoing>()
-
-    private val file
-        get() = application.getDatabasePath(NotesDatabase.DATABASE_NAME)
 
     private val sync
         get() = database.getSyncDao()
@@ -82,60 +81,45 @@ class SyncOfMigratedNotesTest {
     }
 
     /**
-     * The database of version 13, written as that version wrote it: notes and lists, in the three
-     * folders, one of them hidden.
+     * The database, made by the app and filled through it: notes and lists, in the three folders,
+     * one of them hidden.
      */
-    private fun createVersion13(count: Int) {
-        file.parentFile!!.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `BaseNote` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `folder` TEXT NOT NULL, `color` TEXT NOT NULL, `title` TEXT NOT NULL, `pinned` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, `modifiedTimestamp` INTEGER NOT NULL, `labels` TEXT NOT NULL, `body` TEXT NOT NULL, `spans` TEXT NOT NULL, `items` TEXT NOT NULL, `images` TEXT NOT NULL, `files` TEXT NOT NULL, `audios` TEXT NOT NULL, `reminders` TEXT NOT NULL, `viewMode` TEXT NOT NULL, `isPinnedToStatus` INTEGER NOT NULL, `hidden` INTEGER NOT NULL)"
-            )
-            db.execSQL(
-                "CREATE INDEX IF NOT EXISTS `index_BaseNote_id_folder_pinned_timestamp_labels` ON `BaseNote` (`id`, `folder`, `pinned`, `timestamp`, `labels`)"
-            )
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `Label` (`value` TEXT NOT NULL, `order` INTEGER NOT NULL, PRIMARY KEY(`value`))"
-            )
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)"
-            )
-            db.execSQL(
-                "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1f018db67e22f5639b4ca3c1dc7819c8')"
-            )
+    private fun createNotes(count: Int) {
+        launch()
+        runBlocking {
+            database.getLabelDao().insert(Label("Travail", 0))
             for (number in 1..count) {
                 val list = number % 2 == 0
                 val items =
                     if (list)
                         List(3) { ListItem("Élément $it", it == 1, false, it, mutableListOf()) }
                     else emptyList()
-                db.insertOrThrow(
-                    "BaseNote",
-                    null,
-                    ContentValues().apply {
-                        put("type", if (list) "LIST" else "NOTE")
-                        put("folder", FOLDERS[number % FOLDERS.size])
-                        put("color", "DEFAULT")
-                        put("title", title(number))
-                        put("pinned", 0)
-                        put("timestamp", 1_700_000_000_000 + number)
-                        put("modifiedTimestamp", 1_700_000_600_000 + number)
-                        put("labels", if (number % 5 == 0) "[\"Travail\"]" else "[]")
-                        put("body", if (list) "" else "Texte de la note $number")
-                        put("spans", "[]")
-                        put("items", Converters.itemsToJson(items))
-                        put("images", "[]")
-                        put("files", "[]")
-                        put("audios", "[]")
-                        put("reminders", "[]")
-                        put("viewMode", "EDIT")
-                        put("isPinnedToStatus", 0)
-                        put("hidden", if (number == 13) 1 else 0)
-                    },
-                )
+                database
+                    .getBaseNoteDao()
+                    .insert(
+                        BaseNote(
+                            id = 0,
+                            type = if (list) Type.LIST else Type.NOTE,
+                            folder = Folder.valueOf(FOLDERS[number % FOLDERS.size]),
+                            color = BaseNote.COLOR_DEFAULT,
+                            title = title(number),
+                            pinned = false,
+                            timestamp = 1_700_000_000_000 + number,
+                            modifiedTimestamp = 1_700_000_600_000 + number,
+                            labels = if (number % 5 == 0) listOf("Travail") else emptyList(),
+                            body = if (list) "" else "Texte de la note $number",
+                            spans = emptyList(),
+                            items = items,
+                            images = emptyList(),
+                            files = emptyList(),
+                            audios = emptyList(),
+                            reminders = emptyList(),
+                            viewMode = NoteViewMode.EDIT,
+                            isPinnedToStatus = false,
+                            hidden = number == 13,
+                        )
+                    )
             }
-            db.execSQL("INSERT INTO `Label` (`value`, `order`) VALUES ('Travail', 0)")
-            db.version = 13
         }
     }
 
@@ -202,26 +186,8 @@ class SyncOfMigratedNotesTest {
     private fun titlesOnPhone() = database.getBaseNoteDao().getAll().map { it.title }.sorted()
 
     @Test
-    fun `the notes of a database of before the tracking all reach the other device`() {
-        createVersion13(NOTES)
-        launch()
-        assertEquals(16L, long("PRAGMA user_version"))
-
-        connect()
-        synchronise()
-
-        assertEquals(NOTES, computer.notes.size)
-        assertEquals(titlesOnPhone(), titlesOnComputer())
-        assertNothingLeftToSend()
-        // Each note has a revision of its own: a session goes from one to the next
-        assertEquals(NOTES.toLong(), long("SELECT count(DISTINCT revision) FROM NoteSync"))
-        assertEquals(long("SELECT max(revision) FROM NoteSync"), runBlocking { sync.getRevision() })
-    }
-
-    @Test
     fun `the notes the version of before never sent are sent once the app is updated`() {
-        createVersion13(NOTES)
-        launch()
+        createNotes(NOTES)
         leftByTheVersionOfBefore()
         val notesBefore = database.getBaseNoteDao().getAll().sortedBy { it.id }
         // What the user did meanwhile on the computer, to one of the notes it holds

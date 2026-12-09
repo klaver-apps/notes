@@ -368,7 +368,10 @@ plusieurs centaines de pages atteint encore la limite, il faudrait un plafond au
   notes masquées : la requête des notes filtre d'abord, l'index ne liste jamais rien lui-même.
 - **Corbeille** : supprimer un document pour de bon supprime les fichiers de ses pages par le chemin des pièces jointes
   (`deleteAttachments`, `AttachmentStore.delete`), qui garde tout fichier encore nommé par une autre note ou une autre page.
-- **Migrations** : Android 15 → 16 (`Migration16`) n'ajoute qu'une colonne avec un défaut, une table vide et deux colonnes vides
+- **Migrations** : la plus ancienne base qu'Android met à jour est la **15** (celle de la plus ancienne version installée, le
+  Pixel 9a ; décision de l'utilisateur, 22b) : les migrations d'avant et leurs tests sont retirés, avec les schémas 1 à 14. Une
+  base plus ancienne n'est ni migrée ni effacée (jamais de migration destructive) : son ouverture échoue en nommant la migration
+  qui manque (`Migration16Test`). Android 15 → 16 (`Migration16`) n'ajoute qu'une colonne avec un défaut, une table vide et deux colonnes vides
   à `SyncDevice` ; elle ne réécrit aucune ligne et aucune note ne prend de révision (`Migration16Test`, sur une base 15 faite
   d'après `android/schemas/…/15.json` ; base chiffrée : `Migration16EncryptedTest`, instrumenté). Une colonne n'est ajoutée que
   si elle manque. PC 3 → 4 ajoute une table vide (copie `notes.db.v3.bak` faite par `Schema.migrate`,
