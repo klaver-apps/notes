@@ -77,6 +77,16 @@ Le sous-agent s'arrête avec cette liste. L'orchestrateur la présente et repren
   essais (`CLAUDE.md`, « Après une modification »).
 - Ne jamais poser de question directement à l'utilisateur : l'écrire ci-dessous ; si elle bloque, s'arrêter et le dire dans le rapport.
 
+## Clôture (2026-12-10)
+
+Sous-étape `done`. L'utilisateur a fait la liste de vérifications finale en neuf passages (2026-12-04 au 09, voir
+[`tests-manuels.md`](../tests-manuels.md) : « tout le reste est validé ») ; ses retours sont les anomalies A22 à A34 de
+[21b](21b-essais-interface-android.md) et P6 à P18 de [21c](21c-essais-app-pc.md), corrigées et validées, et ses réponses Q1 à Q17
+sont dans [21e](21e-corrections-choix.md) et [21f](21f-corrections-test-21e.md). Ce qui reste, hors de cette sous-étape :
+**Q17** (adresse du code source, `Credits.SOURCE_URL`, à donner avant de publier). Le point 27 (mesure de 20 pages en Wi-Fi) est fait :
+68,0 s du téléphone vers le PC (création comprise), 36,6 s du PC vers le téléphone (2026-12-06, 7 vérifications sur 7). Les essais
+`sync-e2e.sh` et `backup-e2e.sh` complets d'après 21e–21g sont refaits par 22b (lot L4).
+
 ## Notes du sous-agent
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
@@ -787,7 +797,7 @@ Résultats à rendre : le numéro de chaque point qui ne va pas, avec ce qui a �
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
-### Q2 (non bloquante) : `backup-e2e.sh --reset-phone`
+### Q2 (non bloquante, **répondue** le 2026-12-06 : l'utilisateur l'a lancé lui-même, vert après P18 de 21c) : `backup-e2e.sh --reset-phone`
 
 Le garde-fou de l'environnement refuse à l'agent `scripts/backup-e2e.sh --reset-phone`, qui fait `pm clear` sur le Pixel 7.
 Ces essais ont passé en 07, et le code des sauvegardes n'a pas changé depuis. Proposé : l'utilisateur les lance lui-même à la

@@ -19,7 +19,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
-| 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils » : « Synchronisation arrêtée » et un bandeau `warning`, « À mettre à jour » dans le menu du PC, C4 de 21e), fichiers des pages par empreinte, pages fusionnées (une page retravaillée des deux côtés : la plus récente, C1 de 21e), « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
+| 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 puis 4 (lisible depuis 3 : une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils » : « Synchronisation arrêtée » et un bandeau `warning`, « À mettre à jour » dans le menu du PC, C4 de 21e), fichiers des pages par empreinte, pages fusionnées (une page retravaillée des deux côtés : la plus récente, C1 de 21e), « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
 | 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (« Modifier », qui ouvre la revue sur elle depuis A23 de 21b ; texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) sont branchés en 11 et 13. |
@@ -27,7 +27,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
 | 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
-| 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet (depuis P8 de 21c : ce PDF fusionné seul, sans ses métadonnées). Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
+| 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé : depuis P8 de 21c, ce PDF fusionné seul, sans ses métadonnées ; depuis C3 de 21e, octet pour octet seulement s'il est signé. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
@@ -41,7 +41,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 ### Compose dans `:android`
 
 - Plugin `org.jetbrains.kotlin.plugin.compose` (`commonsLibs.plugins.compose.compiler`, à la version de Kotlin de Commons) et
-  `buildFeatures.compose = true`. Compose ne sert qu'aux écrans des documents et du scan (D18) : le reste de l'app reste en Views.
+  `buildFeatures.compose = true`. Compose sert aux écrans des documents et du scan (D18), et, par décision de l'utilisateur, à `ViewPdfActivity` (A26 de 21b : la visionneuse des PDF joints aux notes) et au bandeau « Mettez à jour » de `DevicesFragment` (C4 de 21e, `ArdoiseBanner` dans un `ComposeView`) : le reste de l'app reste en Views.
 - Bibliothèques : `commonsLibs.bundles.compose` et `commonsLibs.bundles.lifecycle` (celles de Commons), `compose.preview` en debug.
 - Thème : `com.klaver.commons.compose.theme.AppTheme` (Ardoise : couleurs, Figtree, accent, contraste élevé), jetons par
   `ArdoiseTheme` (`colors`, `spacing`, `textStyles`…), composants `com.klaver.commons.compose.components.ardoise` (`ArdoiseButton`,
@@ -1013,7 +1013,7 @@ lecteur si l'app est à l'écran.
 - **PDF importé (D36)** : on lit seulement ses pages sans texte : celles dont la `PageTextContent` du fichier de texte a
   `origin = NONE` (ou manque) ; toutes s'il n'a pas encore de texte. Rendu par `PdfRenderer` à 300 ppp (4,2 Mpx au plus),
   sur fond blanc. Le texte pris dans le PDF est gardé tel quel, les pages lues ont `origin = OCR`, `partial` devient
-  faux. Le PDF lui-même ne change jamais (D4). Fait ainsi en 13 : le texte extrait à l'import a
+  faux. La lecture du texte ne change jamais le PDF (D4 ; seule la suppression d'une de ses pages, P9 de 21c, le réécrit sans elle). Fait ainsi en 13 : le texte extrait à l'import a
   `origin = NONE` (texte vide) pour chaque page sans texte, et `partial = true`.
 - Une page illisible (pas une image, natifs absents, mémoire) ou dont la lecture a été annulée n'est pas relue avant le
   prochain démarrage de l'app, sauf si son image change (`skipped`, par page et empreinte). Sans langue installée, rien
@@ -1500,9 +1500,14 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Docu
 
 - **Seule sortie de l'app hors du réseau local** : `OcrLanguageDownloader.download`, appelé seulement par l'écran des langues
   (toucher de l'icône de téléchargement, de la ligne ou de « Réessayer ») et par le récepteur de debug (`ocr-download`,
-  builds de debug). Jamais automatique, ni en fond, ni au démarrage : un téléchargement appartient au `ViewModel` de
-  l'écran (`viewModelScope`), quitter l'écran l'annule (`OcrLanguagesViewModelTest.leavingTheScreenCancelsItsDownloads`).
-  L'ouverture de l'écran ne fait aucune requête (`nothingIsDownloadedUntilTheUserAsks`).
+  builds de debug). Jamais automatique, ni au démarrage, ni par un travail de fond : un téléchargement appartient au `ViewModel`
+  de l'écran (`viewModelScope`). Il continue tant que l'écran est ouvert, **même si l'app passe en fond** (rien n'annule à
+  `onStop`, choix 16.5 → A de la revue 22) ; quitter l'écran l'annule
+  (`OcrLanguagesViewModelTest.leavingTheScreenCancelsItsDownloads`). L'ouverture de l'écran ne fait aucune requête
+  (`nothingIsDownloadedUntilTheUserAsks`).
+- **En-têtes envoyés** : `Accept-Encoding: identity` (fixé par `OcrLanguageDownloader`) et le `User-Agent` standard d'Android
+  (`Dalvik/2.1.0 (Linux; U; Android NN; <modèle> Build/…)`, que le code ne fixe pas : mesuré sur le Pixel 7, revue 22 A9). La
+  politique de confidentialité et le site le disent : adresse IP, nom du fichier, `User-Agent`, rien d'autre.
 - Une requête `GET https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/<commit>/<code>.traineddata`
   (`OcrLanguageCatalog.BASE_URL`, commit `87416418…` : celui des langues embarquées, 02) ; HTTPS seulement
   (`checkSecure` : `http` refusé avant toute connexion, sauf vers `127.0.0.1` pour le serveur des tests), redirection jamais
@@ -1595,14 +1600,15 @@ table ; `san` (12 Mo) annulé au milieu (6,8 Mo reçus) : fini 8 ms après, rien
 
 ## Synchronisation des documents (sous-étape 06)
 
-> Dans le code depuis la sous-étape 06. Code : `shared/…/merge/PagesMerge.kt` (`mergePages`), `SyncFormat` (format 3),
+> Dans le code depuis la sous-étape 06. Code : `shared/…/merge/PagesMerge.kt` (`mergePages`), `SyncFormat` (format 4, lisible depuis 3),
 > `SyncSession` ; branchements `AndroidSyncStore`, `DesktopSyncStore`. Le protocole, le refus « mettez à jour » et les
 > commandes d'essai sont décrits dans [synchronisation](synchronisation.md), « Documents ».
 
 ### Ce qui passe
 
 - **La note** : un document est envoyé comme une note, avec `pages` (environ 400 octets par page). Format d'échange
-  **3**, lisible depuis 3 : une app d'avant refuserait de le lire plutôt que de le renvoyer sans ses pages (D15).
+  **4** (3 pour les documents, 4 depuis 21f : la progression), lisible depuis 3 : une app d'avant refuserait de le lire
+  plutôt que de le renvoyer sans ses pages (D15).
 - **Les fichiers** : photo d'origine, page traitée, PDF importé, fichier de texte. Ce sont des pièces jointes
   (`Note.attachmentKeys()`), échangées par empreinte, par morceaux de 256 Kio, avec reprise (D14). Le fichier de
   texte arrive comme les autres ; il est indexé à l'arrivée et le document devient trouvable par son texte.
@@ -1690,6 +1696,7 @@ Mesures du 2026-11-21, Pixel 7 ↔ PC, les 29 vérifications des scénarios `app
 | --- | --- | --- |
 | Câble (`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb …`) | 34,2 s avec la création du document (26,4 s) : 8 s de synchro | 14,7 s |
 | Wi-Fi, réseau en panne sous charge ce soir-là | 493,7 s avec la création (26,6 s) : 467 s de synchro | 665,1 s |
+| Wi-Fi, réseau sain (2026-12-06, 21c, `powersave 2`, 7 vérifications sur 7 `ok`) | 68,0 s avec la création : 43 s de synchro | 36,6 s |
 
 Lignes du script : « MESURE téléphone → PC : 34.2 s, création comprise », « MESURE PC → téléphone : 14.7 s »
 (câble) ; « MESURE téléphone → PC : 493.7 s, création comprise », « MESURE PC → téléphone : 665.1 s » (Wi-Fi).
@@ -1698,8 +1705,8 @@ Lignes du script : « MESURE téléphone → PC : 34.2 s, création comprise »,
 premier envoi brut de 88 Mo passe à 20 ou 30 Mo/s, les suivants tombent à 1 ou 2 Mo/s puis à rien, avec 75 à 89 % de
 `ping` perdus ; le tronçon qui perd est celui du laptop (laptop → point d'accès 34 % de pertes sous charge,
 téléphone → point d'accès 0 %). Sur ce réseau la synchro perd son canal (45 s sans octet), le rouvre et redemande
-les fichiers qui manquent : tout arrive, avec les mêmes empreintes. **La mesure en Wi-Fi sur un réseau sain reste à faire**
-(sous-étape 21) ; le temps du câble dit ce que l'app fait quand le réseau ne la freine pas (6 à 11 Mo/s).
+les fichiers qui manquent : tout arrive, avec les mêmes empreintes. **La mesure en Wi-Fi sur un réseau sain est faite** (2026-12-06,
+sous-étape 21c : 68,0 s et 36,6 s, dernière ligne du tableau) ; le temps du câble dit ce que l'app fait quand le réseau ne la freine pas (6 à 11 Mo/s).
 
 ## Sauvegardes des documents (sous-étape 07)
 

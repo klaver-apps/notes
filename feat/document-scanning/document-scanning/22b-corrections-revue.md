@@ -169,6 +169,42 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   `PendingWrites` (fichiers copiés puis ajoutés à l'état de l'éditeur, enregistrés par l'onglet). La règle `ModifierComposed`
   de detekt (Compose) pourrait signaler le `composed {}` de la barre dans Commons (detekt de Commons non lancé).
 
+### L3 · Documentation (2026-12-10)
+
+- **A9 et 16.5 → A** : `Privacy-Policy.md` et `security-privacy.mdx` disent que le téléchargement d'une langue envoie l'adresse IP,
+  le nom du fichier et le `User-Agent` standard d'Android (`Dalvik/2.1.0 (Linux; U; Android NN; modèle Build/…)`, version d'Android et
+  modèle du téléphone ; mesuré sur le Pixel 7 par la vérification), et qu'un téléchargement continue tant que l'écran des langues est
+  ouvert, même si l'app passe en fond, et s'arrête en quittant l'écran. La date de mise à jour de la politique passe au 2026-12-10.
+  Aussi : choix 16.5 de `16-android-langues-ocr.md` (« Mise à jour du 2026-12-10 »), « Règle réseau » et ligne 16 de
+  `docs/agent/documents-scan.md` (en-têtes envoyés). Le code n'est pas touché : le `User-Agent` reste celui d'Android (décision :
+  le dire, pas le fixer).
+- **D1** : `security-privacy.mdx` (notes, listes et documents masqués ; onglet Documents) ; `hidden-notes.mdx` et le message du PC
+  étaient déjà faits par L2 (A5). **D2** : `using-the-app.mdx` (état « To update » du menu, progression globale, une page d'un PDF
+  importé se supprime seule : P9).
+- **D3** : `SyncFormat.VERSION = 4`, `READABLE_SINCE = 3` dans `AGENTS.md`, la spec (contexte technique) et `documents-scan.md` ;
+  les écrans « Devices » lisent `SyncProgress.amount`, plus `filePercent` (laissé pour les tests du moteur).
+- **D4** : « Mise à jour du 2026-12-10 » à côté de D4 (P8, P9, C3, A2), D12 (A9, 16.5), D15 (format 4, bandeau), D18 (Compose pour
+  `ViewPdfActivity` et le bandeau des appareils), D24 (C1, C2) et D33 (migrations avant 15 retirées, minimum = base 15 du Pixel
+  9a) ; ligne 06 du tableau (la plus récente seule) ; `documents-scan.md` (lignes 14 et Compose, « La lecture du texte ne change
+  jamais le PDF »). L'histoire n'est pas réécrite : les anciens textes restent, la mise à jour suit.
+- **D5** : tableau de la spec : 21, 21b, 21c, 21d, **21e** à `done` (22b reste `ongoing`) ; ligne 20 (Q1 tranchée) ; « Points relevés
+  en route » : bloc « Réglés depuis » (`checkArdoiseSources`, `MainModelSettingsTest`, tas à 1,5 Go, `Migration14EncryptedTest`…) ; P11
+  cite 20b ; nouvelle « Reprise de l'orchestration (2026-12-10, la plus récente) ». Clôtures en tête des fichiers 21, 21b, 21c, 21d.
+- **D6** : `design/design.md`, section « Écarts décidés après la validation » (Android, PC, les deux), `maquette.html` inchangée ;
+  les deux « Ctrl E » renvoient à Ctrl Maj E.
+- **D7** : 21b : A22 à A32 et A34 « validée par l'utilisateur après correction », A21 « vérifiée par `verifyRoborazziDebug` », Q5
+  répondue (garder `secondary`, Q1 de la validation) ; 21c : P6 à P11, P13 à P15, P17, P18 « validée » ; 21d : MA2, MA6, MA15 à
+  MA18, MA21, MA22, MA23 et MP16, MP18 à MP21 reçoivent leur statut final (corrigé par 21e, ou conforme à une décision) ; 21 : Q2
+  répondue (l'utilisateur a lancé `--reset-phone`).
+- **D8** : mesure Wi-Fi des 20 pages écrite (68,0 s et 36,6 s, 2026-12-06) dans `documents-scan.md` (tableau et phrase « reste à
+  faire ») et dans la spec (ligne 06, ancienne reprise). `tests-manuels.md` n'est pas touché (il la donnait déjà).
+- **D9, 14.7, 18.8** : `choix-a-valider.md` : en-tête qui dit que le fichier est de travail et renvoie à 21e, section « Réponses de
+  l'utilisateur » (Q1 à Q17 et les choix de 21e reportés par numéro), lignes 02.6, 06.1, 14.4, 14.7, 16.5, 18.1, 18.4, 18.8, 20b.7
+  avec « Mis à jour le 2026-12-10 ».
+- **Vérifié** : `NO_UPDATE_NOTIFIER=1 npm run build` dans `documentation/` : vert, aucun avertissement de lien ou d'ancre
+  (seulement celui de `onBrokenMarkdownLinks`, connu). Aucun build Gradle (L4 s'en sert).
+- **Reste** : rien de L3. Q17 (adresse du code source) reste à donner avant de publier.
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
@@ -198,4 +234,14 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   masquer restent dans la portée de la fenêtre.
 - **L2 · G2** : `ImageDotsView` reste dans Notes : c'est une `View`, D34 ne vise que les composants Compose et les ressources.
   Les samples de Commons n'ont pas de galerie des composants Compose d'Ardoise : rien à y ajouter pour la barre.
-
+- **L3.1** : 21e passe aussi à `done` (hors de la liste « 21 à 21d » de la consigne) : ses conditions (lots A, B, C faits, « Tout
+  vérifier » vert, tests de l'utilisateur OK le 2026-12-08) sont remplies d'après son « Résultat » et 21f ; 21f et 21g étaient déjà
+  `done`.
+- **L3.2** : 21b A21 (image de référence de la caméra) n'est pas passée par l'utilisateur : « vérifiée » par `verifyRoborazziDebug` vert
+  dans « Tout vérifier » (21e, 21f), pas « validée par l'utilisateur ». Les autres A22 à A34 le sont (« tout le reste est validé »,
+  neuf passages).
+- **L3.3** : `choix-a-valider.md` : les réponses sont reportées **par numéro, d'après 21e** (la page de validation n'a pas gardé
+  de trace choix par choix) ; les 181 choix validés d'office ne sont pas listés un par un. Les lettres A/B de Q1 à Q16 sont déduites
+  du lot de 21e qui les applique.
+- **L3.4** : le `User-Agent` n'est pas fixé dans le code (on le dit, A9 → option « le dire dans la politique ») ; si l'utilisateur
+  préfère ne rien envoyer, c'est `setRequestProperty("User-Agent", "Notes")` dans `OcrLanguageDownloader` et un test de l'en-tête.
