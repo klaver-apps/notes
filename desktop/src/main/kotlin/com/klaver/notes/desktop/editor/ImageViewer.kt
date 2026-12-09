@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -45,7 +47,8 @@ const val IMAGE_VIEWER_TAG = "image-viewer"
 
 /**
  * An image of the note in the whole window, as `ViewImageActivity` of Android: "2 / 3" in the bar,
- * "Save as…" and "Delete" (after a question), the previous and the next image (buttons, ← and →);
+ * "Save as…" (the icon of Android's) and "Delete" (after a question), the previous and the next
+ * image (buttons, ← and →, the wheel and the touchpad: one image per gesture, no loop, G4 of 21g);
  * Escape or "Back" closes it.
  */
 @Composable
@@ -59,6 +62,11 @@ internal fun ImageViewer(
     onClose: () -> Unit,
 ) {
     val image = images.getOrNull(index) ?: return
+    // Read by the wheel when its events come (G4 of 21g)
+    val shown by rememberUpdatedState(index)
+    val count by rememberUpdatedState(images.size)
+    val move by rememberUpdatedState(onIndex)
+    val wheel = remember { ImageWheel() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         try {
@@ -113,7 +121,8 @@ internal fun ImageViewer(
                 modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space2),
             )
             ArdoiseIconButton(
-                NotesIcons.SaveAs,
+                // The icon of the same button of Android (`ViewImageActivity`: `save`, G4 of 21g)
+                NotesIcons.Save,
                 stringResource(Res.string.save_as),
                 {
                     controller.saveAs(
@@ -134,7 +143,17 @@ internal fun ImageViewer(
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                Modifier.weight(1f).fillMaxWidth().imageWheel(
+                    wheel,
+                    Unit,
+                    canMove = { direction -> shown + direction in 0 until count },
+                ) { step ->
+                    move(shown + step)
+                },
+            contentAlignment = Alignment.Center,
+        ) {
             AttachmentImage(image, controller.bigImages, state, viewer.ink, ContentScale.Fit)
             if (index > 0) {
                 RoundButton(

@@ -56,6 +56,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   bout, le geste va à la note, qui défile. Un geste commencé pendant que les images bougent (la note qui défile les amène sous le
   pointeur) va à la note en entier. Passe `Initial`, avant le pager et la note. Tests `EditorImageWheelTest` (vrais évènements :
   ceux du test et ceux d'AWT sous X11, pas à pas par image).
+- **Visionneuse d'une image** (`ImageViewer`, G4 de 21g) : les flèches ← → (déjà là avant G4), les boutons ronds et la molette ou le
+  pavé tactile sur l'image (`Modifier.imageWheel`, le même `ImageWheel` que les images de la note : une image par geste, pas de
+  boucle ; au bout, rien) montrent l'image précédente ou suivante. « Enregistrer sous… » a l'icône du même bouton d'Android
+  (`ViewImageActivity` : `R.drawable.save`, donc `NotesIcons.Save`) ; la visionneuse des PDF et les menus des pièces jointes
+  gardent `NotesIcons.SaveAs`. Tests `EditorImageViewerTest` (vrais évènements de clavier et de molette d'AWT), images
+  `Attachments_viewer_{light,dark}`.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.

@@ -61,6 +61,15 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
   `theTouchpadSideways…` (« 3 / 3 »), retirer la garde du défilement de la note `aScrollOfTheNoteGoesOn…` (« 1 / 3 »). Les pas
   d'un geste sont envoyés image par image (`frameStep`) : tous dans la même rafale, le pager n'a pas encore bougé et le test passe
   sans verrou. Affichage inchangé (pas de nouvelle image Roborazzi).
+- **G4** (PC) : la visionneuse (`ImageViewer`) prend la molette et le pavé tactile sur l'image par `Modifier.imageWheel`, tiré de
+  `ImagePager` et partagé avec lui (même `ImageWheel`, une image par geste, pas de boucle) ; « Enregistrer sous… » passe de
+  `NotesIcons.SaveAs` à `NotesIcons.Save`, l'icône `R.drawable.save` du même bouton de `ViewImageActivity` (alias généré, rien
+  recopié). Les flèches ← → marchaient déjà (`onPreviewKeyEvent` de la visionneuse) : `EditorImageViewerTest` les vérifie avec de
+  vrais évènements de clavier d'AWT envoyés à la fenêtre (ouverture par un clic, après un clic sur « Suivant », le texte de la note
+  ayant eu le focus, après « Supprimer » et sa question) : verts avant comme après, je n'ai pas trouvé de cas où elles ne marchent
+  pas. Les deux tests de la molette (crans d'AWT, geste de 12 crans du pavé tactile) : rouges avant (« expected 2 / 3 but was
+  1 / 3 »), verts après ; `EditorImageWheelTest` (8) et `EditorAttachmentsScreenTest` (15) toujours verts. Images
+  `Attachments_viewer_dark` (refaite : disquette) et `Attachments_viewer_light` (nouvelle), regardées.
 - Robolectric ne dessine pas les images de Glide dans `NoteImagesIndicatorTest` (zone vide au-dessus des points) : la pastille et
   les points y sont vérifiés, l'image réelle sur le Pixel 7.
 
@@ -81,3 +90,8 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
 7. G3 : un défilement de la note qui amène l'image sous le pointeur continue de faire défiler la note (pas de changement d'image en
    route) ; il faut une pause (200 ms) pour que la molette passe aux images.
 8. G3 : le glissement de côté du pavé tactile (et Maj + molette) change aussi d'image.
+9. G4 : dans la visionneuse, au bout (première ou dernière image), la molette ne fait rien (il n'y a rien derrière à faire défiler).
+10. G4 : seule la visionneuse des images prend la disquette ; la visionneuse des PDF et les menus des pièces jointes (fichier,
+    enregistrement) gardent l'icône « save_as » (sur Android, le lecteur audio a aussi la disquette : à aligner si souhaité).
+11. G4 : les flèches ← → marchaient déjà dans les tests ; si elles ne marchent pas chez l'utilisateur, il faut le cas exact
+    (comment la visionneuse a été ouverte, ce qui a été cliqué avant).
