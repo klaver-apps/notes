@@ -895,11 +895,12 @@
     <string name="desktop_file_saved">Saved: %1$s</string>
     <string name="desktop_no_microphone">No microphone can be used. Check that one is plugged in and allowed.</string>
     <string name="desktop_attachment_waiting">Waiting for the synchronisation</string>
+    <string name="desktop_adding_files_progress">%1$s · %2$d/%3$d</string>
     <string name="desktop_drop_to_attach">Drop to attach to the note</string>
     <string name="desktop_cant_play_audio">This recording can\'t be played</string>
     <string name="desktop_audio_needs_ffmpeg">Install ffmpeg to play this recording</string>
     <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
-    <string name="desktop_empty_hidden_notes_message">Notes and lists you hide appear here. They open with the password of your session.</string>
+    <string name="desktop_empty_hidden_notes_message">Notes, lists and documents you hide appear here. They open with the password of your session.</string>
     <string name="desktop_lock_screen_title">Notes is locked</string>
     <string name="desktop_lock_screen_message">Unlock it with the password of your session.</string>
     <string name="desktop_unlock">Unlock</string>

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
 import com.klaver.notes.desktop.lock.APP_LOCK_SWITCH_TAG
@@ -33,6 +34,9 @@ import com.klaver.notes.desktop.lock.LockSettings
 import com.klaver.notes.desktop.lock.LockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.lock.UNLOCK_BUTTON_TAG
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -251,5 +255,36 @@ class HiddenNotesScreenTest {
                 lock.settings.value.delay == LockDelay.IMMEDIATELY
             }
             onNodeWithText("Dès que la fenêtre est quittée").assertIsDisplayed()
+        }
+
+    /**
+     * A5 of the final review of `feat/document-scanning`: the empty tabs of the hidden notes say
+     * that documents can be hidden too (the text of Android cites them), the tab of the documents
+     * first.
+     */
+    @Test
+    fun theEmptyHiddenNotesSayThatDocumentsCanBeHiddenToo() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            runBlocking {
+                val all = setOf(NoteFolder.NOTES, NoteFolder.ARCHIVED, NoteFolder.DELETED)
+                val hidden = data.database.read { notes(NoteQuery(folders = all, hidden = true)) }
+                data.database.updateNotes(hidden.map { it.id }) { it.copy(hidden = false) }
+            }
+            val model =
+                showMainWindow(
+                    data,
+                    lock = lock(),
+                    setUp = { it.settings.set(AppSettings.HiddenOverviewTab, NoteType.DOCUMENT) },
+                )
+            awaitCard(meeting)
+            runOnIdle { model.openHiddenNotes() }
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.HiddenNotes() }
+            for (type in listOf(NoteType.DOCUMENT, NoteType.LIST, NoteType.NOTE)) {
+                runOnIdle { model.selectType(type) }
+                awaitText(
+                    "Les notes, listes et documents que vous masquez apparaissent ici. Ils " +
+                        "s'ouvrent avec le mot de passe de votre session."
+                )
+            }
         }
 }
