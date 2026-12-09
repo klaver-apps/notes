@@ -87,12 +87,32 @@ Aucune pendant la revue. L'orchestrateur présente ensuite le rapport à l'utili
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+- Rapport : [`22-rapport-revue.md`](22-rapport-revue.md), à `87c9146d` (Commons `d5c30fab8`), le 2026-12-09.
+- Méthode : huit relecteurs sans contexte, en lecture seule, un lot de sous-étapes chacun. Le relecteur principal a vérifié
+  lui-même dans le code les anomalies les plus lourdes, puis relancé les commandes une à une (`--max-workers=1`).
+- Relancé : build du site (vert) ; `:desktop:packageDebian` (vert) et contenu du `.deb` (OpenCV natif dans le paquet, hors de
+  `/tmp`) ; `assembleDebug assembleDebugAndroidTest` ; sur le Pixel 7, par `am instrument`, les classes sans `UiTestBase` ni
+  écriture dans la vraie base : 5 vertes, **`Migration14EncryptedTest` rouge** ; trois fois les tests instables du PC (verts) ;
+  tests ciblés d'Android : **`NoteModelLifecycleFuzzTest` rouge une fois sur quatre** (graine 24).
+- Non relancé : `sync-e2e.sh`, `backup-e2e.sh` et `connectedDebugAndroidTest`. Les scripts appairent puis oublient un PC d'essai,
+  et `connectedDebugAndroidTest` efface les données de l'app ; or la consigne interdisait de toucher à l'appairage. Ni « Tout
+  vérifier » en entier : il était vert juste avant, et la consigne demandait de ne relancer que l'utile.
+- Le Pixel 7 garde l'app debug de `87c9146d` et l'APK de test (`com.klaver.notes.test`), installés par `adb install -r`, données
+  gardées.
+- Bilan : 0 bloquant ; 20 à corriger, dont 3 défauts de l'app (« Détecter » sur le fil principal, PDF signé moins une page exporté
+  tel quel, dossier affiché ou enregistré selon le minutage), des tests et des textes, et 9 points de documentation ; 31 remarques.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+1. Lancer une sous-étape de corrections pour les 20 points « à corriger » du rapport ? Et lesquelles des 31 remarques y joindre ?
+   (Recommandé : `deleteLabel` et les écritures du PC par `PendingWrites`, journaux de debug, composants vers Commons.)
+2. `sync-e2e.sh --usb` et `backup-e2e.sh` complets : à faire dans cette sous-étape de corrections, avec l'appairage d'un PC
+   d'essai sur le Pixel 7 (A11) ?
+3. Les choix « à discuter » du rapport : 16.5, 18.6, 19 (seuils), A30 et G2, 21g.10, 21f C.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+- Gravités : une anomalie de l'app sans perte de données ni plantage est classée « à corriger », jamais « bloquant ». Le défaut
+  des écritures non attendues à la fermeture (`deleteLabel` et les autres, antérieur au chantier, au pire un geste perdu) est classé
+  « remarque ».
+- Les tests à délai réel (A3, remarque 13) sont jugés sur 4 et 3 passages : c'est peu pour conclure.
