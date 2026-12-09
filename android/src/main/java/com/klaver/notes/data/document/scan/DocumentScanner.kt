@@ -577,13 +577,15 @@ class DocumentScanner(
 
     /**
      * The frame of the page found on the photo of [page] ("Detect" of the crop), `null` when there
-     * is none or when the photo can't be read.
+     * is none or when the photo can't be read. Asked from the main thread: the photo is decoded and
+     * segmented (OpenCV, LiteRT) in the background, the screen is never frozen (A1 of the final
+     * review: 0.3 s and more on the Pixel 7).
      */
     suspend fun detect(page: NotePage): PageQuad? {
         val reworker = reworker ?: return null
         val bytes = originalOf(page) ?: return null
         return try {
-            reworker.detect(bytes)
+            withContext(Dispatchers.Default) { reworker.detect(bytes) }
         } catch (e: Exception) {
             context.log(TAG, "Could not find the page on a photo", throwable = e)
             null

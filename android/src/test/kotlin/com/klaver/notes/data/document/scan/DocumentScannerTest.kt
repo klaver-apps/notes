@@ -2,6 +2,7 @@ package com.klaver.notes.data.document.scan
 
 import android.content.ContextWrapper
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
@@ -112,6 +113,9 @@ class DocumentScannerTest {
     private var reworkFailing = false
     private var duringRework: (suspend () -> Unit)? = null
 
+    /** The looper of the thread the frame of a page was looked for on, `null` for none. */
+    private var detectedOn: Looper? = null
+
     private val reworker =
         object : PageReworker {
             override suspend fun rework(
@@ -128,7 +132,10 @@ class DocumentScannerTest {
                 return ProcessedCapture(original + settings.rotation.toByte(), "jpg", settings)
             }
 
-            override suspend fun detect(original: ByteArray): PageQuad? = QUAD
+            override suspend fun detect(original: ByteArray): PageQuad? {
+                detectedOn = Looper.myLooper()
+                return QUAD
+            }
         }
 
     private fun scanner() =
@@ -530,5 +537,21 @@ class DocumentScannerTest {
 
         assertThat(runBlocking { scanner.detect(page) }).isEqualTo(QUAD)
         assertThat(runBlocking { scanner.detect(absent) }).isNull()
+    }
+
+    /**
+     * A1 of the final review: "Detect" of the crop is asked from the main thread (the editor); the
+     * photo is decoded, reduced and segmented (OpenCV, LiteRT) elsewhere, the screen never frozen
+     * (0.3 s and more measured on the Pixel 7).
+     */
+    @Test
+    fun detectLooksForThePageOffTheMainThread() {
+        val page = processedPage()
+        val scanner = scanner()
+        assertThat(Looper.myLooper()).isEqualTo(Looper.getMainLooper())
+
+        assertThat(runBlocking { scanner.detect(page) }).isEqualTo(QUAD)
+
+        assertThat(detectedOn).isNotEqualTo(Looper.getMainLooper())
     }
 }

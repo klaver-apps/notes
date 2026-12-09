@@ -1,14 +1,30 @@
 package com.klaver.notes.scan
 
+import android.content.ContextWrapper
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.ImageSegmentationService
 import com.klaver.notes.data.document.scan.OpenCvPageReworker
+import com.klaver.notes.data.document.scan.ScanJournal
 import com.klaver.notes.data.document.scan.ScanNatives
 import com.klaver.notes.scancore.rework.PageReworkContract
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.utils.getCurrentImagesDirectory
+import com.klaver.notes.utils.newPageId
+import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +86,62 @@ class PageReworkDeviceTest {
         for (photo in listOf("fairscan-img01.jpg", "fairscan-img02.jpg")) {
             val quad = reworker.detect(asset("scan/$photo"))
             Log.i(TAG, "$photo: frame found by the phone: $quad")
+        }
+    }
+
+    /**
+     * A1 of the final review: "Detect" of the crop, asked from the main thread as the editor asks
+     * it ([DocumentScanner.detect]), never freezes the screen. The longest the main thread stays
+     * without running is logged (`adb logcat -s PageReworkDevice`): 0.3 s and more when the photo
+     * was decoded and segmented there.
+     */
+    @Test
+    fun detectNeverFreezesTheMainThread() = runBlocking {
+        val app = instrumentation.targetContext.applicationContext as ContextWrapper
+        val journal = File(app.cacheDir, "detect-test-journal.txt")
+        val scanner =
+            DocumentScanner(
+                app,
+                MutableStateFlow(null),
+                { _, _, _ -> error("Nothing is processed here") },
+                ScanJournal(journal),
+                reworker = OpenCvPageReworker(ImageSegmentationService(app)),
+            )
+        // A photo of the attachments of the app for the time of the test, never named by a note
+        val name = "${newPageId()}.jpg"
+        val photo = File(app.getCurrentImagesDirectory(), name)
+        try {
+            photo.writeBytes(asset("scan/fairscan-img02.jpg"))
+            val page =
+                NotePage(id = newPageId(), original = NoteFile(name, "IMG.jpg", "image/jpeg"))
+            // A beat on the main thread every 5 ms: the longest time between two beats (or
+            // between the last one and the answer) is the longest the main thread was blocked
+            var longest = 0L
+            var last = 0L
+            val start = SystemClock.uptimeMillis()
+            val quad =
+                withContext(Dispatchers.Main) {
+                    last = SystemClock.uptimeMillis()
+                    val beat = launch {
+                        while (isActive) {
+                            delay(5)
+                            val now = SystemClock.uptimeMillis()
+                            longest = maxOf(longest, now - last)
+                            last = now
+                        }
+                    }
+                    scanner.detect(page).also {
+                        longest = maxOf(longest, SystemClock.uptimeMillis() - last)
+                        beat.cancel()
+                    }
+                }
+            val took = SystemClock.uptimeMillis() - start
+            Log.i(TAG, "Detect: $took ms, main thread blocked at most $longest ms, frame $quad")
+            assertNotNull(quad)
+            assertTrue("main thread blocked $longest ms", longest < 150)
+        } finally {
+            photo.delete()
+            journal.delete()
         }
     }
 
