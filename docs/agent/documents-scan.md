@@ -611,8 +611,8 @@ export JAVA_HOME=~/android-studio/jbr
   des langues et de la date, hors du défilement (A32 de 21b : « trop voyant » à côté du titre replié ;
   `DocumentPageViewerTest.copyIsInTheTextOfAPageUnfoldedOnly`) ; déplié, son texte (200 dp au plus) défile au doigt **depuis tout le
   panneau**, titre compris (`Modifier.scrollable` sur le panneau, sur le même `ScrollState` que le `verticalScroll` du
-  texte). Barres de défilement discrètes (`Scrollbars.kt`, `Modifier.verticalScrollbar` pour un `LazyListState` ou un
-  `ScrollState` : pouce de 4 dp, `ink-2` à 30 % au repos, 70 % pendant le défilement et 0,8 s après, jamais tenu) sur
+  texte). Barres de défilement discrètes (`Modifier.verticalScrollbar` de Commons, `ArdoiseScrollbar.kt` depuis 22b, pour un
+  `LazyListState` ou un `ScrollState` : pouce de 4 dp, `ink-2` à 30 % au repos, 70 % pendant le défilement et 0,8 s après, jamais tenu) sur
   les pages d'un PDF (`PdfPagesColumn`, aussi dans la revue), sur la visionneuse d'un PDF joint et sur le texte déplié.
   Les pages (image ou PDF) sont dessinées pour la place qu'elles avaient d'abord, tant que la largeur ne change pas
   (`remember(maxWidth)`) : le panneau qui se déplie change la hauteur des pages à chaque image de son animation, et

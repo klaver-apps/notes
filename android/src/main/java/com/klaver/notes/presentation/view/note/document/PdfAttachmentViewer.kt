@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ardoiseTopAppBarColors
+import com.klaver.commons.compose.components.ardoise.verticalScrollbar
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.shared.model.NoteFile

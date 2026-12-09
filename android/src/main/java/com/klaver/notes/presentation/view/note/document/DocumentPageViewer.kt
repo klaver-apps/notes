@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseSegmentedControl
 import com.klaver.commons.compose.components.ardoise.ardoiseTopAppBarColors
+import com.klaver.commons.compose.components.ardoise.verticalScrollbar
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.shared.model.NotePage

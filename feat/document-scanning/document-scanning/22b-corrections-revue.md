@@ -76,6 +76,59 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 ## Notes du sous-agent
 
+### L2 · PC et commun
+
+- **A2** (`cf49ef7c`) : `isSigned` (`scan-core/src/pdfbox/…/DocumentPdfWriter.kt`, même source pour les deux apps) ne se
+  contente plus d'un `/Sig` avec `/ByteRange` : la signature doit encore couvrir le fichier (`/ByteRange` bien formé, son trou
+  est exactement son `/Contents` en hexadécimal `<…>`, la fin de ce qu'elle signe tombe sur le `%%EOF` d'une révision). Un
+  PDF signé réécrit sans une page (P9) n'est donc plus « signé » : fusionné seul, sans `/Info` ni XMP. Test du contrat (deux
+  apps) `aSignedPdfThatLostAPageIsMergedAsAnyOther` : rouge avant (« signed: copied byte for byte »), vert après ; le PDF signé
+  intact reste copié à l'octet (`aDocumentThatIsOneSignedImportedPdfIsThatPdfByteForByte`).
+- **A5** (`552e9330`) : `desktop_empty_hidden_notes_message` cite les documents (EN, FR), `hidden-notes.mdx` nomme l'onglet
+  **Documents**. Test `HiddenNotesScreenTest.theEmptyHiddenNotesSayThatDocumentsCanBeHiddenToo` rouge avant (texte introuvable),
+  vert après. Aucune image Roborazzi ne montrait ce message (`verifyRoborazziJvm` vert).
+- **A8** (`63ce660f`) : `usePdfBoxFontCache(resolveCacheDirectory(dataDir))` au démarrage (`Main.kt`) : `pdfbox.fontcache`
+  vers `$XDG_CACHE_HOME/com.klaver.notes` (`~/.cache/com.klaver.notes`) pour le dossier par défaut, `<dossier de
+  données>/cache` pour tout autre (essais compris) ; les tests du PC vers `desktop/build/tmp/test-cache/pdfbox`
+  (`desktop/build.gradle.kts`). `PdfBoxFontCacheTest` rouge avant (propriété absente), vert après. L'ancien
+  `~/.pdfbox.cache` (475 Ko, 2026-11-22, chemins de polices seulement) est laissé : l'utilisateur peut le supprimer.
+- **A10** (`552e9330`) : la barre « Ajout des fichiers » est `ArdoiseProgressIndicator(linear = true)`, texte
+  `desktop_adding_files_progress` (`%1$s · %2$d/%3$d`, le mot `adding_files` de chaque langue gardé). `ImportProgressTest`
+  rouge avant (pas de barre d'Ardoise), vert après ; images `ImportProgress_light/dark`.
+- **Écritures du modèle du PC** (`6234a673`) : épingle, couleur, étiquettes de la sélection, déplacement, suppression
+  définitive, corbeille vidée, masquer / afficher, suppression et ordre des étiquettes passent par `PendingWrites.launch` ; ce
+  que la fenêtre attend (rappels, « Annuler », import d'un document, pages retravaillées de `DocumentViewerState`) par
+  `PendingWrites.await` (la fenêtre annulée cesse d'attendre, l'écriture continue et est attendue à l'arrêt).
+  `WindowWritesTest` rouge avant (« pinned » : rien d'écrit quand la fenêtre s'en va avant que la coroutine parte), vert après.
+  `desktop-donnees.md` donne la règle.
+- **A30/G2** : `Scrollbars.kt` déplacé dans Commons (`ArdoiseScrollbar.kt`, commit Commons `feat(ardoise): discreet vertical
+  scrollbar…`), mêmes noms (`Modifier.verticalScrollbar`, public) ; côté Android, seuls la suppression du fichier et deux imports
+  (`DocumentPageViewer.kt`, `PdfAttachmentViewer.kt`). `:desktop:updateArdoiseSources` (empreinte du nouveau fichier) : le PC a
+  déjà sa barre (`ArdoiseVerticalScrollbar`, tenue à la souris), rien à porter. Les huit autres apps qui incluent `../commons`
+  (Calendar, Clock, Contacts, Files, Launcher, Messages, Phone, Voice-Recorder) compilent (`compileFossDebugKotlin`, une à la
+  fois ; Clock avec les changements non commités d'une autre session, non touchés).
+- Vérifié : `:desktop:test` complet (1297 tests, 0 échec) et `:desktop:verifyRoborazziJvm` verts avant les commits ;
+  `:desktop:checkArdoiseSources` vert.
+- Reste, hors du lot : l'ajout de pièces jointes à une note (`AttachmentsController`, portée de l'éditeur) n'est pas passé par
+  `PendingWrites` (fichiers copiés puis ajoutés à l'état de l'éditeur, enregistrés par l'onglet). La règle `ModifierComposed`
+  de detekt (Compose) pourrait signaler le `composed {}` de la barre dans Commons (detekt de Commons non lancé).
+
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **L2 · A2** : « signature valable » = vérification de structure (la signature couvre encore ce fichier), pas vérification
+  cryptographique (pdfbox-android est sans BouncyCastle). Un PDF signé puis complété par une mise à jour incrémentale reste
+  « signé » (sa signature couvre une révision) et est copié à l'octet.
+- **L2 · A8** : cache des polices dans `~/.cache/com.klaver.notes` pour le vrai dossier, dans `<dossier>/cache` pour tout autre
+  dossier de données (pas seulement `--trial`).
+- **L2 · A10** : barre aux couleurs d'Ardoise (accent sur `surfaceHigh`) et non plus à l'encre de la couleur de la note ; texte
+  `%1$s · %2$d/%3$d` sans mot propre, pour garder « Ajout des fichiers » traduit dans toutes les langues d'Android.
+- **L2 · écritures** : les écritures de la fenêtre tournent sur `Dispatchers.IO` (`PendingWrites`) et non plus en file sur le fil
+  de l'interface : deux gestes à quelques millisecondes d'écart peuvent s'écrire dans un autre ordre (chaque écriture reste une
+  transaction). Enregistrer les onglets avant une mise à la corbeille et demander si le mot de passe peut être demandé avant de
+  masquer restent dans la portée de la fenêtre.
+- **L2 · G2** : `ImageDotsView` reste dans Notes : c'est une `View`, D34 ne vise que les composants Compose et les ressources.
+  Les samples de Commons n'ont pas de galerie des composants Compose d'Ardoise : rien à y ajouter pour la barre.
+
