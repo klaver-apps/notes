@@ -4,6 +4,7 @@ bcbadeaac57894ac8f3c03708b4aac86de1bc9a134f4b9212eadd2bf7972c96c  src/main/kotli
 0a40323fdff1e35f5a587e22d458faafdd0c278849323147e6a2260b6aa5f1b8  src/main/kotlin/com/klaver/commons/compose/components/ardoise/ArdoiseFeedback.kt
 599a2cfa3b77a67486459d698ccad839917ee0634940d74a6b1b5beaa551f946  src/main/kotlin/com/klaver/commons/compose/components/ardoise/ArdoiseFields.kt
 5b82574885be51b17972c2384fc482d063bba6c561bd13d8fb8671b32bdd8434  src/main/kotlin/com/klaver/commons/compose/components/ardoise/ArdoiseList.kt
+b7983c5b9bd945004fca4e87ecbec0bb008529222bbe950f98d6b969e62eb40f  src/main/kotlin/com/klaver/commons/compose/components/ardoise/ArdoiseScrollbar.kt
 1d1d88943ce990664c0ee385121cf297456e767e5a587bcf3dac103b8e89b1b2  src/main/kotlin/com/klaver/commons/compose/components/ardoise/ArdoiseSelectionControls.kt
 8f0de7e0abd291289a54a5e891b7df6f84f6cbf0f17e06bfb93088a8ab4a21a2  src/main/kotlin/com/klaver/commons/compose/theme/ardoise/ArdoiseColors.kt
 0eff51fa7c87e89a8554518bb4062c2d165b03e61bce067fdd958307a9b5a6ab  src/main/kotlin/com/klaver/commons/compose/theme/ardoise/ArdoiseTheme.kt

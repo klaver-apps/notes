@@ -20,6 +20,10 @@ import kotlin.math.max
  * pouce discret de `ScrollThumbDrawable` de Commons (fin, ink-secondary translucide au repos, plus
  * foncé au survol et quand on le tient), qu'on peut attraper et faire glisser, et un clic sur la
  * piste fait défiler d'une page. Rien tant que le contenu tient en entier.
+ *
+ * The touch counterpart of Commons (`Modifier.verticalScrollbar`, `ArdoiseScrollbar.kt`, moved
+ * there by 22b of `feat/document-scanning`) only shows where the scroll goes and is never held:
+ * here the mouse holds the thumb, nothing of it to port.
  */
 @Composable
 fun ArdoiseVerticalScrollbar(adapter: ScrollbarAdapter, modifier: Modifier = Modifier) {
