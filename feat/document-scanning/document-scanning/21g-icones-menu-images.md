@@ -17,6 +17,12 @@ Deux demandes de l'utilisateur, à faire telles quelles (test qui échoue d'abor
   restent au survol seulement (PC). Sur Android, même indice sur la galerie d'images d'une note. Une seule image : ni points ni
   pastille. Pastille : même style que celle du nombre de pages des documents.
 
+- **G3 · molette sur les images d'une note (PC)** (retour du test de G2, 2026-12-09) : « ajoute aussi la possibilité de scroller avec la
+  molette pour faire défiler les images ; une fois sur la dernière image, scroller ne revient _pas_ au début » → la molette (et le
+  défilement du pavé tactile) au-dessus de l'image passe à l'image suivante / précédente ; à la dernière (ou à la première), elle ne
+  boucle pas. Choisir et noter ce que fait alors la molette (laisser défiler la note, ou rien) ; le défilement de la note reste normal
+  hors de l'image.
+
 ## Conditions de succès
 
 Tests rouges puis verts ; images regardées (clair et sombre) ; `ktfmtCheck` ; tests ciblés verts ; doc (`docs/agent/`, site) à jour ;
