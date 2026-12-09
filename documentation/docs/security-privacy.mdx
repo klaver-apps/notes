@@ -31,10 +31,10 @@ Optionally, you can enable **Encrypt Database via Biometric** (powered by SQLCip
 
 ## Hidden Notes
 
-You can hide notes and lists that should not be seen by someone using your phone. Hidden notes open with the screen lock of your phone, the way the phone asks for it: your fingerprint or face if you have set them up, otherwise its PIN, pattern or password. A screen lock is required to hide notes.
+You can hide notes, lists and documents that should not be seen by someone using your phone. Hidden notes open with the screen lock of your phone, the way the phone asks for it: your fingerprint or face if you have set them up, otherwise its PIN, pattern or password. A screen lock is required to hide notes.
 
 - **Hide a note**: in the note, open **More options** and tap **Hide**. From the notes overview, select notes and tap **Hide** in the selection menu. The note leaves the list at once, and **Undo** brings it back.
-- **Open the hidden notes**: tap ⋮ in the search bar, then **Hidden notes**, and confirm with your screen lock. They have their own **Notes** and **Lists** tabs, their own search, and the **Archived** and **Bin** chips once some hidden notes are archived or deleted. A note created there is hidden.
+- **Open the hidden notes**: tap ⋮ in the search bar, then **Hidden notes**, and confirm with your screen lock. They have their own **Notes**, **Lists** and **Documents** tabs, their own search, and the **Archived** and **Bin** chips once some hidden notes are archived or deleted. A note created there is hidden.
 - **Show a note again**: in the hidden notes, open the note and tap **Unhide** in **More options**, or select notes and tap **Unhide**.
 
 Hidden notes are locked again as soon as you leave them, when Notes goes to the background and when the screen turns off. To lock them at once, tap the padlock in their top bar. Their screens are not shown in the recent apps and cannot be captured.
@@ -121,9 +121,9 @@ See [Pairing and Synchronisation](./linux-app/pairing-and-sync.mdx).
 
 The text of scanned documents is recognized **on the phone, offline**. French and English come with the app. Another language is downloaded only when you ask for it, in **Settings › Documents › Text recognition languages**:
 
-- It is the only time Notes reaches the Internet. The phone downloads one file, the language, from GitHub (`raw.githubusercontent.com`, the `tessdata_fast` models of the Tesseract project, at a fixed version), over HTTPS. GitHub sees what any website sees from a download: the IP address of your phone and the language asked for. Nothing else is sent: no note, no identifier, no account.
+- It is the only time Notes reaches the Internet. The phone downloads one file, the language, from GitHub (`raw.githubusercontent.com`, the `tessdata_fast` models of the Tesseract project, at a fixed version), over HTTPS. GitHub sees what any website sees from a download: the IP address of your phone, the language asked for and the standard `User-Agent` header that Android adds to every request (`Dalvik/2.1.0 (Linux; U; Android 16; Pixel 7 Build/…)`: the version of Android and the model of your phone). Nothing else is sent: no note, no identifier, no account.
 - The file is checked (its SHA-256 fingerprint) before it is used. A file that is not the expected one is thrown away.
-- A download never starts on its own, in the background or when Notes starts. Leaving the screen cancels a download under way.
+- A download never starts on its own, in the background or when Notes starts. A download under way continues as long as this screen stays open, even if Notes goes to the background (you switch to another app); leaving the screen cancels it.
 - The languages downloaded stay in the storage of the app, outside of the backups and of the synchronisation: on another phone, download them again. You can delete them from the same screen; French and English can't be deleted.
 - The Linux app recognizes no text and downloads nothing.
 

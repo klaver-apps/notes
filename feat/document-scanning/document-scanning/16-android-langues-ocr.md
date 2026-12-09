@@ -238,8 +238,11 @@ Aucune.
 3. **Pas de choix des langues** : toutes les langues présentes servent (M7 A), donc pas de préférence. Où : `OcrLanguages.active`.
 4. **Pas de reprise** d'un téléchargement coupé ou annulé : il repart du début (fichiers de 0,9 à 12 Mo). Où :
    `OcrLanguageDownloader`.
-5. **Un téléchargement appartient à l'écran** : quitter l'écran l'annule (règle « jamais en fond ») ; plusieurs peuvent
-   tourner ensemble, chacun avec sa croix. Où : `OcrLanguagesViewModel`.
+5. **Un téléchargement appartient à l'écran** : quitter l'écran l'annule ; plusieurs peuvent tourner ensemble, chacun avec sa
+   croix. Où : `OcrLanguagesViewModel`. **Mise à jour du 2026-12-10 (revue 22, 16.5 → A, décision de l'utilisateur)** : le
+   téléchargement continue tant que l'écran des langues est ouvert, **même si l'app passe en fond** (rien n'annule à `onStop`) ;
+   il s'arrête en quittant l'écran. « Jamais en fond » veut dire : jamais lancé sans toucher de l'utilisateur, ni au démarrage ni
+   par un travail de fond. La politique de confidentialité, le site (`security-privacy.mdx`) et `documents-scan.md` le disent.
 6. **Redirection jamais suivie** (URL fixe) : si GitHub redirigeait un jour, le téléchargement échouerait (`NETWORK`). Où :
    `OcrLanguageDownloader.fetch` (`instanceFollowRedirects = false`).
 7. **Suppression sans confirmation** (⋮ › Supprimer) : la langue se retélécharge en un toucher. Où : `DownloadedRow`.

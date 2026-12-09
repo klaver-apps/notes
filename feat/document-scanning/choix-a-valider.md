@@ -1,8 +1,57 @@
 # Choix à valider après les tests manuels
 
-Fichier temporaire : tous les choix de « Documents et scan » à valider, un tableau par sous-étape, avec des captures des images Roborazzi du dépôt.
-Réponse : cocher `[x]` = je valide ; laisser `[ ]` et écrire une note dans « Remarque » = à changer (pour les questions, cocher la lettre choisie).
+> **Fichier de travail, gardé pour mémoire.** Les réponses de l'utilisateur n'ont pas été cochées ici : la page locale de validation
+> (skill `revue-choix`, 2026-12-06 et 08) les a enregistrées à part, puis elles ont été reportées dans
+> [`21e`](document-scanning/21e-corrections-choix.md) (« Hors périmètre », « Réponses de l'utilisateur », « Résultat »), qui fait foi, et
+> dans les lots A, B et C de 21e. La section « Réponses de l'utilisateur » ci-dessous les rassemble par numéro (reportées le
+> 2026-12-10, revue 22, D9). Les cases `[ ]` des tableaux ne sont donc **pas** des choix en attente. Les lignes dont le texte n'est
+> plus vrai portent une mention « Mis à jour … ».
 
+Tous les choix de « Documents et scan » à valider, un tableau par sous-étape, avec des captures des images Roborazzi du dépôt.
+Réponse (à l'origine) : cocher `[x]` = je valide ; laisser `[ ]` et écrire une note dans « Remarque » = à changer (pour les questions,
+cocher la lettre choisie).
+
+## Réponses de l'utilisateur
+
+Bilan (21e, « Résultat ») : 228 choix des sous-étapes et 17 questions ; **181 choix validés d'office** (pré-tri), **31 par
+l'utilisateur**, dont 12 « vraies questions » ; les choix 21e.C1 et 21e.C4 présentés ensuite : A et A, les dix autres de 21e validés
+d'office.
+
+| Numéro | Réponse | Suite |
+|---|---|---|
+| Q1 | **A** : garder le bouton `Secondary` plein gris d'Ardoise | rien (B6 de 21e) |
+| Q2 | **A** : torche en contour | rien |
+| Q3 | titre en **gras** dans l'éditeur (notes, listes, documents), la puce « + Label » reste | A1 de 21e |
+| Q4 | garder la feuille « Add pages » à la couleur de l'éditeur | rien |
+| Q5 | **A** : garder la piste pleine des segments | rien (B6 de 21e) |
+| Q6 | **A** : cartes arrondies | rien |
+| Q7 | **A** : cadenas dans la barre des notes masquées | A2 de 21e |
+| Q8 | **B** : pastille sombre, 64 % | A3 de 21e |
+| Q9 (21e.C4) | **A** : bandeau « Mettez à jour Notes sur … » et état « À mettre à jour », sur les deux apps (choix 21e.C4 → A : le texte d'aujourd'hui) | C4 de 21e |
+| Q10, Q11, Q12, Q13 | garder l'app d'aujourd'hui (icône « Désépingler », menu replié actuel, onglets Notes / Lists / Documents, liste centrée à 640 dp) | rien |
+| Q14 | **A** : un agent du chantier reporte les séparateurs d'Ardoise sur le PC | B5 de 21e (`checkArdoiseSources` vert) |
+| Q15 | **A** : l'utilisateur lance `backup-e2e.sh --reset-phone` lui-même | fait (vert après P18 de 21c) |
+| Q16 | garder (titre du premier fichier donné) | rien |
+| Q17 | adresse du code source : **à donner avant de publier** | `Credits.SOURCE_URL` reste vide |
+| 10.2 | « vignette agrandie brève » après chaque photo | A4 de 21e (puis 1,5 s et animation : A2 de 21f) |
+| 10.3 | « Finish » grisé tant qu'il n'y a pas de page | A5 de 21e |
+| 06.1 (21e.C1) | une page retravaillée des deux côtés : **la plus récente seule** (choix 21e.C1 → A : la date du document, d'aujourd'hui) | C1 de 21e |
+| 06.7 | un document modifié par l'utilisateur sur l'autre appareil sort de la corbeille ; la lecture du texte (OCR) ne l'en sort pas | C2 de 21e |
+| 14.4 | PDF seul **signé** : à l'octet près ; tous les autres PDF nettoyés | C3 de 21e |
+| 17.1 | glisser des fichiers sur l'écran Notes montre aussi la zone « Nouveau document » | B1 de 21e |
+| 18.4 | Ctrl+E = chasse fixe, l'export PDF passe à Ctrl+Maj+E | B2 de 21e |
+| 21c.1 | « Ajouter des pages… » en icône seule quand la place manque | B3 de 21e |
+| 21c.8 | « Enregistrer l'image… » retire aussi les métadonnées des WebP | B4 de 21e |
+| 21d.4 | barre de progression d'Ardoise sans point ni écart, dans toutes les apps | C5 de 21e |
+| 21b.5 | une note, liste ou document vide laissé par un processus tué est supprimé au démarrage suivant | A6 de 21e |
+| 10.13, 11.3, 16.3, 16.12, 21c.9 | garder l'app d'aujourd'hui | rien |
+| 16.5 | **A** (revue 22, 2026-12-09) : garder le comportement, corriger le texte | 22b (L3) : politique, site, 16, `documents-scan.md` |
+| 02.6 | à changer (revue 22) : l'écran de démonstration Compose est retiré | 22b (L1), `383f5151` |
+| 14.7, 18.8 | texte périmé, à changer (revue 22, D9) | texte des lignes corrigé ci-dessous |
+
+Les autres choix : validés (d'office ou par l'utilisateur), sans changement. Ceux que des décisions ou des essais ont ensuite
+modifiés (08.3 par Q8, 09.5 par A23 et A25, 10.2 et 10.3, 14.4, 17.2 par B1, 18.1, 18.4, 18.9, 20b.7…) sont dans
+[`design/design.md`](design/design.md), « Écarts décidés après la validation ».
 ## Questions
 
 | Q | Question | Options | Recommandation | Capture | Remarque |
@@ -38,7 +87,7 @@ _Tout a été validé par l'utilisateur le 2026-11-21 (`design/design.md`, « Ch
 | 02.3 | `android.uniquePackageNames=false` pour tout le projet, à cause de LiteRT 1.4.1. | — | [ ] | |
 | 02.4 | Cache des téléchargements du build dans `~/.gradle/notes-build-downloads/`. | — | [ ] | |
 | 02.5 | `tessdata_fast` épinglé au commit du 2026-11-21 ; modèle à la racine des assets, langues dans `tessdata/`. | — | [ ] | |
-| 02.6 | Écran de démonstration Compose gardé dans `src/debug` jusqu'aux vraies images. | — | [ ] | |
+| 02.6 | Écran de démonstration Compose gardé dans `src/debug` jusqu'aux vraies images. **Mis à jour le 2026-12-10** : les vraies images existent, l'écran est retiré (22b, L1). | — | [ ] | |
 | 02.7 | `installLocalGitHooks` ignorée dans un worktree. | — | [ ] | |
 
 ## 03 Module de traitement d'images
@@ -80,7 +129,7 @@ _Laissés de côté : 05.3 (option PDF masquée) et 05.6 (« Partager » sans PD
 
 | # | Choix | Capture | Valide | Remarque |
 |---|-------|---------|--------|----------|
-| 06.1 | Page retravaillée sur les deux appareils : les deux images sont gardées, comme deux pages qui se suivent. | — | [ ] | |
+| 06.1 | Page retravaillée sur les deux appareils : les deux images sont gardées, comme deux pages qui se suivent. **Mis à jour le 2026-12-10** : seule l'image la plus récente est gardée (C1 de 21e). | — | [ ] | |
 | 06.2 | Page supprimée d'un côté et retravaillée de l'autre : elle revient. | — | [ ] | |
 | 06.3 | Note supprimée pour de bon pendant que l'autre appareil avait des changements non lus : elle revient (toutes les notes). | — | [ ] | |
 | 06.4 | Texte lu des deux côtés pour la même page : celui qui vient de l'image affichée gagne. | — | [ ] | |
@@ -206,10 +255,10 @@ _Laissé de côté : 10.8 de la liste d'origine (import depuis la caméra : pér
 | 14.1 | Un seul écrivain de PDF compilé par les deux apps (alias de PDFBox), au prix d'un dossier de sources à part dans `scan-core/`. | — | [ ] | |
 | 14.2 | Apache PDFBox 2.0.37 sur le PC (pas la 3.0), même API que pdfbox-android. | — | [ ] | |
 | 14.3 | Qualité Haute = page gardée telle quelle ; Basse et Équilibrée refont l'image (JPEG 60 et 75). | — | [ ] | |
-| 14.4 | Document fait d'un seul PDF importé : fusionné comme les autres (plus copié à l'octet) ; un PDF signé perd sa signature, un PDF protégé ses restrictions (autre choix : à l'octet). | — | [ ] | |
+| 14.4 | Document fait d'un seul PDF importé : fusionné comme les autres (plus copié à l'octet) ; un PDF signé perd sa signature, un PDF protégé ses restrictions (autre choix : à l'octet). **Mis à jour le 2026-12-10** : un PDF importé **signé**, seul dans le document, est copié à l'octet près (C3 de 21e) ; les autres sont fusionnés. | — | [ ] | |
 | 14.5 | Texte d'une page retravaillée pas encore relue : mis sans places, invisible, cherchable (autre choix : l'omettre). | — | [ ] | |
 | 14.6 | Photo qui attend son traitement : exportée telle que l'app la montre (original tourné, sans recadrage). | — | [ ] | |
-| 14.7 | Propriétés du PDF : Creator « Notes », date, `/ID` tiré du contenu, sans titre du document. | — | [ ] | |
+| 14.7 | ~~Propriétés du PDF : Creator « Notes », date, `/ID` tiré du contenu, sans titre du document.~~ **Mis à jour le 2026-12-10** : un PDF exporté n'a **aucune** propriété (pas de dictionnaire `Info`, pas de XMP : Creator, date et titre retirés par P8 de 21c, test `aPdfSaysNothingOfItselfNorOfWhereItsPagesComeFrom`). | — | [ ] | |
 | 14.8 | Fichier de page absent (pas reçu) : tout l'export est refusé plutôt qu'un PDF sans cette page. | — | [ ] | |
 | 14.9 | Taille des pages : physique si la photo la donne, sinon A4 sur le plus grand côté. | — | [ ] | |
 | 14.10 | Couche de texte du PDF : mots de confiance supérieure à 50 seulement. | — | [ ] | |
@@ -240,7 +289,7 @@ _Laissé de côté : 10.8 de la liste d'origine (import depuis la caméra : pér
 | 16.2 | Table des empreintes (taille et SHA-256) committée en Kotlin, faite une fois par un script. | — | [ ] | |
 | 16.3 | Pas de choix des langues : toutes celles présentes servent. | <img src="../../android/src/screenshots/OcrLanguagesScreenTest/00_languages_light.png" width="110"> | [ ] | |
 | 16.4 | Pas de reprise d'un téléchargement coupé : il repart du début. | — | [ ] | |
-| 16.5 | Un téléchargement appartient à l'écran : le quitter l'annule ; plusieurs en parallèle. | — | [ ] | |
+| 16.5 | Un téléchargement appartient à l'écran : le quitter l'annule ; plusieurs en parallèle. **Mis à jour le 2026-12-10** (A) : il continue tant que l'écran est ouvert, même si l'app passe en fond ; il ne s'arrête qu'en quittant l'écran. | — | [ ] | |
 | 16.6 | Redirection jamais suivie (URL fixe). | — | [ ] | |
 | 16.7 | Suppression d'une langue sans confirmation. | <img src="../../android/src/screenshots/OcrLanguagesScreenTest/00_languages_light.png" width="110"> | [ ] | |
 | 16.8 | Trois messages d'échec : réseau, fichier faux, pas assez de place. | — | [ ] | |
@@ -270,14 +319,14 @@ _Laissé de côté : 17.1 (titre d'un import), c'est la Q16._
 
 | # | Choix | Capture | Valide | Remarque |
 |---|-------|---------|--------|----------|
-| 18.1 | Zoom : 100 % = A4 (595 dp), ouverture ajustée à la largeur, clic sur la valeur pour ajuster, crans de 25 à 400 %. | <img src="../../desktop/src/screenshots/DocumentViewer_read_light.png" width="220"> | [ ] | |
+| 18.1 | Zoom : 100 % = A4 (595 dp), ouverture ajustée à la largeur, clic sur la valeur pour ajuster, crans de 25 à 400 %. **Mis à jour le 2026-12-10** : à l'ouverture, la page est ajustée à la largeur mais **plafonnée à une page A4** (P15 de 21c) ; un clic sur la valeur donne la pleine largeur. | <img src="../../desktop/src/screenshots/DocumentViewer_read_light.png" width="220"> | [ ] | |
 | 18.2 | « Demander la qualité à chaque export » activé par défaut (coupé dans la maquette). | <img src="../../desktop/src/screenshots/DocumentViewer_export_light.png" width="220"> | [ ] | |
 | 18.3 | « Ouvrir avec l'app par défaut » ne demande jamais la qualité. | — | [ ] | |
-| 18.4 | Ctrl+E exporte dans un document : la chasse fixe n'y a pas de raccourci. | — | [ ] | |
+| 18.4 | Ctrl+E exporte dans un document : la chasse fixe n'y a pas de raccourci. **Mis à jour le 2026-12-10** : Ctrl+E = chasse fixe, l'export en PDF est Ctrl+Maj+E (B2 de 21e). | — | [ ] | |
 | 18.5 | Export texte d'un document seul : le PDF est écrit à côté du fichier choisi. | <img src="../../desktop/src/screenshots/DocumentViewer_export_light.png" width="220"> | [ ] | |
 | 18.6 | PDF ouvert gardé dans `PrivateTemp` jusqu'à l'arrêt de l'app. | — | [ ] | |
 | 18.7 | Menu ⋮ d'un document : seulement exports, archiver, masquer, corbeille. | <img src="../../desktop/src/screenshots/DocumentViewer_read_light.png" width="220"> | [ ] | |
-| 18.8 | Clic droit de la bande : seulement « Copier le texte reconnu » et « Enregistrer l'image… ». | — | [ ] | |
+| 18.8 | ~~Clic droit de la bande : seulement « Copier le texte reconnu » et « Enregistrer l'image… ».~~ **Mis à jour le 2026-12-10** : le menu a aussi pivoter à gauche et à droite, « Retravailler la page… » (Entrée), « Déplacer en premier » et « Supprimer la page » (sous-étape 19). | — | [ ] | |
 | 18.9 | Panneau de la note : 340 dp (320 sous 760 dp), titre en 24 sp. | <img src="../../desktop/src/screenshots/DocumentViewer_read_light.png" width="220"> | [ ] | |
 | 18.10 | Fond du lecteur `surfaceHigh`, pages sur `surfaceRaised` tant qu'elles ne sont pas dessinées. | <img src="../../desktop/src/screenshots/DocumentViewer_read_light.png" width="220"> | [ ] | |
 | 18.11 | Mémoire : pages dessinées gardées jusqu'à 96 Mo par onglet, rien pour un document masqué. | — | [ ] | |
@@ -325,7 +374,7 @@ _Laissé de côté : « un PDF importé part entier » (19.3 d'origine), remplac
 | 20b.4 | Avis = fichier de licence du projet puis texte de référence (le texte paraît deux fois). | <img src="../../desktop/src/screenshots/Credits_license_light.png" width="220"> | [ ] | |
 | 20b.5 | Avis libjpeg et Tesseract4Android écrits à la main, textes et années de BSD, IJG, libpng à relire avant publication. | — | [ ] | |
 | 20b.6 | Regroupements : AndroidX, Kotlin, Compose, bibliothèques Google : une ligne chacun. | <img src="../../desktop/src/screenshots/Credits_light.png" width="220"> | [ ] | |
-| 20b.7 | Copyright de l'app « 2020–2026 les auteurs de Notes, NotallyX et Notally ». | — | [ ] | |
+| 20b.7 | Copyright de l'app « 2020–2026 les auteurs de Notes, NotallyX et Notally ». **Mis à jour le 2026-12-10** : « Copyright © 2026 Klaver » puis « Copyright © 2020–2026 les auteurs de NotallyX et Notally » (réponse de l'utilisateur, 2026-11-30). | — | [ ] | |
 | 20b.8 | SQLite et CC0 listés, sans texte de licence pour SQLite. | — | [ ] | |
 | 20b.9 | JetBrains Runtime listé sur le PC, avis renvoyant au dossier `legal/` du runtime du paquet. | — | [ ] | |
 

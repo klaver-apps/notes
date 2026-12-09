@@ -3,6 +3,10 @@
 > Rempli par l'agent de comparaison de [21d](21d-conformite-maquette.md) (`sonnet` / `high`, 2026-12-03). Statuts : ouvert, corrigé (commit),
 > vérifié, conforme à une décision, question. Aucun code ni aucune image modifiés.
 
+**Clôture (2026-12-10)** : les cinq `question` (MP16, MP18 à MP21) ont reçu la réponse de l'utilisateur (Q9 à Q13 de la validation du
+2026-12-06, voir [21e](21e-corrections-choix.md)) : MP16 corrigé par 21e (C4), les quatre autres « conforme à une décision » (on garde
+l'app d'aujourd'hui). Les en-têtes portent leur statut final ; le texte des tours garde l'état de leur date.
+
 **Méthode.** Maquette (`design/maquette.html`) rendue par chromium headless, clair et sombre, fenêtre de 1280 px (1 px de la
 maquette = 1 dp de l'app ; la maquette a une barre de titre de 32 px et une fenêtre de 760 px de haut, l'app des images Roborazzi est de
 1280 × 680 dp sans barre de titre). Rendus de la maquette : `$SP/mq/<clair|sombre>-p<N>-v<variante>-f<cadre>.png` avec
@@ -229,7 +233,7 @@ Classés par gravité décroissante (visible, puis discret).
   modifié … ». Test : `DocumentMockupTest.theLineOfADocumentWithAPdfNamesItAndCountsTheScannedPages`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_dark` : « 4 pages · contrat-assurance.pdf (3 pages) et 1 page scannée ».
 
-### MP16 · P7 appareils · visible · question : refus « mettez à jour » (écran Appareils et menu)
+### MP16 · P7 appareils · visible · corrigé (Q9 : bandeau et état « À mettre à jour », C4 de 21e) : refus « mettez à jour » (écran Appareils et menu)
 
 - **Maquette** : sur la carte de l'appareil, « Synchronisation arrêtée » en `warning` ; un **bandeau `warning-soft`** avec icône d'alerte,
   « **Mettez à jour Notes sur le Pixel 7** » en gras, puis « Le téléphone utilise une version plus ancienne… Rien n'est perdu : la
@@ -248,14 +252,14 @@ Classés par gravité décroissante (visible, puis discret).
 - **Décision** (tour de correction 2 de 21c) : le PC prend la chaîne d'Android, et Android l'a choisie en 08 (choix 4, « comme
   … vos listes », noté MA24 « conforme à une décision »). Une chaîne propre au PC ferait différer les deux apps.
 
-### MP18 · P2 (épinglé), P2 L · discret · question : état « épinglé » du bouton de la barre
+### MP18 · P2 (épinglé), P2 L · discret · conforme à une décision (Q10 : icône « Désépingler » gardée) : état « épinglé » du bouton de la barre
 
 - **Maquette** : document épinglé = icône `keep_fill` (épingle pleine) dans une **pastille `accent-soft`**. **App** : bascule vers l'icône
   `Unpin` (comme l'éditeur des notes du PC), pas de pastille. Question : la convention de l'éditeur des notes prime-t-elle ? Non
   visible sur les images (aucun document épinglé).
 - **Code** : `DocumentViewer.kt` `ReadBar` (`NotesIcons.Unpin / Pin`) ; `NoteEditor.kt:1232`.
 
-### MP19 · P6 · discret · question : menu replié (60 px) quand un onglet est ouvert
+### MP19 · P6 · discret · conforme à une décision (Q11 : menu replié actuel gardé) : menu replié (60 px) quand un onglet est ouvert
 
 - **Maquette** : menu replié avec **l'entrée Documents surlignée** (accent-soft) et le pied « Pixel 7 », sans étiquettes ni bouton de colonne.
 - **App** (menu replié préexistant, partagé avec les notes) : un **premier bouton « colonne » surligné avec le badge « 1 »**, **aucune entrée
@@ -265,7 +269,7 @@ Classés par gravité décroissante (visible, puis discret).
   `$SP/mq/light-p6-v0-f0.png`, `light-p6-v1-f0.png`.
 - **Code** : `NavigationMenu.kt` (mode replié), `MainScreen.kt`.
 
-### MP20 · P7 masqué · discret · question : écran « Notes masquées » : segments et bouton de l'en-tête
+### MP20 · P7 masqué · discret · conforme à une décision (Q12 : onglets Notes / Listes / Documents gardés) : écran « Notes masquées » : segments et bouton de l'en-tête
 
 - **Maquette** : « Notes masquées », bouton **« Verrouiller »** (à bord, icône cadenas), **pas** de segments Notes | Listes | Documents :
   le document est mêlé aux notes masquées avec la carte A.
@@ -277,7 +281,7 @@ Classés par gravité décroissante (visible, puis discret).
   `$SP/mq/light-p7-v3-f0.png`.
 - **Code** : `ColumnHeader.kt` (`ScreenButton`), `MainScreen.kt`.
 
-### MP21 · P1 · discret · question : liste en colonne centrée de 640 dp
+### MP21 · P1 · discret · conforme à une décision (Q13 : liste centrée à 640 dp gardée) : liste en colonne centrée de 640 dp
 
 - **Maquette** : sans onglet ouvert, le mode liste **remplit la largeur** (1020 px) ; **app** : la liste est centrée à 640 dp (comme
   l'écran Notes, `maxContentWidth` `LIST` = `readingMaxWidth`). La grille remplit la largeur dans les deux (cartes de 245 px, conforme).

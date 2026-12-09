@@ -223,7 +223,7 @@ Un document s'ouvre dans un onglet, toujours **en mode lecture**.
 
 ### P5 · Exporter en PDF, ouvrir avec l'app par défaut (18)
 
-- « Exporter », peu fréquent, est dans le **menu ⋮** du document : Exporter en PDF… (Ctrl E), Enregistrer les pages en JPEG…,
+- « Exporter », peu fréquent, est dans le **menu ⋮** du document : Exporter en PDF… (Ctrl E, devenu Ctrl Maj E : voir « Écarts décidés après la validation »), Enregistrer les pages en JPEG…,
   Ouvrir avec l'app par défaut (Ctrl Maj O), puis Archiver, Masquer, Mettre à la corbeille.
 - « Ouvrir avec l'app par défaut » garde aussi son icône dans la barre. Le PDF va dans `PrivateTemp`, puis `xdg-open` (D9).
 - **Dialogue « Exporter en PDF »** : le nom du fichier ; la **qualité en sélecteur à segments** Basse | Équilibrée | Haute, du même
@@ -276,5 +276,60 @@ Un document s'ouvre dans un onglet, toujours **en mode lecture**.
   - en lecture, le texte reconnu est replié sous le texte du document ;
   - le bouton d'édition s'étend au survol et au focus clavier ;
   - « Ajuster à la largeur » se fait par un clic sur la valeur du zoom.
-- Tailles de fichier (Basse ≈ 150 Ko, Équilibrée ≈ 600 Ko, Haute ≈ 2 Mo par page) et raccourcis clavier (Ctrl E, Ctrl Maj O,
+- Tailles de fichier (Basse ≈ 150 Ko, Équilibrée ≈ 600 Ko, Haute ≈ 2 Mo par page) et raccourcis clavier (Ctrl E, devenu Ctrl Maj E ; Ctrl Maj O,
   Ctrl Maj ←/→, Entrée, Suppr) : propositions, à mesurer et vérifier en 14, 15 et 18.
+
+## Écarts décidés après la validation
+
+> Ajouté le 2026-12-10 (revue 22, D6). La validation du 2026-11-21 et `maquette.html` ne changent pas : cette section liste ce que
+> l'utilisateur a décidé **depuis**, pendant les essais de 21b à 21g, avec la source. En cas de doute, c'est la décision la plus
+> récente qui vaut. Les réponses aux questions Q1 à Q17 de la validation du 2026-12-06 sont dans
+> [21e](../document-scanning/21e-corrections-choix.md) (les numéros de `choix-a-valider.md`, pas ceux de la table « Décisions »
+> ci-dessus).
+
+**Android**
+
+- **M1** : la pastille du nombre de pages des cartes est **sombre, à 64 %**, comme sur le PC (Q8, A3 de 21e).
+- **M2 · caméra** : après chaque photo, la page traitée s'affiche en grand **1,5 s** avec une animation, l'aperçu assombri, puis file
+  dans la bande ; le déclencheur reste utilisable (10.2, A4 de 21e, A2 de 21f). « Terminer · N » est **grisé tant qu'il n'y a pas de
+  page** (10.3, A5 de 21e). « Terminer » et le bouton de la galerie sont plus gros (A34 de 21b). La torche reste en contour (Q2).
+- **Boutons et segments** : les boutons secondaires restent **pleins gris** d'Ardoise (pas de contour, Q1) et les sélecteurs à
+  segments à **piste pleine** (Q5) ; les groupes des langues restent en **cartes arrondies** (Q6) ; la feuille « Ajouter des pages »
+  garde la couleur de l'éditeur (Q4).
+- **M5 · éditeur** : le titre est en **gras** dans les notes, les listes et les documents (Q3, A1 de 21e). Une note, liste ou document
+  **vide** laissé par un processus tué est supprimé au démarrage suivant (A6 de 21e).
+- **M5 D · page ouverte** : plus de rangée d'outils sous la page ; un crayon « Edit » dans la **barre du haut, à gauche de
+  « partager »**, ouvre la revue (M4) sur cette page (A23 et A25 de 21b). Le texte reconnu est **replié par défaut** partout, son
+  panneau défile sur toute sa surface, avec une barre de défilement discrète ; « Copier » n'est visible que dans le panneau déplié ;
+  « Page X sur N » ne se coupe jamais dans le titre (A30 et A32). On va à une page en tapant son numéro (A27).
+- **PDF importé** : une page peut être **supprimée seule** (le PDF est réécrit sans elle, la dernière page retire le bloc ; un
+  document sans page reste un document, prêt à recevoir des pages) ; les pages d'un PDF ne se pivotent toujours pas (P9 de 21c,
+  A28). Un PDF joint à une **note** ou à une liste s'ouvre dans une **visionneuse de Notes** (en lecture, avec « Ouvrir avec une autre
+  app » et le partage dans sa barre), sur les deux apps, et non plus directement dans l'app par défaut (A26 de 21b, P10 de 21c).
+- **M11** : un cadenas « verrouiller » dans la barre des notes masquées (Q7, A2 de 21e) ; refus « mettez à jour » : bandeau
+  `warning` « Mettez à jour Notes sur <appareil> » et « Rien n'est perdu… », sur les deux apps (Q9, C4 de 21e).
+- **Notes masquées** : les documents ont leur **onglet** Notes | Listes | Documents sur les deux apps (Q12 de la validation : l'app
+  d'aujourd'hui gardée, alors que la maquette P7 les mêle aux notes) ; ailleurs, ils restent mêlés aux notes (Q6 de la table).
+- **Autres** : « Bin » / « Corbeille » partout (A5 de 21f) ; section Synchronisation avant Sauvegardes dans les réglages (A3 de
+  21f) ; icônes à côté des entrées du menu ⋮ de l'accueil, points et « 2 / 5 » sous les images d'une note (21g).
+
+**PC**
+
+- **Raccourcis** : dans un document, **Ctrl+E = chasse fixe** (comme dans les notes) ; l'export en PDF est **Ctrl+Maj+E** (B2 de 21e).
+  « Ajouter des pages… » devient l'icône seule quand l'onglet est étroit (B3). « Aller à la page » : Ctrl+G (P13).
+- **Visionneuse** : zoom par défaut **plafonné à une page A4**, le bouton du zoom donne la pleine largeur ; panneau de droite
+  **redimensionnable** (largeur gardée), texte reconnu **replié** par défaut ; numéro de page posé sur la page, bulles du zoom qui ne
+  gênent plus le clic (P14, P15, P17 de 21c).
+- **Import** : glisser des images ou des PDF sur la colonne des **Notes** montre aussi la zone « Nouveau document » (B1 de 21e) ;
+  le glisser depuis le gestionnaire de fichiers marche partout (P6). Après un export, le message a « Ouvrir » (B1 de 21f).
+- **Écrans gardés tels quels** (Q10, Q11, Q13) : icône « Désépingler » sans pastille d'accent, menu replié des notes avec un onglet
+  ouvert, liste des documents centrée à 640 dp.
+- **P7 · refus « mettez à jour »** : bandeau `warning` et état « À mettre à jour » dans le menu (Q9, C4 de 21e).
+
+**Les deux apps**
+
+- **Export** : un PDF exporté n'a **aucune métadonnée** (ni `Info`, ni XMP), un JPEG non plus ; un document qui n'est qu'un PDF
+  importé **signé** sort tel quel, à l'octet près (P8 de 21c, C3 de 21e).
+- **Synchro** : une progression **globale** (« 12 sur 48 · 3,2 Mo sur 40 Mo » et une barre) à la place du fichier en cours (21f C) ;
+  une page retravaillée des deux côtés garde l'image la plus récente seule (C1 de 21e) ; un document de la corbeille que
+  l'utilisateur modifie en sort (C2).

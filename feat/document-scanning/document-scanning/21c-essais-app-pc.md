@@ -282,6 +282,14 @@ aucune de l'écran du téléphone. P5 / MP24 revérifiées d'abord (voir « Anom
   `sync-e2e.sh --usb appairage` (2 vérifications), `documents document-retravail masquees` (45), `editeur ouverte sauvegarde` (21), tous verts, 0
   échec ; `backup-e2e.sh` : « Tout passe » (21 vérifications, sans `--reset-phone`). Le Wi-Fi n'a pas permis de refaire la mesure des 20 pages.
 
+## Clôture (2026-12-10)
+
+Sous-étape `done`. P1 à P5 `vérifiées` par les tours d'essai ; P6 à P11, P13 à P15, P17 et P18 corrigées sur les retours de
+l'utilisateur et **validées par lui** (neuf passages de `tests-manuels.md`, 2026-12-04 au 09 ; P18 : il a lancé lui-même
+`backup-e2e.sh --reset-phone`, « OK ») ; P12 `pas un défaut`, P16 `non reproduite` (7 vérifications sur 7 le 2026-12-06). Les écarts
+de la maquette MP1 à MP24 sont tranchés (voir `21d-ecarts-pc.md`). Les points PC de « Ce qui reste à l'utilisateur » (fin du
+fichier) ont été faits par lui dans ces passages.
+
 ## Anomalies
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
@@ -398,7 +406,7 @@ refuser (l'interface grise ces outils) ; un document sans page exporté seul en 
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
 formats de la session (règle de `desktop-regles`).
 
-P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · corrigée (`237e4b97`) (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
+P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · validée par l'utilisateur après correction (`237e4b97`) (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
 
 - **Étapes** : app d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, Wayland, KDE Plasma, échelle 1,15) ; glisser
   depuis Dolphin un ou plusieurs fichiers (`page-paysage.jpg`, `seite-deutsch.jpg`, `rapport-60-pages-scanne.pdf`) au-dessus de la
@@ -444,7 +452,7 @@ P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante 
   refaites → document et colonne refusés ; cible de la note refaite → « refused once shown over it » ; sans la copie → action
   2 (déplacer) au lieu de 1 dans les deux tests X11 ; badge par la densité → badge à (1186, 409) pour un pointeur à (1015, 340).
 
-P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · corrigée (`37df95b6`) (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
+P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · validée par l'utilisateur après correction (`37df95b6`) (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
 
 - **Étapes** : ouvrir assez de notes et de documents pour que leurs onglets dépassent la largeur de l'éditeur (fenêtre étroite sous
   900 px, ou large avec beaucoup d'onglets).
@@ -466,7 +474,7 @@ P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · corrigée (`37df
   (glissement de côté par XWayland à 1280 et à 800 px : premier onglet immobile à −679 ; fondu absent), verts après ; molette,
   molette d'AWT, glissement horizontal de Compose et onglet amené en vue (Ctrl+Tab, note rouverte) déjà verts avant, gardés.
 
-P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · corrigée (`dbab6018`) (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
+P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · validée par l'utilisateur après correction (`dbab6018`) (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
 
 - **Étapes** : « Bail de l'appartement » (jeu d'exemple) › « Edit pages » › ⋮ › « Export as PDF… » ; propriétés du PDF (Okular,
   `pdfinfo`).
@@ -502,7 +510,7 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · corrigé
   propriétés) ; PDF des tests JVM des deux apps identiques à l'octet, PDF seul compris (`b2.pdf`, différent tant qu'il était
   ouvert puis enregistré à nouveau : c'est pourquoi il est fusionné comme les autres).
 
-P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · corrigée (`4ea846ed`) (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
+P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée par l'utilisateur après correction (`4ea846ed`) (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
 
 - **Observé** (l'utilisateur, PC, mode édition) : « quand je fais "delete the page" sur le PDF ça affiche une popup "delete the PDF and its X pages?" et ça me laisse avec une note vide ; ce n'est pas cohérent ».
 - **Attendu** (réponse de l'utilisateur à la question posée le 2026-12-05) : « Delete » sur une page d'un PDF importé n'enlève **que cette page** : le PDF du document est réécrit sans elle (nouveau fichier, PDFBox, dans `:scan-core` / `:shared` pour les deux apps), son texte suit (texte des pages restantes gardé, index des pages décalé), la synchro et les sauvegardes prennent le nouveau fichier comme tout changement de page (règles de 06 et 07). Supprimer la dernière page d'un PDF retire le bloc ; un document sans aucune page montre l'état « document vide » (Scan / Import, M9 / P7) et non une note vide. Dialogue de confirmation du même texte qu'une page scannée. Même chose sur **Android** (revue des pages : « Delete » actif sur une page de PDF, plus « Delete the PDF and its N pages »). Annuler (si l'app a un « Undo » pour la suppression d'une page) : le même pour une page de PDF.
@@ -535,7 +543,7 @@ P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · corrigé
   changements au hasard qui retire des pages d'un PDF), `aDocumentLeftWithoutPagesIsADocumentWithoutPages` (état « Aucune
   page », déjà vert : rien à corriger là).
 
-P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · corrigée (`4c7e865d`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
+P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée par l'utilisateur après correction (`4c7e865d`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
 
 - **Observé** : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ; également l'icône à côté du nom du PDF est une icône bizarre étirée, utilise celle de l'onglet Documents ».
 - **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (Ardoise), à ses proportions. Partie Android : A26 de 21b (autre agent).
@@ -547,7 +555,7 @@ P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · corrigée (
   sans type). Test rouge avant, vert après : `EditorPdfViewerTest` (3 : ouvert par le faux ouvreur, pas d'entrée de menu, icône
   d'un fichier texte). Images `Attachments_pdf_viewer_light/dark` ; `Attachments_*` réenregistrées (icône de la pastille).
 
-P11 · point 5 de `tests-manuels.md` (P7) · mineure · corrigée (`1f76c8e3`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
+P11 · point 5 de `tests-manuels.md` (P7) · mineure · validée par l'utilisateur après correction (`1f76c8e3`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
 
 - **Demande** : « il faudrait garder dans l'onglet la couleur de la note mais en plus foncé quand l'onglet n'est pas actif ».
 - **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens d'Ardoise (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
@@ -608,7 +616,7 @@ P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · p
   `/tmp/notes-essai-manuel` (fermé) et le téléphone sont appairés et à jour l'un de l'autre (46 notes de chaque côté, dernière
   synchro à 14:52 en 1,4 s).
 
-P13 · point 2 de `tests-manuels.md` (P10) · mineure · corrigée (`dcda0f70`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
+P13 · point 2 de `tests-manuels.md` (P10) · mineure · validée par l'utilisateur après correction (`dcda0f70`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
 
 - **Demande** (à la visionneuse des PDF joints) : « il faudrait aussi avoir la possibilité d'entrer le numéro de page pour y aller comme
   dans les viewers PDF de base ».
@@ -628,7 +636,7 @@ P13 · point 2 de `tests-manuels.md` (P10) · mineure · corrigée (`dcda0f70`) 
   `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_light/dark` ;
   14 images `DocumentViewer_*` réenregistrées (« Page X sur N » à gauche du zoom).
 
-P14 · point 3 de `tests-manuels.md` (P13) · mineure · corrigée (`fd2520fa`) (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
+P14 · point 3 de `tests-manuels.md` (P13) · mineure · validée par l'utilisateur après correction (`fd2520fa`) (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
 
 - Mot pour mot : « visionneuse PDF : ne pas mettre le numéro de page sur la page, il est déjà affiché dans l'en-tête de la fenêtre ou
   en bas à côté du zoom donc c'est bizarre ; retire ça et note-moi de checker ça pour la prochaine vérif ».
@@ -642,7 +650,7 @@ P14 · point 3 de `tests-manuels.md` (P13) · mineure · corrigée (`fd2520fa`) 
   `EditorPdfViewerTest.noNumberIsDrawnOnThePages`. Images du lecteur réenregistrées (`DocumentViewer_*`,
   `Attachments_pdf_viewer_*`…).
 
-P15 · point 4 de `tests-manuels.md` · importante · corrigée (`fd2520fa`) (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
+P15 · point 4 de `tests-manuels.md` · importante · validée par l'utilisateur après correction (`fd2520fa`) (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
 
 - Mot pour mot : « page "Document" : ajouter la possibilité de redimensionner la zone de texte à droite du document et faire en sorte
   que par défaut la taille du doc ne dépasse pas une page A4 mais qu'on puisse quand même augmenter ou cliquer sur le bouton de zoom
@@ -688,7 +696,7 @@ P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante
   téléphone → PC : 68,0 s création comprise** ; du PC entier sur le téléphone en 36 s, **MESURE PC → téléphone : 36,6 s** ; empreintes
   identiques. Cause du `PAIRING_CLOSED` de la veille non cherchée (Wi-Fi alors instable) ; à revoir si elle revient.
 
-P17 · point 3 de `tests-manuels.md` (P15) · mineure · corrigée (`6267a840`) (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
+P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisateur après correction (`6267a840`) (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
 
 - Mot pour mot : « enlève les puces d'info au survol des boutons zoom car sinon ça empêche de cliquer sur les boutons ; laisse ces
   puces sur le "Go to page" et "Fit to width" mais assure-toi qu'elles soient au-dessus du bouton sans le bloquer ».
@@ -707,7 +715,7 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · corrigée (`6267a840`) 
   `ArdoiseTooltipTest` (5 : dessous, dessus, bas et haut de la fenêtre, bords). Images `DocumentViewer_zoom_tooltip_light`,
   `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
-P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · corrigée (`d3f0bd80`) (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
+P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · validée par l'utilisateur après correction (`d3f0bd80`) (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
 
 - Commande : `scripts/backup-e2e.sh --reset-phone` (lancée par l'utilisateur, 2026-12-06 vers 12 h ; journaux dans
   `/tmp/notes-backup-e2e/`, gardés). Un agent (A34) était peut-être en train de compiler pour Android en même temps, sans toucher

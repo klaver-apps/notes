@@ -3,6 +3,13 @@
 > Rempli par l'agent de comparaison de [21d](21d-conformite-maquette.md) (`sonnet` / `high`, 2026-12-03). Statuts : ouvert, corrigé (commit),
 > vérifié, conforme à une décision, question, déjà en correction (A17…A20).
 
+## Clôture (2026-12-10)
+
+Tous les écarts sont tranchés : les huit `question` et `ouvert` (MA2, MA6, MA15 à MA18, MA21, MA22) et MA23 ont reçu la réponse de
+l'utilisateur à la validation du 2026-12-06 (Q1 à Q9 de `choix-a-valider.md`, réponses dans [21e](21e-corrections-choix.md)) : ou
+bien corrigés par 21e (A1 à A3, C4), ou bien « conforme à une décision » (on garde l'app d'aujourd'hui). Les en-têtes ci-dessous
+portent leur statut final ; le texte des tours d'essai garde l'état de leur date.
+
 ## Tour d'essai 5 (2026-12-04, commit `f4a97552`)
 
 Les 15 écarts `corrigé` (MA1, MA3, MA4, MA5, MA7 à MA14, MA19, MA20, MA32) sont revérifiés contre la maquette rendue par chromium, sur le
@@ -44,7 +51,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `ink`, libellés `ink-2`, « Supprimer » du PDF compris) et sur le Pixel 7 ; test `DocumentPageViewerTest.theToolsOfAPageAreWhite`.
 - Tour d'essai 5 : outils de la page ouverte, de la revue, du recadrage (et de la page d'un PDF) en `ink` / `ink-2`, vus sur le Pixel 7 en sombre et en clair et sur les images Roborazzi.
 
-**MA2 · M3 B, M4 A, M6 B2, M9 1, M11 3 · bouton secondaire plein gris au lieu du contour de la maquette · visible · question**
+**MA2 · M3 B, M4 A, M6 B2, M9 1, M11 3 · bouton secondaire plein gris au lieu du contour de la maquette · visible · conforme à une décision (Q1 de la validation du 2026-12-06 : garder le bouton plein gris d'Ardoise ; B6 de 21e)**
 - Maquette : `.btn.o`, un **contour** de 1 px `line-strong` sur fond transparent, texte `ink` : « Annuler » (M3), « Scanner encore »
   (M4), « Enregistrer » (M6), « Importer » (M9), « Réessayer » (M11 3, petit, 34 px). Le bouton plein (`.btn.f`) est l'accent.
 - App : `ArdoiseButtonVariant.Secondary` = fond plein `surfaceHigh`, texte `ink`, sans contour (gris moyen en clair, gris foncé en
@@ -82,7 +89,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   sous le cadre. Test `CameraScreenTest.aPageDetectedStandsOutOfAShade` : rouge avant (aperçu autour de la page à 233 au lieu de 190), vert après.
 - Tour d'essai 5 : le rendu actuel du test (`android/build/outputs/screenshots_comparison/00_detected_light_actual.png`) montre le cadre d'accent de 3 dp, son remplissage et le voile autour de la page, comme la maquette. Réserve : l'image de référence committée `00_detected_*` ne montre pas le cadre et `verifyRoborazziDebug` la refuse (anomalie A21 de 21b) ; pas de feuille à viser sur le téléphone.
 
-**MA6 · M2 C · icône de la torche en contour, pleine dans la maquette · discret · question**
+**MA6 · M2 C · icône de la torche en contour, pleine dans la maquette · discret · conforme à une décision (Q2 : torche en contour gardée)**
 - Maquette : `flash_on` plein (`M7,2v11h3v9l7,-12h-4l4,-8z`). App : `ardoise_ic_flash_on` = Material Symbols Outlined FILL 0.
   Tous les autres glyphes de la maquette sont des Symbols outlined ; seule la torche est pleine. Probablement un défaut du dessin
   de la maquette ; à trancher.
@@ -172,7 +179,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   280 dp). Test `DocumentDesignTest.thePagesOfTheEditorAreSheetsOfPaper` : rouge avant (coin de la couleur du fond), vert après.
 - Tour d'essai 5 : pages de la bande de l'éditeur à 735 px sur 1080 (68 %, la maquette 69 %), coins carrés, filet et ombre ; pages d'un PDF importé de même, en sombre et en clair.
 
-**MA15 · M5 B, M9 · titre, étiquettes et barre du bas de l'éditeur de note · discret · question**
+**MA15 · M5 B, M9 · titre, étiquettes et barre du bas de l'éditeur de note · discret · corrigé (Q3, titre en gras : A1 de 21e)**
 - Maquette : titre `.edt` 24 px **700** (gras) ; indication « Titre » en `ink-3` gras ; une seule étiquette « Maison » (pas de
   « + Label ») ; barre du bas : ajouter, **couleur** | annuler, rétablir.
 - App : titre en graisse normale, puce « + Label » en pointillés, et un bouton **« Tт » (mise en forme du texte)** entre « ajouter » et
@@ -181,7 +188,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Question : la mise en forme du texte (Tт) a-t-elle sa place dans un document (ce que la maquette ne montre pas), et le titre doit-il
   être gras comme dans la maquette ? (À régler pour les trois types ou seulement pour les documents.)
 
-**MA16 · M5 E · feuille « Ajouter des pages » de la couleur de l'écran, pas `raised` · visible · question**
+**MA16 · M5 E · feuille « Ajouter des pages » de la couleur de l'écran, pas `raised` · visible · conforme à une décision (Q4 : feuille de la couleur de l'éditeur gardée)**
 - Maquette : `.sheetm{background:var(--raised)}` : blanc (`#fff`) en clair, `#242429` en sombre, poignée, titre 17 px 600.
 - App : la feuille de l'éditeur a la couleur de fond de l'éditeur (mesuré : `242,242,245` en clair, `17,17,19` en sombre), donc
   se fond avec la page assombrie en sombre. La feuille « Nouveau document » de l'onglet (M1) est, elle, blanche / `36,36,41` : les deux
@@ -191,7 +198,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Code : `presentation/view/note/action/AddPagesBottomSheet.kt` (`ActionBottomSheet(actions, color)` : la couleur de la note). C'est la
   convention des feuilles de l'éditeur d'une note ; à trancher.
 
-**MA17 · M6 B2, M1 · sélecteurs à segments : piste pleine au lieu d'un contour à séparateurs · discret · question**
+**MA17 · M6 B2, M1 · sélecteurs à segments : piste pleine au lieu d'un contour à séparateurs · discret · conforme à une décision (Q5 : piste pleine gardée ; B6 de 21e)**
 - Maquette : `.seg3` / `.segm` : contour 1 px `line-strong`, séparateurs verticaux, segment choisi en `accent-soft` ; sans compteurs.
 - App : `ArdoiseSegmentedControl` / sélecteur de la vue d'ensemble : piste pleine `surfaceHigh` sans contour, segment choisi en
   `accent-soft`, compteurs (« Notes 1 », « Documents 4 »). Le sélecteur Notes | Listes | Documents est celui d'avant le chantier
@@ -199,7 +206,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Images : `DocumentExportScreenTest/00_export_light.png`, `DocumentsTabTest/00_documents_light.png`.
 - Code : `commons/…/ArdoiseSegmentedControl`, `overview_tabs.xml`.
 
-**MA18 · M7 A · groupes en cartes arrondies, pas en lignes à plat · discret · question**
+**MA18 · M7 A · groupes en cartes arrondies, pas en lignes à plat · discret · conforme à une décision (Q6 : cartes arrondies gardées)**
 - Maquette : les lignes de langue sont à plat sur le fond, séparées par rien (`.row`), titres de groupe en capitales ; icônes
   (téléchargement, ⋮) en `ink-2`.
 - App : chaque groupe est dans une carte arrondie (`surface`) avec filets entre les lignes ; icônes de téléchargement, ⋮ et croix en
@@ -228,7 +235,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   (10 s au moins) ou par « Réessayer ». Test `OcrLanguagesScreenTest.aLanguageNotDownloadedSaysItWithoutACross` : rouge avant, vert après.
 - Tour d'essai 5 : en mode avion sur le Pixel 7, une langue : « Download failed… » et en bas « Afrikaans could not be downloaded · Try again », sans croix ; image Roborazzi de même.
 
-**MA21 · M11 4 et 5 · refus de synchronisation « mettez à jour » : une ligne de texte au lieu de la carte et du bandeau `warning` · visible · ouvert**
+**MA21 · M11 4 et 5 · refus de synchronisation « mettez à jour » : une ligne de texte au lieu de la carte et du bandeau `warning` · visible · corrigé (Q9 : bandeau « Mettez à jour Notes sur … », C4 de 21e)**
 - Maquette : la carte de l'appareil montre « Synchronisation arrêtée » en couleur `warning` ; dessous, un **bandeau `warning`**
   (`warning-soft` / `on-warning-soft`, icône `warning`, titre en gras) « Mettez à jour Notes sur ce téléphone » ou « … sur le PC », la
   phrase sur la version, et « Rien n'est perdu : la synchronisation reprendra après la mise à jour. ».
@@ -239,7 +246,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `DevicesViewModel.kt` (`Refusal.VERSION`), chaînes `sync_update_this_device`, `sync_update_other_device`.
 - Vérifier avec le PC (`21d-ecarts-pc.md`) : même état, même bandeau.
 
-**MA22 · M11 1 · notes masquées : pas de cadenas dans la barre du haut · discret · question**
+**MA22 · M11 1 · notes masquées : pas de cadenas dans la barre du haut · discret · corrigé (Q7 : cadenas, A2 de 21e)**
 - Maquette : barre « Notes masquées » : retour, **recherche**, **cadenas** (verrouiller). App (image des tests) : retour et recherche ;
   le cadenas manque sur l'image (peut-être absent seulement parce que le verrou de l'app n'est pas actif dans le test). Le segment
   Documents, la carte et le bouton « Nouveau document » sont conformes.
@@ -258,7 +265,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 
 ### Conforme à une décision (notés, non à corriger)
 
-**MA23 · M1 · pastille du nombre de pages plus légère que la maquette · visible en clair · conforme à une décision (08, choix 3)**
+**MA23 · M1 · pastille du nombre de pages plus légère que la maquette · visible en clair · corrigé (Q8, pastille sombre à 64 % : A3 de 21e) ; conforme à une décision (08, choix 3) jusque-là**
 - Maquette : `.cnt` `#000000a3` (64 %). App : voile Ardoise `#52000000` (32 %), peu lisible sur une page blanche en clair
   (`DocumentsTabTest/00_documents_light.png`). Gardé pour rester comme le badge des images des notes. Le sous-agent de 08 l'a décidé
   seul : à reposer à l'utilisateur (voir question 2).

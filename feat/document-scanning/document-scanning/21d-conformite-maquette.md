@@ -37,3 +37,9 @@ décision`, `question`.
 
 L'orchestrateur confie les écarts `ouvert` aux tours de correction : Android à un tour de correction de 21b, PC à un tour de correction
 de 21c. Les tours d'essai suivants vérifient aussi ces écarts.
+
+## Clôture (2026-12-10)
+
+Tous les écarts sont tranchés : les statuts `question` et `ouvert` des deux fichiers d'écarts ont reçu la réponse de l'utilisateur
+(Q1 à Q13 de la validation du 2026-12-06 : corrigés par [21e](21e-corrections-choix.md), ou « conforme à une décision » quand il
+garde l'app d'aujourd'hui). Voir la section « Clôture » de chaque fichier d'écarts.
