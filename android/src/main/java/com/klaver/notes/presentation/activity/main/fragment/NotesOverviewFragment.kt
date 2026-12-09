@@ -79,6 +79,8 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
                     (activity as? MainActivity)?.onNotesScrolled(
                         0,
                         atTop = !list.canScrollVertically(-1),
+                        // a tap on a segment: the finger is not on the list
+                        dragged = false,
                     )
                 }
             }

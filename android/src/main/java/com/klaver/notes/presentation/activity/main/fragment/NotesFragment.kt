@@ -377,6 +377,18 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         (activity as? MainActivity)?.onNotesScrolled(
                             dy,
                             atTop = !recyclerView.canScrollVertically(-1),
+                            dragged =
+                                recyclerView.scrollState == RecyclerView.SCROLL_STATE_DRAGGING,
+                        )
+                    }
+
+                    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                        // Once the list is at rest: a release often flings it a little, the header
+                        // with it, and the header snaps at the end of each nested scroll (touch,
+                        // then fling), which would stop an animation of the header started before
+                        if (newState != RecyclerView.SCROLL_STATE_IDLE || !isCurrentPage()) return
+                        (activity as? MainActivity)?.onNotesScrollEnded(
+                            atTop = !recyclerView.canScrollVertically(-1)
                         )
                     }
                 }
