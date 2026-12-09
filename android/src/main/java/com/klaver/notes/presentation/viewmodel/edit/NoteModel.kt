@@ -676,9 +676,19 @@ open class NoteModel(
                     // the save started, or the note of a save written since that started before
                     // this one (its note holds everything that one had)
                     val from =
-                        note.lastWritten
-                            ?.takeIf { (written, _, epoch) -> written < order && epoch > baseEpoch }
-                            ?.second ?: base
+                        (note.lastWritten
+                                ?.takeIf { (written, _, epoch) ->
+                                    written < order && epoch > baseEpoch
+                                }
+                                ?.second ?: base)
+                            // With the attachments and reminders the note is saved with: the
+                            // editor changed them in the database itself (changeInDatabase),
+                            // maybe since this save started. Left as they were, the database
+                            // looked changed by another device: merged, a note put in the bin
+                            // by this save left it there, as rewritten elsewhere, and the editor
+                            // didn't show it (A3 of the final review). A change of another device
+                            // the editor doesn't show is still merged
+                            ?.let { if (current) it.withAttachmentsOf(toSave) else it }
                     val (id, written) = write(toSave, from)
                     if (toSave.id == 0L) note.id = id
                     // A note just created is held from now on, until the editor gives it back
@@ -742,6 +752,14 @@ open class NoteModel(
             }
         }
     }
+
+    private fun BaseNote.withAttachmentsOf(note: BaseNote) =
+        copy(
+            images = note.images,
+            files = note.files,
+            audios = note.audios,
+            reminders = note.reminders,
+        )
 
     /** A note merged by [merge], and the copies to add next to it. */
     class Merged(val note: BaseNote, val copies: List<BaseNote>)

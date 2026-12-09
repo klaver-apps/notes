@@ -13,6 +13,7 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.test.FakeAndroidKeyStore
 import java.io.File
@@ -25,11 +26,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
@@ -85,6 +88,9 @@ class NoteModelLifecycleFuzzTest {
 
     @After
     fun tearDown() {
+        // The models are never cleared here: the notes they hold would stay held for the tests
+        // that come after in this JVM (the ids start again at 1 in each database)
+        NotesBeingEdited.clear()
         NotesDatabase.clearInstance()
         NotesPreferences.clearInstance()
         mainThread.shutdownNow()
@@ -133,6 +139,54 @@ class NoteModelLifecycleFuzzTest {
         Thread.sleep(50)
         return if (files.value.size == expected) null
         else "files ${files.value.map { it.originalName }} instead of $expected, ${eventBus.value}"
+    }
+
+    private fun NoteModel.lock() =
+        NoteModel::class
+            .java
+            .getDeclaredField("attachmentMutex")
+            .apply { isAccessible = true }
+            .get(this) as Mutex
+
+    /**
+     * A3 of the final review (seed 24 of the fuzzing below): a save started while a change of the
+     * attachments waited for the lock (here held by the test, as by a save still writing) took the
+     * attachments of the database, changed by the editor itself, for a change of another device. It
+     * merged them: the note put in the bin by that save was taken out of it in the database ("in
+     * the bin on one device, rewritten on the other"), while the editor showed it in the bin; the
+     * checked items of a list could be ordered otherwise too.
+     */
+    @Test
+    fun `a file deleted while a save waits leaves the note as shown`() {
+        val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
+        val lock = model.lock()
+        runBlocking {
+            withTimeout(20_000) {
+                withContext(main) {
+                    model.setState(0L)
+                    model.title = "Bail"
+                    model.saveNote(checkBackupOnSave = false)
+                    model.addFiles(arrayOf(Uri.fromFile(document("bail.pdf"))))
+                    withContext(Dispatchers.IO) { model.awaitFiles(1) }?.let { error(it) }
+                    lock.lock()
+                    // The file deleted: its change waits for the lock
+                    model.deleteFiles(ArrayList(model.files.value))
+                    delay(100)
+                    // Put in the bin: the save takes the note as shown, then waits for the lock
+                    model.folder = Folder.DELETED
+                    val save = async { model.saveNote(checkBackupOnSave = false) }
+                    delay(100)
+                    lock.unlock()
+                    save.await()
+                }
+            }
+        }
+
+        val saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(model.id) }
+        assertNotNull(saved)
+        assertEquals(Folder.DELETED, saved!!.folder)
+        assertEquals(listOf<Any>(), saved.files)
+        assertEquals(model.getBaseNote().shown(), saved.shown())
     }
 
     @Test
