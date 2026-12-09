@@ -76,6 +76,60 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 ## Notes du sous-agent
 
+### L1 · Android (2026-12-10)
+
+- **A1** : `DocumentScanner.detect` fait `reworker.detect` sous `withContext(Dispatchers.Default)` (décodage OpenCV, réduction,
+  LiteRT hors du fil principal). Test rouge d'abord : `DocumentScannerTest.detectLooksForThePageOffTheMainThread` (le faux
+  `PageReworker` note son `Looper` : avant, celui du fil principal ; après, aucun). Mesure sur le Pixel 7 par le nouveau test
+  instrumenté `PageReworkDeviceTest.detectNeverFreezesTheMainThread` (« Détecter » demandé depuis le fil principal, battement
+  toutes les 5 ms, photo `fairscan-img02.jpg`) : **avant, fil principal bloqué 350 et 327 ms** (rouge) ; **après, 8 ms au plus**
+  (3 essais, vert), pour une détection de 355 à 370 ms.
+- **A3** : vraie cause (rejouée avec des traces) : une sauvegarde prend la note affichée et sa base, puis attend le verrou ; un
+  changement des pièces jointes fait par l'éditeur lui-même (`changeInDatabase` : fichier supprimé ou ajouté, rappel) passe avant
+  et écrit la base de données ; la sauvegarde compare alors la base avec une version qui a « changé » et fusionne. Le fichier
+  retiré compte comme une réécriture faite ailleurs : une note mise à la corbeille par cette sauvegarde en ressort en base
+  (« à la corbeille d'un côté, réécrite de l'autre », B3), l'éditeur la montre encore à la corbeille ; la fusion des listes
+  peut aussi réordonner les cochés. Correction (`NoteModel.writeNote`) : la version dont part la sauvegarde prend les pièces
+  jointes et les rappels avec lesquels la note est enregistrée (ceux de l'éditeur, lus sous le verrou) ; un changement d'un autre
+  appareil que l'éditeur ne montre pas est toujours fusionné. Test déterministe rouge puis vert :
+  `NoteModelLifecycleFuzzTest.a file deleted while a save waits leaves the note as shown` (le test tient le verrou, comme une
+  sauvegarde en cours : `expected:<DELETED> but was:<NOTES>` avant). Fuzz vert : les 120 graines du test, puis 400 graines et
+  la graine 24 rejouée 150 fois (test jetable, non commité : 550 vies d'éditeur, aucun écart ; avant, la graine 24 seule
+  rougissait 2 fois sur 80 d'après `22-verification.md`). Le test vide `NotesBeingEdited` à la fin : ses éditeurs
+  gardaient leurs notes (ids 1, 2…) pour les tests suivants de la JVM (`AndroidSyncStoreTest` rouge à 12 tests quand il passait
+  après).
+- **Migrations d'Android avant la version 15 retirées (règle A4)** : `NotesDatabase` n'a plus que `Migration16`
+  (`addMigrations(Migration16)`), schémas `1.json` à `14.json` retirés (15 sert à `Migration16Test`, 16 à `AndroidDatabaseTest`
+  du PC), `SyncTracking.TABLES` et `DEVICE_TABLES` retirés (ne servaient qu'aux migrations 14 et 15). Tests retirés :
+  `Migration14EncryptedTest` (A4), `Migration15Test`, `Migration12FuzzTest`, `NotesDatabaseMigrationFuzzTest`,
+  `UpgradeFromBeforeFuzzingTest`. Gardés en partant d'une base faite par l'app : `Migration14Test` devient
+  `SyncTrackingOpenTest` (suivi des changements, triggers gardés à la réouverture, base sans triggers réparée, nouvelle base ;
+  les trois tests propres à la migration 13 → 14 retirés) ; `SyncOfMigratedNotesTest` garde la réparation d'une base laissée à
+  une seule révision (sous-étape 26) et perd le test de la base 13. 15 → 16 reste testée (`Migration16Test`,
+  `Migration16EncryptedTest` vert sur le Pixel 7). **Base plus ancienne que 15** : pas de `fallbackToDestructiveMigration`,
+  l'ouverture échoue (`IllegalStateException` de Room « A migration from 14 to 16 was required but not found ») et la base reste
+  telle quelle : nouveau test `Migration16Test.a database older than the version 15 fails to open and is kept` (rouge tant que
+  les migrations étaient là, vert après).
+- **A6** : `DocumentReworkInstrumentedTest` et `PageTextInstrumentedTest` suppriment leur document en `finally` (pages puis
+  note), comme `DocumentScanInstrumentedTest`. Vérifié sur le Pixel 7 : 48 notes avant et après, aucune « Essai … », même quand
+  `DocumentReworkInstrumentedTest` échoue (voir plus bas).
+- **A7** : `UiTestBase` a un `@BeforeClass` (`onlyOnClearedData`) qui échoue hors de l'orchestrateur avec `clearPackageData`
+  (arguments `clearPackageData=true` et `orchestratorService`, que l'orchestrateur 1.6.1 transmet à chaque test : vérifié dans son
+  code, `TestRunnable.getTargetInstrumentationArguments`). `@BeforeClass` passe avant toute règle (activité lancée) et tout
+  `@Before`. Pas essayé par `am instrument` (interdit sur une classe `UiTestBase`) ni par `connectedDebugAndroidTest` (efface et
+  désinstalle l'app, donc l'appairage du Pixel 7). `docs/agent/android-tests-instrumentes.md` : 65 tests, paragraphe
+  « Une classe seule sans effacer l'app » (classes sûres, commandes).
+- **02.6** : `ComposeDemoScreen.kt`, `ComposeDemoScreenTest.kt` et `android/src/screenshots/ComposeDemoScreenTest/` retirés ;
+  `documents-scan.md` à jour.
+- Docs à jour dans les commits : `AGENTS.md` (base 15 au moins, `heal`), `synchronisation.md`, `documents-scan.md`,
+  `android-tests-instrumentes.md`. Aucun `*BottomSheet.kt` touché.
+- **Relevé, hors L1** : `DocumentReworkInstrumentedTest.theReviewAndTheCropOfAPageScanned` est rouge sur le Pixel 7 (« Timed out
+  waiting for photo of the crop », premier recadrage après la rotation), **aussi sans les changements de L1** (APK construit
+  avec `NoteModel.kt` et `DocumentScanner.kt` de `HEAD`) : défaut antérieur, à voir (probablement `crop()` appelé sur la page
+  affichée avant que l'éditeur ait pris la page retravaillée : toast « en cours de traitement » et retour). L'autre test de la
+  classe et les autres classes sûres sont verts.
+
+
 ### L2 · PC et commun
 
 - **A2** (`cf49ef7c`) : `isSigned` (`scan-core/src/pdfbox/…/DocumentPdfWriter.kt`, même source pour les deux apps) ne se
@@ -117,6 +171,19 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **L1.1** : A7, le garde-fou de `UiTestBase` **échoue** (message « run it with connectedDebugAndroidTest ») plutôt que de
+  sauter les tests (`assumeTrue`) : un « OK (0 tests) » se lirait comme un succès.
+- **L1.2** : A3, seules les pièces jointes et les rappels (pris sous le verrou à l'écriture) sont alignés dans la version de
+  départ de la sauvegarde ; le texte, les pages et le dossier gardent la base vue au début de la sauvegarde (une base plus
+  récente, prise d'une fusion avec la synchro, ferait perdre ce que la note affichée n'avait pas encore).
+- **L1.3** : migrations, `Migration14Test` gardé sous le nom `SyncTrackingOpenTest` (ses quatre tests qui ne dépendent pas de la
+  base 13) ; `SyncOfMigratedNotesTest` garde son nom ; `UpgradeFromBeforeFuzzingTest` retiré en entier (les nettoyages du
+  démarrage ont leurs propres tests : `TemporaryFilesCleanupTest`, `CacheLeftoversCleanupTest`, `DraftCleanupFuzzTest`).
+- **L1.4** : base plus ancienne que 15 : l'échec est celui de Room (exception au premier accès, l'app s'arrête), sans écran
+  dédié ; aucun téléphone n'a une telle base (utilisateur).
+- **L1.5** : A1, la mesure est un test instrumenté gardé (`PageReworkDeviceTest.detectNeverFreezesTheMainThread`, seuil 150 ms),
+  sûr par `am instrument` (photo d'essai dans le dossier des images, supprimée à la fin, aucune note).
 
 - **L2 · A2** : « signature valable » = vérification de structure (la signature couvre encore ce fichier), pas vérification
   cryptographique (pdfbox-android est sans BouncyCastle). Un PDF signé puis complété par une mise à jour incrémentale reste
