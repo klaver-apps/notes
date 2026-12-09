@@ -155,8 +155,11 @@ class DocumentPdfWriter(
     /**
      * Whether the PDF [file] is signed: a signature field that holds a signature, or a signature of
      * its permissions (`/Perms`: certification, rights of the reader), each a `/Sig` dictionary
-     * with the `/ByteRange` it signs. A PDF that can't be read is not (the merge says it can't be
-     * read).
+     * with the `/ByteRange` it signs, **that still covers this file** (A2 of the final review of
+     * `feat/document-scanning`). A signed PDF written again (a page taken out of it, P9 of 21c)
+     * keeps its `/Sig`, but its `/ByteRange` names the bytes of the PDF before: it is not signed
+     * any more, and is merged as any other imported PDF. A PDF that can't be read is not (the merge
+     * says it can't be read).
      */
     private fun isSigned(file: String, files: DocumentPdfFiles): Boolean {
         val pdf =
@@ -169,18 +172,108 @@ class DocumentPdfWriter(
             } catch (_: LinkageError) {
                 return false
             }
-        return pdf.use { document ->
+        val signatures = pdf.use { document ->
             val byteRange = COSName.getPDFName("ByteRange")
-            if (document.signatureDictionaries.any { it.cosObject.containsKey(byteRange) }) {
-                return@use true
-            }
+            val fields =
+                document.signatureDictionaries
+                    .map { it.cosObject }
+                    .filter { it.containsKey(byteRange) }
             val permissions =
                 document.documentCatalog.cosObject.getDictionaryObject(COSName.getPDFName("Perms"))
-                    as? COSDictionary ?: return@use false
-            permissions.keySet().any {
-                (permissions.getDictionaryObject(it) as? COSDictionary)?.containsKey(byteRange) ==
-                    true
+                    as? COSDictionary
+            val ofPermissions =
+                permissions?.keySet().orEmpty().mapNotNull {
+                    (permissions?.getDictionaryObject(it) as? COSDictionary)?.takeIf { sig ->
+                        sig.containsKey(byteRange)
+                    }
+                }
+            (fields + ofPermissions).mapNotNull { it.signedRange() }
+        }
+        return signatures.any { it.covers(file, files) }
+    }
+
+    /**
+     * The bytes a signature signs: its `/ByteRange` (`[0 before gapStart afterLength]`, the file
+     * but the gap where its `/Contents` is written) and its `/Contents`; `null` when they are not
+     * well formed.
+     */
+    private fun COSDictionary.signedRange(): SignedRange? {
+        val range = getDictionaryObject(COSName.getPDFName("ByteRange")) as? COSArray ?: return null
+        if (range.size() != 4) return null
+        val (start, before, gapEnd, after) = (0 until 4).map { range.getInt(it, -1) }
+        if (start != 0 || before <= 0 || gapEnd <= before + 1 || after < 0) return null
+        val contents = getDictionaryObject(COSName.CONTENTS) as? COSString ?: return null
+        return SignedRange(before, gapEnd, after, contents.bytes)
+    }
+
+    /**
+     * Whether the signature still covers the bytes of [file]: its gap is exactly its `/Contents`
+     * written in hexadecimal (`<…>`), and the bytes it signs after the gap end where the file has
+     * them, at the end of a revision of the PDF (`%%EOF`). Read once, without keeping the file.
+     */
+    private fun SignedRange.covers(file: String, files: DocumentPdfFiles): Boolean =
+        try {
+            files.open(AttachmentKind.FILE, file).use { input ->
+                if (!input.skipFully(before.toLong())) return@use false
+                val gap = input.readFully(gapEnd - before) ?: return@use false
+                if (gap.first() != '<'.code.toByte() || gap.last() != '>'.code.toByte()) {
+                    return@use false
+                }
+                val hex = gap.copyOfRange(1, gap.size - 1).decodeHex() ?: return@use false
+                if (!hex.contentEquals(contents)) return@use false
+                // The end of what it signs: the end of a revision
+                val tail = minOf(after, EOF_SEARCH)
+                if (!input.skipFully((after - tail).toLong())) return@use false
+                val end = input.readFully(tail) ?: return@use false
+                String(end, Charsets.ISO_8859_1).contains("%%EOF")
             }
+        } catch (_: IOException) {
+            false
+        }
+
+    private class SignedRange(
+        val before: Int,
+        val gapEnd: Int,
+        val after: Int,
+        val contents: ByteArray,
+    )
+
+    private fun InputStream.skipFully(count: Long): Boolean {
+        var left = count
+        while (left > 0) {
+            val skipped = skip(left)
+            if (skipped > 0) left -= skipped else if (read() < 0) return false else left--
+        }
+        return true
+    }
+
+    /** The next [count] bytes, `null` if the stream ends before. */
+    private fun InputStream.readFully(count: Int): ByteArray? {
+        val bytes = ByteArray(count)
+        var read = 0
+        while (read < count) {
+            val n = read(bytes, read, count - read)
+            if (n < 0) return null
+            read += n
+        }
+        return bytes
+    }
+
+    /**
+     * The bytes of a hexadecimal string of a PDF (white space left out, an odd last digit as `0`).
+     */
+    private fun ByteArray.decodeHex(): ByteArray? {
+        val digits = filterNot {
+            it.toInt().toChar().isWhitespace()
+        }
+            .map {
+                Character.digit(it.toInt().toChar(), HEX).takeIf { digit -> digit >= 0 }
+                    ?: return null
+            }
+        return ByteArray((digits.size + 1) / 2) { index ->
+            val high = digits[2 * index]
+            val low = digits.getOrElse(2 * index + 1) { 0 }
+            (high * HEX + low).toByte()
         }
     }
 
@@ -487,6 +580,11 @@ class DocumentPdfWriter(
         }
 
         val PIECE_INFO: COSName = COSName.getPDFName("PieceInfo")
+
+        /** Bytes read at the end of what a signature signs, for the `%%EOF` of its revision. */
+        const val EOF_SEARCH = 16
+
+        const val HEX = 16
 
         /**
          * Removes from [pdf] what it says of itself and of where its pages come from (P8 of 21c):
