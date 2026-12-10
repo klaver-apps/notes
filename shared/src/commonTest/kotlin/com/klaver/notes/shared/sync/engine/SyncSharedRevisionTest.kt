@@ -13,8 +13,7 @@ import kotlin.test.assertTrue
  * Notes that share a revision (sous-étape 26). The notes of an Android database of before the
  * tracking of the changes were all given the same revision at its migration; a message took the
  * first fifty, what followed was asked "after the revision of the last note sent", and the others
- * were never sent, while both devices said they were up to date (seen on a real
- * phone).
+ * were never sent, while both devices said they were up to date (seen on a real phone).
  */
 class SyncSharedRevisionTest {
 

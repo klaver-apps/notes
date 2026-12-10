@@ -17,3 +17,5 @@ temp
 # Dumps of a crashed JVM (test runs)
 hs_err_pid*.log
 replay_pid*.log
+# Values of the user's machine (serial numbers of the phones…), never tracked
+/CLAUDE.local.md
