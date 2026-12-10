@@ -14,8 +14,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     versionCatalogs {
-        // Versions partagées avec Commons (SDK, AGP, Kotlin, KSP, Material, Biometric…) : une montée de
-        // version dans ../commons s'applique à Notes sans modification.
+        // Versions shared with Commons (SDK, AGP, Kotlin, KSP, Material, Biometric…): a version
+        // bump in ../commons applies to Notes without any change.
         create("commonsLibs") { from(files("../commons/gradle/libs.versions.toml")) }
     }
     repositories {
@@ -30,7 +30,7 @@ dependencyResolutionManagement {
 rootProject.name = "Notes"
 include(":android", ":shared", ":desktop", ":scan-core")
 
-// Version locale de Commons (../commons, branche klaver) : compilée depuis les sources
+// Local version of Commons (../commons, branch klaver): compiled from the sources
 includeBuild("../commons") {
     dependencySubstitution { substitute(module("com.klaver:commons")).using(project(":commons")) }
 }
