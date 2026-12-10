@@ -61,7 +61,7 @@ Aucune.
   3. on peut passer à la suite (oui / non, et pourquoi).
 - Ne jamais poser de question directement à l'utilisateur : l'écrire ci-dessous ; si elle bloque, s'arrêter et le dire dans le rapport.
 
-**Statut : `done`** (2026-11-12). Branche `sous-etape-16b`, deux commits : `b5cc4c49` (correctif WorkManager, compilation de
+**Statut : `done`** (2026-11-12). Branche `sous-etape-16b`, deux commits : `4708230f` (correctif WorkManager, compilation de
 `androidTest`) et le commit « test: tests instrumentés Android verts sur le Pixel 7 » qui le suit. Rien de fusionné ni poussé.
 Pixel 7 laissé avec le build debug de la branche, animations et « rester allumé » remis comme avant.
 
@@ -120,7 +120,7 @@ Erreurs de compilation (toutes dues à l'évolution de l'app, aucune à un défa
 
 - **Preuve de B sur le téléphone** (`WorkersCreatedByWorkManagerTest`, vrai démarrage de l'app) : **avec le correctif 2/2 verts**
   (la vraie tâche WorkManager supprime la note de la corbeille vieille de 3 jours, garde les deux autres) ; **sans le correctif**
-  (manifeste de `9f1769db` remis le temps de l'essai, non committé) **2/2 rouges**, logcat :
+  (manifeste de `e76a9272` remis le temps de l'essai, non committé) **2/2 rouges**, logcat :
   `WM-WorkerFactory: java.lang.NoSuchMethodException: com.klaver.notes.utils.AutoRemoveDeletedNotesWorker.<init> [Context,
   WorkerParameters]`, `Could not create Worker com.klaver.notes.utils.AutoRemoveDeletedNotesWorker`,
   `Invalid class: com.philkes.notallyx.utils.AutoRemoveDeletedNotesWorker` (et les deux autres anciens noms).

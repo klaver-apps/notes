@@ -129,8 +129,8 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 **Statut** : `done` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; `sync-e2e.sh`
 des documents passé sur Pixel 7 ↔ PC en Wi-Fi et par le câble ; 20 pages : 8 s et 15 s par le câble, 494 s et 665 s
 sur le Wi-Fi de ce soir, en panne sous charge (mesuré hors de l'app) : mesure Wi-Fi à refaire en 21 ».
-Commits sur `main`, non poussés : `e903480d` (moteur et branchements), `08ad6a4e` (essais, commandes d'essai,
-suppression croisée, documentation), `7556ca13` (notes), `87b828c5` (script : arrêt sans Wi-Fi ou sans appairage),
+Commits sur `main`, non poussés : `99188d69` (moteur et branchements), `37ab1e16` (essais, commandes d'essai,
+suppression croisée, documentation), `2572e6f1` (notes), `45c361f8` (script : arrêt sans Wi-Fi ou sans appairage),
 puis le commit de fin (notes, mesure, statut).
 Commons inchangé.
 
@@ -216,7 +216,7 @@ passage). Pixel 7 seul visé (`adb -s`), déverrouillé, connecté au Wi-Fi du l
 5. **Mesure en Wi-Fi sur un réseau sain : pas faite.** Elle n'a pas de sens tant que le laptop perd des paquets sous
    charge ; à refaire en 21 (deux à trois minutes quand le réseau va bien), en vérifiant d'abord le réseau.
 6. État laissé : dossier d'essai effacé, app PC d'essai arrêtée, port 47231 libre, PC d'essai oublié du téléphone,
-   0 note sur le téléphone, debug de `7556ca13` installé sur le Pixel 7, Wi-Fi du téléphone connecté (« Connexion
+   0 note sur le téléphone, debug de `2572e6f1` installé sur le Pixel 7, Wi-Fi du téléphone connecté (« Connexion
    automatique » activée par l'utilisateur). Le Pixel 9a a été branché pendant le passage : jamais visé.
 
 **Deuxième passage (agent de reprise, 2026-11-21 au soir)** : aucun code de l'app touché, aucun test relancé (rien
@@ -244,7 +244,7 @@ n'a changé depuis la suite verte du premier passage).
   Le chemin normal (téléphone connecté, appairage réussi) a tourné au troisième passage.
 - État laissé : dossier d'essai `/tmp/notes-sync-e2e*` effacé, app PC d'essai arrêtée, port 47231 libre, PC d'essai
   oublié du téléphone, notes d'essai supprimées du téléphone (0 note, 30 Kio de fichiers), Wi-Fi du téléphone
-  allumé comme avant, debug de `7556ca13` installé sur le Pixel 7.
+  allumé comme avant, debug de `2572e6f1` installé sur le Pixel 7.
 
 **Ce qui reste** : rien pour 06. Pour 21 : la mesure des 20 pages en Wi-Fi sur un réseau sain (voir « Ce que la
 suite doit savoir »).
@@ -341,7 +341,7 @@ suite doit savoir »).
 - **Limite plus ancienne que ce chantier, relevée en cherchant** : la simulation ne faisait jamais se croiser tous les
   messages (un appareil répond à tout avant que l'autre parle). Avec un ordre où tout se croise, tour après tour
   (`Link.runCrossing`, ajouté), environ 2 scénarios sur 1 000 ne s'arrêtent jamais (les deux appareils se renvoient la
-  même note, sans qu'elle grossisse), **sur le code d'avant la sous-étape aussi** (vérifié sur `07ceeb97` dans un
+  même note, sans qu'elle grossisse), **sur le code d'avant la sous-étape aussi** (vérifié sur `be0dd58e` dans un
   worktree jetable : 3 sur 2 000 sans suppressions, 10 sur 4 000 avec ; après mes changements : 5 et 9 sur 4 000). Rien
   d'autre ne casse sous cet ordre (mêmes notes, rien de perdu). Je n'y ai pas touché (hors périmètre) : test de
   mesure ignoré `changesInAnyOrderWhenEveryMessageCrosses`, à regarder à part (noté dans la spec pour 22).

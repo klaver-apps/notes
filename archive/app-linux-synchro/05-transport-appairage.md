@@ -375,7 +375,7 @@ touchées.
 
 ### Statut
 
-`done` côté sous-agent, commit `971bcf62` « feat: transport et appairage entre le téléphone et le PC (découverte, canal chiffré, écran
+`done` côté sous-agent, commit `eb3e8916` « feat: transport et appairage entre le téléphone et le PC (découverte, canal chiffré, écran
 Appareils) », suivi d'un commit « test: … » (dossier temporaire d'un test, ce statut), non poussés. Reste l'action de l'utilisateur ci-dessous (appairage à la main), que l'orchestrateur lui
 transmet.
 

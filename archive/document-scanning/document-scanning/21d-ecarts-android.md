@@ -10,7 +10,7 @@ l'utilisateur à la validation du 2026-12-06 (Q1 à Q9 de `choix-a-valider.md`, 
 bien corrigés par 21e (A1 à A3, C4), ou bien « conforme à une décision » (on garde l'app d'aujourd'hui). Les en-têtes ci-dessous
 portent leur statut final ; le texte des tours d'essai garde l'état de leur date.
 
-## Tour d'essai 5 (2026-12-04, commit `0c69f6b7`)
+## Tour d'essai 5 (2026-12-04, commit `867dcddb`)
 
 Les 15 écarts `corrigé` (MA1, MA3, MA4, MA5, MA7 à MA14, MA19, MA20, MA32) sont revérifiés contre la maquette rendue par chromium, sur le
 Pixel 7 (sombre et clair) et sur les images Roborazzi (clair et sombre) : tous `vérifié`. Réserve sur MA5 (image de référence de la
@@ -38,7 +38,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 
 ### Boutons, icônes et couleurs
 
-**MA1 · M3 B, M4 A, M5 D, M9 PDF · outils d'une page en couleur d'accent · visible · vérifié (tour d'essai 5, `0c69f6b7`) (A20 : `f87c9537`, `10035035`)**
+**MA1 · M3 B, M4 A, M5 D, M9 PDF · outils d'une page en couleur d'accent · visible · vérifié (tour d'essai 5, `867dcddb`) (A20 : `0cb32729`, `cda58a8a`)**
 - Maquette : icône des outils (Pivoter, Détecter, Image entière, Gauche, Droite, Recadrer, Couleur, Supprimer) en `ink` (blanc en
   sombre, noir en clair), libellé en `ink-2` (`.tool .ic{color:var(--ink)}`, `.tool{color:var(--ink-2)}`).
 - App (images du dépôt) : icône et libellé en couleur d'accent (bleu/indigo) ; sur la page d'un PDF, « Supprimer » seul en accent.
@@ -64,7 +64,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Question pour l'utilisateur : garder `Secondary` d'Ardoise (cohérent avec les autres apps) ou ajouter une variante à contour dans
   Commons pour suivre la maquette ?
 
-**MA3 · M2 C · roue de la vignette en traitement en couleur d'accent, blanche dans la maquette · discret · vérifié (tour d'essai 5, `0c69f6b7`) (roue : A20 `f87c9537` ; voile : `4da3d4f3`)**
+**MA3 · M2 C · roue de la vignette en traitement en couleur d'accent, blanche dans la maquette · discret · vérifié (tour d'essai 5, `867dcddb`) (roue : A20 `0cb32729` ; voile : `b735511f`)**
 - Maquette : `.ov` (voile `#0000008c`) avec `.spin` blanc (`border-top-color:#fff`) sur la vignette de la bande.
 - App : voile noir à 45 %, roue `WorkIndicator` en accent (lavande/bleu). Le commentaire de `WorkIndicator` dit « blanche sur la bande
   de la caméra, design M2 C » mais `BandPage` ne passe pas `color`.
@@ -75,13 +75,13 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   (page blanche sous le voile : 140 au lieu de 114 avant, rouge ; vert après).
 - Tour d'essai 5 : roue blanche sur la vignette en traitement et voile plus sombre, vus sur les images Roborazzi (clair, sombre) ; la roue d'une vraie vignette n'a pas pu être attrapée sur le téléphone (traitement trop rapide).
 
-**MA4 · M2 C · icône « Page détectée » en accent, blanche dans la maquette · discret · vérifié (tour d'essai 5, `0c69f6b7`) (A20 : `f87c9537`)**
+**MA4 · M2 C · icône « Page détectée » en accent, blanche dans la maquette · discret · vérifié (tour d'essai 5, `867dcddb`) (A20 : `0cb32729`)**
 - Maquette : `.camhint` : texte et icône `check_circle` blancs sur `#000000a6`. App : l'icône est `colors.accent` (`Hint`).
 - Code : `CameraScreen.kt` (`Hint`, `tint = ArdoiseTheme.colors.accent`).
 - Corrigé par A20 (icône `ink`, blanche sur la caméra toujours sombre) ; test `CameraScreenTest.theIconOfPageDetectedIsWhite`.
 - Tour d'essai 5 : icône de « Page detected » blanche sur les images Roborazzi ; pas de feuille à viser sur le téléphone.
 
-**MA5 · M2 C · cadre de détection sans l'ombre autour de la page · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`4da3d4f3`)**
+**MA5 · M2 C · cadre de détection sans l'ombre autour de la page · discret · vérifié (tour d'essai 5, `867dcddb`) (`b735511f`)**
 - Maquette : `.sheet.det::after` : contour 3 px menthe, remplissage 8 % et **voile `0 0 0 2000px #0000002e` autour** (la page ressort).
 - App : contour 3 dp + remplissage 8 %, pas de voile autour (`AnalysisOverlay`).
 - Images : `CameraScreenScreenshotTest/00_detected_light.png`.
@@ -95,7 +95,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   de la maquette ; à trancher.
 - Code : `res/values/ardoise_icon_aliases.xml` (`flash_on`).
 
-**MA7 · M2 C · bouton « Terminer · N » plus haut · discret · vérifié (tour d'essai 5, `0c69f6b7`) (Commons `d5c30fab8`, `4da3d4f3`)**
+**MA7 · M2 C · bouton « Terminer · N » plus haut · discret · vérifié (tour d'essai 5, `867dcddb`) (Commons `d5c30fab8`, `b735511f`)**
 - Maquette : `.btn.f.s`, 34 px de haut, texte 13 px. App : `ArdoiseButton` Medium (40 dp visibles, ~42 sur l'image). La barre du bas
   est donc un peu plus haute que celle de la maquette.
 - Code : `CameraScreen.kt` (`BottomBar`) ; Commons n'a pas de taille « petite ».
@@ -104,7 +104,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   rouge avant (40 dp), vert après (32).
 - Tour d'essai 5 : « Finish · N » petit (environ 32 dp de haut) sur le Pixel 7 et sur les images, comme la maquette.
 
-**MA8 · M3 B, M4 A · glyphes de rotation différents · discret · vérifié (tour d'essai 5, `0c69f6b7`) (Commons `d5c30fab8`, `8484c6b6`)**
+**MA8 · M3 B, M4 A · glyphes de rotation différents · discret · vérifié (tour d'essai 5, `867dcddb`) (Commons `d5c30fab8`, `a40dc71e`)**
 - Maquette : `rotate_ccw` / `rotate_cw` = « rotate_90_degrees_ccw/cw » (un losange et une flèche courbe). App : `rotate_left` /
   `rotate_right` (une flèche en cercle ouvert).
 - Images : `CropScreenScreenshotTest/00_crop_light.png`, `ScanReviewScreenshotTest/00_review_light.png`.
@@ -116,7 +116,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 
 ### Mise en page
 
-**MA9 · M2 C · l'aperçu 4:3 ne couvre pas l'écran, fermer / torche / déclencheur ne sont pas dessus · visible · vérifié (tour d'essai 5, `0c69f6b7`) (A19 : `f87c9537`, `7733c829`)**
+**MA9 · M2 C · l'aperçu 4:3 ne couvre pas l'écran, fermer / torche / déclencheur ne sont pas dessus · visible · vérifié (tour d'essai 5, `867dcddb`) (A19 : `0cb32729`, `6d2041ca`)**
 - Maquette : l'aperçu remplit toute la zone entre le haut et la bande des pages ; les trois boutons sont dessus
   (`.camtop`, `.shutter` à `bottom:16px`, hint à `bottom:104px`).
 - App : aperçu 4:3 centré avec une bande noire au-dessus et en dessous ; fermer et torche sont sur la bande noire (leur voile
@@ -127,7 +127,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   sur un écran plus haut : choix d'A19). Tests `CameraScreenTest.closeTheTorchAndTheShutterAreOnThePreview` ; image réenregistrée.
 - Tour d'essai 5 : fermer, titre, torche et déclencheur dans l'aperçu 4:3 sur le Pixel 7 (torche allumée : disque blanc), bande et « Finish » dessous, noir au-dessus.
 
-**MA10 · M4 A, M5 D · fond de la scène de la page : `surface` au lieu de `well` · visible · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA10 · M4 A, M5 D · fond de la scène de la page : `surface` au lieu de `well` · visible · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.stage{background:var(--well)}` : `#f2f2f5` en clair, `#111113` en sombre (comme le fond de l'écran). La page blanche se
   détache du fond.
 - App : `background(colors.surface)` : blanc pur en clair (mesuré `255,255,255`), `#1b1b1f` en sombre. La barre et la rangée d'outils
@@ -140,7 +140,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `theStageOfAPageOpenedIsTheBackgroundOfTheScreen` : rouges avant (`#ffffff`), verts après.
 - Tour d'essai 5 : page posée sur le fond de l'écran, sans bandeau plus clair, en sombre (Pixel 7) et en clair (Pixel 7 et image).
 
-**MA11 · M4 A · « 2 / 3 » sans la pastille sombre · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA11 · M4 A · « 2 / 3 » sans la pastille sombre · discret · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.cntp` : pastille `#000000a6`, texte blanc 12 px 600, arrondie, posée sur le haut de la page (`top:10px`).
 - App : le texte « 2 / 3 » est sur le fond, au-dessus de la page, en `inkSecondary`.
 - Code : `ScanReview.kt` (`Text(R.string.page_position…)`).
@@ -148,7 +148,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   « N · traitement… » dans la même pastille. Test `DocumentDesignTest.theCounterOfTheReviewIsADarkPillOnThePage` : rouge avant, vert après.
 - Tour d'essai 5 : pastille sombre « 4 / 5 » en haut de la page, texte blanc, en sombre et en clair sur le Pixel 7.
 
-**MA12 · M4 A · tuile « + » pleine au lieu de pointillée · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA12 · M4 A · tuile « + » pleine au lieu de pointillée · discret · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.addt` : 46 px de large, contour **pointillé** 1,5 px `line-strong`, fond transparent, icône `ink-2`, alignée avec les
   vignettes.
 - App : `AddTile` : fond plein `ink.well`, contour plein de 1 dp.
@@ -158,7 +158,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `DocumentDesignTest.theTileToAddPagesIsDashed` : rouge avant (`#e8e8ed` dedans), vert après.
 - Tour d'essai 5 : tuile « + » en pointillés, alignée sur les pages, en sombre et en clair sur le Pixel 7.
 
-**MA13 · M4 A · vignette choisie et bande : contour collé, pas de filet · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA13 · M4 A · vignette choisie et bande : contour collé, pas de filet · discret · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.thstrip .t.sel .pg{outline:2.5px solid accent;outline-offset:2px}` (un jour entre la vignette et le contour) et un
   filet `border-top:1px solid line` au-dessus de la bande.
 - App : bordure de 2 dp collée à la vignette (`Modifier.border`), pas de filet.
@@ -168,7 +168,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `DocumentDesignTest.theChosenPageOfTheBandIsOutlinedAwayFromItUnderALine` : rouge avant (pas de contour hors de la page), vert après.
 - Tour d'essai 5 : filet au-dessus de la bande, page choisie entourée d'accent à l'écart, sans bouger la bande, en sombre et en clair sur le Pixel 7.
 
-**MA14 · M5 B · pages de la bande : coins arrondis et contour, ombre absente · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA14 · M5 B · pages de la bande : coins arrondis et contour, ombre absente · discret · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.pg` : rayon 1 px, ombre `0 0 0 1px #0000001a, 0 1px 3px #0000001f`, pages de 210 px, écart 10 px.
 - App : feuille aux coins de `radius.sm` avec un contour clair ; plus grande. Choix de rendu plus que défaut ; à garder si l'utilisateur
   préfère.
@@ -215,7 +215,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Images : `OcrLanguagesScreenTest/00_languages_light.png`, `05_screen_in_the_app.png`.
 - Code : `OcrLanguagesScreen.kt`. Même forme de carte que l'écran « Appareils » : parti pris d'Ardoise, à confirmer.
 
-**MA19 · M7 A, M10 B · barre de progression avec le point d'arrêt de Material · discret · vérifié (tour d'essai 5, `0c69f6b7`) (Commons `d5c30fab8`)**
+**MA19 · M7 A, M10 B · barre de progression avec le point d'arrêt de Material · discret · vérifié (tour d'essai 5, `867dcddb`) (Commons `d5c30fab8`)**
 - Maquette : `.prog` : 4 px, rayon, accent sur `high`, sans point.
 - App : `LinearProgressIndicator` de Material 3 avec son « stop indicator » (un point à l'extrémité de la piste), en M7 (« 2,5 Mo sur
   5,5 Mo ») et en M10 (« Texte : 1 page sur 3 »).
@@ -226,7 +226,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   vert après. La barre du PC (`desktop/…/ArdoiseFeedback.kt`) a le même défaut : à reporter par l'agent du PC.
 - Tour d'essai 5 : barres de progression sans point d'arrêt ni écart sur les images Roborazzi des langues et de la lecture du texte (clair, sombre) ; le téléchargement réel finit en moins d'une seconde sur ce Wi-Fi : pas vu sur le téléphone.
 
-**MA20 · M11 3 · le message en bas porte une croix de fermeture · discret · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA20 · M11 3 · le message en bas porte une croix de fermeture · discret · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Maquette : `.snack` : message à gauche, « Réessayer » en accent (`--cam`) à droite, sans croix. App : `ArdoiseSnackbarHost` avec
   « Try again » puis une croix « fermer ».
 - Images : `OcrLanguagesScreenTest/02_failed_light.png`, `03_failed_dark.png`.
@@ -253,7 +253,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Images : `DocumentsTabTest/02_hidden_light.png`, `ScreenshotTests/hiddenNotes/00_notes.png`.
 - À vérifier sur le téléphone avec le verrou de l'app activé.
 
-**MA32 · M1, M5 B, M4 A, M9 · badge « PDF » saumon aux mots sombres en thème sombre · visible en sombre · vérifié (tour d'essai 5, `0c69f6b7`) (`8484c6b6`)**
+**MA32 · M1, M5 B, M4 A, M9 · badge « PDF » saumon aux mots sombres en thème sombre · visible en sombre · vérifié (tour d'essai 5, `867dcddb`) (`a40dc71e`)**
 - Ajouté au tour de correction 6 de 21b, à la demande de l'orchestrateur (relevé sur le PC, MP5 ; la comparaison Android ne l'avait pas vu).
 - Maquette : `.pdfb` (carte) et `.ptag` (pages) : `#b3261e`, mots blancs, dans les deux thèmes (la page dessous est toujours claire).
 - App : `danger` / `onDanger` du thème courant : `#ff8a80` et `#2d0605` en sombre (carte : `?attr/colorError`).

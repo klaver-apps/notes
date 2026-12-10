@@ -223,7 +223,7 @@ Aucune pendant la sous-étape.
 
 ### Preuve de stabilité (courses 4 à 7 et tests fragiles)
 
-- **Avant** (code de `330fbe53`, tests de preuve sans leur `@Ignore`, charge du test lui-même : trois fils actifs par
+- **Avant** (code de `40a2c6f9`, tests de preuve sans leur `@Ignore`, charge du test lui-même : trois fils actifs par
   processeur) : `aPairingAcceptedOnBothDevicesIsPairedOnBoth` 2 « PAIRED / FAILED » sur 300 ;
   `noChannelIsOpenedOnceTheServerIsStopped` un canal ouvert après `stop()` plus d'une fois sur deux ;
   `aPhoneThatForgetsTheComputerTellsIt…` (le vrai `forget`) 40 oublis non dits sur 100 ;
@@ -241,13 +241,13 @@ Aucune pendant la sous-étape.
 ### Trouvé par les suites complètes de fin (tests fragiles, corrigés)
 
 - `HiddenNotesScreenshotTest.hiddenNotesDark` rouge une fois : l'image de la carte d'une note masquée est lue à chaque fois hors
-  du fil de l'interface (jamais gardée, sous-étape 21), la capture est partie sans elle. Le test attend l'image (`47d6b27a`).
+  du fil de l'interface (jamais gardée, sous-étape 21), la capture est partie sans elle. Le test attend l'image (`1991e0f9`).
 - `SyncSynchronisationTest.aBackupRestoredOnASynchronisedComputer…` rouge une fois : `SyncService.awaitSettled` (commande
   `sync wait`, tests) pouvait répondre « à jour » avant que la session n'ait vu le changement tout juste écrit. Les sessions
-  regardent la base avant d'attendre (`be2d0300`) ; 3 passages de la classe puis les deux suites complètes : vert.
+  regardent la base avant d'attendre (`ca410fe5`) ; 3 passages de la classe puis les deux suites complètes : vert.
 - `SyncServiceTest.pairedDevicesAreStillThereAfterARestart` (voir le point 12).
 
-### Vérifications finales (code de `be2d0300`)
+### Vérifications finales (code de `ca410fe5`)
 
 - `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
   :desktop:verifyRoborazziJvm --continue`, résultats de tests effacés avant chaque passage : **vert deux fois de suite** (720 s
@@ -261,7 +261,7 @@ Aucune pendant la sous-étape.
   (app PC lancée avec `--trial`, appairage, « Oublier » par le canal `FORGET`, format 2). `scripts/backup-e2e.sh` (sans
   `--reset-phone`) : tout passe (la sauvegarde du téléphone, sans l'état des appareils, est restaurée par le PC : mêmes notes,
   mêmes identités).
-- Build de `be2d0300` installé sur le Pixel 7 (par `--build`) ; il garde ses 7 notes, la liste « Essai17d » et l'appairage
+- Build de `ca410fe5` installé sur le Pixel 7 (par `--build`) ; il garde ses 7 notes, la liste « Essai17d » et l'appairage
   « laptop ». Aucune commande sur le Pixel 9a (non branché), aucune capture d'écran, aucune app sur le bus de la session.
 - Site Docusaurus construit sans lien cassé (`NO_UPDATE_NOTIFIER=1 npm run build`). `:desktop:packageDebian` non relancé (hors
   des conditions de succès ; le paquet ne change pas de contenu, seule l'option `--trial` s'ajoute au lanceur).
@@ -272,7 +272,7 @@ Aucune pendant la sous-étape.
 - **Essais** : lancer l'app PC avec `--trial` sur un dossier neuf (`CLAUDE.md`). Les anciens dossiers d'essai (`/tmp/notes-essai`,
   `/tmp/notes-essai-2`…) n'ont pas la marque : les supprimer ou y créer `.notes-trial`.
 - **Base du PC en schéma 3** : un dossier ouvert par ce build ne se rouvre pas avec un build d'avant (« base plus récente »).
-  Le worktree `../Notes-essai` (67886f03) ne peut donc plus ouvrir un dossier passé par `main`.
+  Le worktree `../Notes-essai` (6169595e) ne peut donc plus ouvrir un dossier passé par `main`.
 - **Format d'échange 2** : compatible avec le 1 ; les deux apps sont à mettre à jour ensemble pour que la détection d'une copie
   ancienne joue.
 - Non traité, vu au passage : les widgets d'Android cochent un élément en relisant puis réécrivant la liste sans la déclarer
@@ -331,4 +331,4 @@ Aucune question bloquante. À décider avec les « Choix à vérifier » : les p
 ### Statut
 
 `done` : les 7 anomalies, les 5 remarques et le choix 2 de la 21 sont corrigés, chacun avec son test (rouge avant, vert après ;
-le `drop(1)` sans test, fenêtre théorique). Commits de `2d2e5623` à celui de la fin de sous-étape, non poussés.
+le `drop(1)` sans test, fenêtre théorique). Commits de `301f2b85` à celui de la fin de sous-étape, non poussés.

@@ -76,7 +76,7 @@ Aucune.
 
 ## Notes du sous-agent
 
-- **Statut** : `done`, commit `95f2d8fa` (« feat: modules shared (Kotlin Multiplatform) et desktop (Compose Desktop) »), non poussé.
+- **Statut** : `done`, commit `fb0f00aa` (« feat: modules shared (Kotlin Multiplatform) et desktop (Compose Desktop) »), non poussé.
 - **Modules** : `settings.gradle.kts` inclut `:android`, `:shared`, `:desktop`. Versions : Kotlin 2.4.20 et AGP 9.4.1 viennent de
   `commonsLibs` ; `commonsLibs` ne déclare ni `org.jetbrains.kotlin.multiplatform`, ni `org.jetbrains.kotlin.jvm`, ni
   `com.android.kotlin.multiplatform.library` : ils sont déclarés dans le `build.gradle.kts` racine (`apply false`) avec

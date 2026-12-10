@@ -5,7 +5,7 @@
 
 ## Objectif
 
-Cinq tests Roborazzi Android étaient déjà rouges avant la 01 (reproduits sur `850a3a6b`) : `ScreenshotTests.hiddenNotes`,
+Cinq tests Roborazzi Android étaient déjà rouges avant la 01 (reproduits sur `ea36f9b6`) : `ScreenshotTests.hiddenNotes`,
 `ScreenshotTests.redesignEditorLight`, `ScreenshotTests.redesignEditorDark` et deux tests de `EditListCheckedSubtasksTest`. Comprendre
 chaque écart et remettre `testDebugUnitTest` et `verifyRoborazziDebug` au vert, pour que les sous-étapes suivantes disposent d'un garde-fou
 fiable.
@@ -24,7 +24,7 @@ fiable.
   `:android:recordRoborazziDebug` (on peut filtrer un test avec `--tests`).
 - Rapport de comparaison : `android/build/outputs/screenshots_comparison/`. Lire les images de comparaison est permis (rendus de tests,
   pas de données personnelles).
-- Les derniers commits touchent justement les listes et sous-tâches (`9f60375d` texte d'un élément de liste décalé de 2dp, `27849b55`
+- Les derniers commits touchent justement les listes et sous-tâches (`af88870c` texte d'un élément de liste décalé de 2dp, `ab419bc4`
   sous-tâches et tâches cochées) et la refonte de l'éditeur : un écart peut venir d'un changement voulu dont les références n'ont pas été
   réenregistrées, ou d'une vraie régression.
 
@@ -81,18 +81,18 @@ Aucune, sauf écart ambigu (voir tâche 3).
   - `12_editor_more_options` (l'image qui échouait) : entrée « Hide » ajoutée à « Plus d'options » par `ce7d1c6b` (notes masquées,
     `MoreNoteBottomSheet.actionGroups`).
   - `10_editor_note`, `13_editor_colors`, `14_editor_format_panel`, `16_editor_format_panel_compact` (sous le seuil de 5 %, donc
-    vertes, mais périmées) : trait au-dessus de la barre du bas toujours visible (`88c1d6f7`) et plus d'espace sous les libellés
+    vertes, mais périmées) : trait au-dessus de la barre du bas toujours visible (`e7273a31`) et plus d'espace sous les libellés
     (`9965ddc2` « plus de marge entre les labels et le premier élément », puis `0240e174` : `paddingBottom` 40 dp pour le bouton
     « Retirer » d'un libellé, commenté dans `activity_edit.xml`).
   - `11_editor_list`, `11_editor_list_focused`, `11_editor_list_dragging` (jamais vérifiées : après la capture en échec) : mêmes
-    changements, plus le chevron de repli des tâches et le décalage des cases de 16 dp (`10f2d408`), « + Subtask » sous une tâche
-    (`4cfe2994`), cases plus près de la poignée (`9965ddc2`), texte d'un élément descendu de 2 dp (`9f60375d`).
+    changements, plus le chevron de repli des tâches et le décalage des cases de 16 dp (`31f9d87a`), « + Subtask » sous une tâche
+    (`7351f57a`), cases plus près de la poignée (`9965ddc2`), texte d'un élément descendu de 2 dp (`af88870c`).
   Toutes les images de ces deux tests ont été réenregistrées (thèmes clair et sombre) et regardées une à une.
 - **`EditListCheckedSubtasksTest` (deux tests) : changement voulu, références réenregistrées.** `00_folded`, `01_unfolded`,
   `02_task_folded` : seul le texte des éléments descend de 6 px (2 dp à 2,75), les cases ne bougent pas (écart d'un pixel
-  d'anticrénelage), « + Subtask » et l'en-tête des cochées ne bougent pas : c'est exactement `9f60375d` (« le texte d'un élément de
+  d'anticrénelage), « + Subtask » et l'en-tête des cochées ne bougent pas : c'est exactement `af88870c` (« le texte d'un élément de
   liste descend de 2 dp pour s'aligner sur sa case » : `paddingTop` 8 → 10 dp et `translationY -2dp` sur la case alignée sur la ligne
-  de base), commité après l'enregistrement des références (`10f2d408`, 2026-11-10). `27849b55` ne touche que le glisser (invisible ici).
+  de base), commité après l'enregistrement des références (`31f9d87a`, 2026-11-10). `ab419bc4` ne touche que le glisser (invisible ici).
 - **Aucune régression trouvée** ; aucun code de l'app modifié.
 - **Fichiers changés** : `ScreenshotTests.kt` (3 lignes) ; références `ScreenshotTests/redesign_{light,dark}/{10,11×3,12,13,14,16}_*.png`
   et `EditListCheckedSubtasksTest/{00,01,02}_*.png`. Aucune autre référence touchée.
@@ -118,6 +118,6 @@ Aucune question bloquante.
 - Les images de `redesignEditor*` qui passaient encore sous le seuil (10, 13, 14, 16) ont aussi été réenregistrées, pour que les
   références reflètent l'éditeur actuel (changements voulus, listés ci-dessus).
 - Observation sur `11_editor_list_dragging` : pendant un glisser, la tâche soulevée « Fromage » affiche le badge « 1 subtask » (sous-
-  tâches repliées pour le glisser, `4f234bc6`) mais son chevron reste vers le bas (« déplié », `10f2d408`), car le repli du glisser ne
+  tâches repliées pour le glisser, `4f234bc6`) mais son chevron reste vers le bas (« déplié », `31f9d87a`), car le repli du glisser ne
   tourne pas le chevron. C'est le comportement actuel de l'app (le test appelle les mêmes méthodes que `ListItemDragCallback`) ; à
   confirmer si le chevron devrait passer à « replié » pendant un glisser.
