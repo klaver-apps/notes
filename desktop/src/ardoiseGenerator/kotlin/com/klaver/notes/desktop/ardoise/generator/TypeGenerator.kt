@@ -3,10 +3,10 @@ package com.klaver.notes.desktop.ardoise.generator
 import java.io.File
 
 /**
- * Typographie d'Ardoise (`ardoise_type.xml` : styles `TextAppearance.Ardoise*` ;
- * `font/<famille>.xml`) vers `ArdoiseTypeTokens.kt` : `ArdoiseTextStyles` (un `TextStyle` par
- * style, héritage résolu) et `ardoiseFontFamily()` (police de Commons copiée dans les ressources
- * Compose, jamais recopiée dans le dépôt).
+ * Ardoise typography (`ardoise_type.xml`: `TextAppearance.Ardoise*` styles; `font/<family>.xml`) to
+ * `ArdoiseTypeTokens.kt`: `ArdoiseTextStyles` (one `TextStyle` per style, inheritance resolved) and
+ * `ardoiseFontFamily()` (font of Commons copied into the Compose resources, never copied into the
+ * repository).
  */
 class TypeGenerator(
     private val sources: ArdoiseSources,
@@ -15,13 +15,10 @@ class TypeGenerator(
 ) {
     private class Style(val name: String, val parent: String?, val items: Map<String, String>)
 
-    /**
-     * Attributs des styles sans équivalent dans un `TextStyle` : la couleur est posée par le
-     * composant.
-     */
+    /** Style attributes with no equivalent in a `TextStyle`: the colour is set by the component. */
     private val ignoredItems = setOf("android:textColor")
 
-    /** Fichiers de police à copier dans les ressources Compose (`font/`). */
+    /** Font files to copy into the Compose resources (`font/`). */
     val fontFiles = mutableListOf<File>()
 
     fun generate(): KotlinFile {

@@ -32,16 +32,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
 /*
- * Étiquettes et pastilles de l'app PC (maquette, classes `.chip`, `.chip.add`, `.tag`, `.pill`) :
- * l'étiquette dans le document, l'ajout en pointillés, l'étiquette d'une carte et la pastille d'une
- * carte (durée d'un son, rappel…). Les puces de filtre et d'information d'Ardoise
- * (`ArdoiseChip`, `ArdoiseInfoChip`) gardent leur forme tactile.
+ * Labels and pills of the Linux app (mockup, classes `.chip`, `.chip.add`, `.tag`, `.pill`): the
+ * label in the document, the dotted add chip, the label of a card and the pill of a card (duration
+ * of a sound, reminder…). The filter and information chips of Ardoise (`ArdoiseChip`,
+ * `ArdoiseInfoChip`) keep their touch shape.
  */
 
 /**
- * Étiquette d'une note dans le document (`.chip`) : control-sm, radius-sm, fond surface-high, texte
- * subtext medium. Cliquable si [onClick] est donné (elle ouvre alors les étiquettes de la note).
- * [containerColor] et [contentColor] : fond et texte sur une note de couleur.
+ * Label of a note in the document (`.chip`): control-sm, radius-sm, surface-high background, text
+ * in subtext medium. Clickable if [onClick] is given (it then opens the labels of the note).
+ * [containerColor] and [contentColor]: background and text on a coloured note.
  */
 @Composable
 fun ArdoiseLabelChip(
@@ -78,8 +78,8 @@ fun ArdoiseLabelChip(
 }
 
 /**
- * Puce d'ajout (`.chip.add`, « + Étiquette ») : comme [ArdoiseLabelChip] mais sans fond, bord
- * pointillé line-strong, texte et [icon] en ink-secondary ; au survol, fond hover.
+ * Add chip (`.chip.add`, "+ Label"): like [ArdoiseLabelChip] but without background, dotted
+ * line-strong border, text and [icon] in ink-secondary; on hover, hover background.
  */
 @Composable
 fun ArdoiseAddChip(
@@ -126,7 +126,7 @@ fun ArdoiseAddChip(
     }
 }
 
-/** Bord pointillé d'un trait line-width, arrondi de [radius], tirets de trois fois ce trait. */
+/** Dotted border of a line-width stroke, rounded by [radius], dashes three times that stroke. */
 private fun Modifier.dashedBorder(color: Color, radius: Dp): Modifier = drawBehind {
     val stroke = ArdoiseDimens.lineWidth.toPx()
     val dash = stroke * DASH_FACTOR
@@ -146,9 +146,9 @@ private fun Modifier.dashedBorder(color: Color, radius: Dp): Modifier = drawBehi
 private const val DASH_FACTOR = 3f
 
 /**
- * Étiquette d'une carte (`.tag`) : control-xs, radius-sm, fond hover, texte caption medium en
- * ink-secondary. Elle n'est pas cliquable : toute la carte l'est. Sur une note de couleur,
- * [containerColor] et [contentColor] suivent l'encre de la note.
+ * Label of a card (`.tag`): control-xs, radius-sm, hover background, text in caption medium
+ * ink-secondary. It is not clickable: the whole card is. On a coloured note, [containerColor] and
+ * [contentColor] follow the ink of the note.
  */
 @Composable
 fun ArdoiseTag(
@@ -177,10 +177,10 @@ fun ArdoiseTag(
 }
 
 /**
- * Pastille d'une carte (`.pill`) : control-xs, radius-sm, fond hover, [icon] éventuelle (durée d'un
- * son avec sa flèche de lecture) et texte caption en ink. [trailingIcon] : une icône après le texte
- * (rappel répété) ; [strikethrough] : texte barré (rappel passé). Sur une note de couleur,
- * [containerColor] et [contentColor] suivent l'encre de la note.
+ * Pill of a card (`.pill`): control-xs, radius-sm, hover background, optional [icon] (duration of a
+ * sound with its play arrow) and caption text in ink. [trailingIcon]: an icon after the text
+ * (repeated reminder); [strikethrough]: struck-through text (past reminder). On a coloured note,
+ * [containerColor] and [contentColor] follow the ink of the note.
  */
 @Composable
 fun ArdoisePill(

@@ -62,23 +62,23 @@ import androidx.compose.ui.unit.dp
 import java.awt.event.MouseWheelEvent
 
 /*
- * Onglets d'éditeurs (maquette, classes `.tabs`, `.tab`, `.tb`, `.x`). Pas d'état « modifié » :
- * tout est enregistré en permanence (décision du 14/11/2026). Les textes sont en paramètre.
+ * Editor tabs (mockup, classes `.tabs`, `.tab`, `.tb`, `.x`). No "modified" state: everything is
+ * saved all the time (decision of 14/11/2026). The texts are parameters.
  */
 
 /**
- * Un onglet (`.tab`) : [icon] du type de note, [title] coupé avec des points de suspension au-delà
- * de tab-max-width, bouton de fermeture ([closeLabel] est son nom accessible). L'onglet actif
- * ([selected]) a la hauteur tab-height et le fond [containerColor] (la couleur de la note, comme
- * son panneau), titre en semibold ; l'inactif est plus bas d'un trait, fond hover, et surface-high
- * au survol. Bord line en haut et sur les côtés, coins hauts radius-sm. [first] : l'onglet touche
- * le bord gauche de la barre, sans bord ni coin à gauche. L'onglet actif se fait voir dans une
- * barre qui défile. Un clic du milieu sur l'onglet le ferme ; [closeTooltip] : l'infobulle du
- * bouton de fermeture (avec son raccourci), [closeLabel] reste son nom accessible.
+ * A tab (`.tab`): [icon] of the note type, [title] cut with an ellipsis beyond tab-max-width, close
+ * button ([closeLabel] is its accessible name). The active tab ([selected]) has the tab-height
+ * height and the [containerColor] background (the colour of the note, like its panel), title in
+ * semibold; the inactive one is one stroke lower, hover background, and surface-high on hover. Line
+ * border at the top and on the sides, top corners radius-sm. [first]: the tab touches the left edge
+ * of the bar, without border nor corner on the left. The active tab brings itself into view in a
+ * scrolling bar. A middle click on the tab closes it; [closeTooltip]: the tooltip of the close
+ * button (with its shortcut), [closeLabel] stays its accessible name.
  *
- * [colored] : [containerColor] est la couleur de la note, que l'onglet garde aussi inactif, plus
- * foncée ([inactiveTabColor]), titre en ink pour rester lisible (P11 de 21c,
- * `archive/document-scanning`, demandé par l'utilisateur).
+ * [colored]: [containerColor] is the colour of the note, which the tab also keeps when inactive,
+ * darker ([inactiveTabColor]), title in ink to stay readable (P11 of 21c,
+ * `archive/document-scanning`, asked for by the user).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -116,7 +116,7 @@ fun ArdoiseTab(
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(selected) {
         if (selected) {
-            // Après la première mesure : à la composition, la barre ne connaît pas encore sa taille
+            // After the first measure: at composition, the bar does not know its size yet
             withFrameNanos {}
             requester.bringIntoView()
         }
@@ -181,11 +181,10 @@ fun ArdoiseTab(
 }
 
 /**
- * La couleur [color] d'une note dans son onglet inactif : plus foncée, mêlée à la teinte la plus
- * sombre du thème (ink en clair, surface-tabs en sombre). [shade] : la part de cet assombrissement
- * (1 : l'onglet inactif ; moins au survol, entre lui et l'onglet actif). Le titre en ink garde un
- * contraste d'au moins 4,5:1 sur les couleurs de la palette des notes, dans les deux thèmes
- * (`EditorTabColorTest`).
+ * The colour [color] of a note in its inactive tab: darker, mixed with the darkest tint of the
+ * theme (ink in light, surface-tabs in dark). [shade]: the share of this darkening (1: the inactive
+ * tab; less on hover, between it and the active tab). The title in ink keeps a contrast of at least
+ * 4.5:1 on the colours of the notes palette, in both themes (`EditorTabColorTest`).
  */
 fun inactiveTabColor(color: Color, colors: ArdoiseColors, shade: Float = 1f): Color {
     val darkest = if (colors.isDark) colors.surfaceTabs else colors.ink
@@ -193,14 +192,14 @@ fun inactiveTabColor(color: Color, colors: ArdoiseColors, shade: Float = 1f): Co
     return lerp(color.copy(alpha = 1f), darkest, part)
 }
 
-/** La part de l'assombrissement d'un onglet inactif coloré : en clair, en sombre ; au survol. */
+/** The share of the darkening of a coloured inactive tab: in light, in dark; on hover. */
 private const val LIGHT_TAB_SHADE = 0.12f
 private const val DARK_TAB_SHADE = 0.35f
 private const val HOVER_SHADE = 0.5f
 
 /**
- * Bord line d'un onglet (haut et côtés, pas de bord bas) : un rectangle arrondi plus haut que
- * l'onglet, rogné à ses limites. [flushStart] : le bord gauche est hors de l'onglet.
+ * Line border of a tab (top and sides, no bottom border): a rounded rectangle taller than the tab,
+ * clipped to its bounds. [flushStart]: the left border is outside the tab.
  */
 private fun Modifier.tabBorder(color: Color, radius: Dp, flushStart: Boolean) = drawBehind {
     val stroke = ArdoiseDimens.lineWidth.toPx()
@@ -226,20 +225,20 @@ private fun Modifier.tabBorder(color: Color, radius: Dp, flushStart: Boolean) = 
     clipRect(0f, 0f, size.width, size.height) { drawPath(path, color, style = Stroke(stroke)) }
 }
 
-/** Étiquettes de test des fondus de la barre : des onglets cachés avant, après. */
+/** Test tags of the fades of the bar: tabs hidden before, after. */
 const val TAB_BAR_FADE_START_TAG = "tab-bar-fade-start"
 const val TAB_BAR_FADE_END_TAG = "tab-bar-fade-end"
 
 /**
- * La barre des onglets (`.tabs`) : hauteur tab-bar-height, fond surface-tabs, trait line en bas que
- * l'onglet actif recouvre. Quand les onglets dépassent, la barre **défile** au lieu de les rétrécir
- * (un titre garde sa largeur jusqu'à tab-max-width) : molette, glissement horizontal du pavé
- * tactile, ou l'onglet actif qui vient se montrer. Un fondu vers surface-tabs au bord gauche ou
- * droit dit qu'il y a des onglets cachés de ce côté (P7 de 21c, `archive/document-scanning`).
+ * The tab bar (`.tabs`): tab-bar-height height, surface-tabs background, line stroke at the bottom
+ * that the active tab covers. When the tabs overflow, the bar **scrolls** instead of shrinking them
+ * (a title keeps its width up to tab-max-width): mouse wheel, horizontal swipe of the touchpad, or
+ * the active tab bringing itself into view. A fade to surface-tabs at the left or right edge tells
+ * that there are hidden tabs on that side (P7 of 21c, `archive/document-scanning`).
  *
- * Sous X11 (l'app passe par XWayland), le glissement horizontal du pavé tactile arrive en boutons X
- * 6 et 7, qu'AWT ne prend pas pour une molette mais pour les boutons 4 et 5 (`XWindow`, pressés
- * puis relâchés à chaque pas) : la barre les prend pour un pas vers la gauche ou la droite.
+ * Under X11 (the app goes through XWayland), the horizontal swipe of the touchpad comes as X
+ * buttons 6 and 7, which AWT does not take for a wheel but for buttons 4 and 5 (`XWindow`, pressed
+ * then released at each step): the bar takes them for a step to the left or to the right.
  */
 @Composable
 fun ArdoiseTabBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -279,8 +278,8 @@ fun ArdoiseTabBar(modifier: Modifier = Modifier, content: @Composable () -> Unit
             ) {
                 content()
             }
-            // Plus il reste d'onglets cachés d'un côté (jusqu'à la largeur du fondu), plus le fondu
-            // est marqué : rien quand un onglet n'est caché que d'un pixel (arrondi de la barre)
+            // The more tabs remain hidden on one side (up to the width of the fade), the stronger
+            // the fade: nothing when a tab is hidden by one pixel only (rounding of the bar)
             val fade = with(LocalDensity.current) { ArdoiseDimens.space8.toPx() }
             EdgeFade(
                 hidden = scroll.value.toFloat(),
@@ -299,10 +298,9 @@ fun ArdoiseTabBar(modifier: Modifier = Modifier, content: @Composable () -> Unit
 }
 
 /**
- * De combien d'onglets (en hauteur d'onglet) un évènement fait défiler la barre, `null` s'il ne la
- * fait pas défiler : la molette verticale (la molette horizontale, elle, est celle de
- * `horizontalScroll`), et un pas du glissement horizontal du pavé tactile sous X11 (bouton AWT 4 :
- * vers la gauche, 5 : vers la droite).
+ * By how many tabs (in tab height) an event scrolls the bar, `null` if it does not scroll it: the
+ * vertical wheel (the horizontal wheel is that of `horizontalScroll`), and a step of the horizontal
+ * swipe of the touchpad under X11 (AWT button 4: to the left, 5: to the right).
  */
 private fun scrollStep(event: PointerEvent): Float? =
     when (event.type) {
@@ -322,13 +320,13 @@ private fun scrollStep(event: PointerEvent): Float? =
         else -> null
     }
 
-/** Les boutons X 6 et 7 (défilement à gauche, à droite) tels qu'AWT les nomme. */
+/** The X buttons 6 and 7 (scroll to the left, to the right) as AWT names them. */
 internal const val X11_SCROLL_LEFT = 4
 internal const val X11_SCROLL_RIGHT = 5
 
 /**
- * Le fondu d'un bord de la barre, sur toute sa hauteur (il ne prend pas la souris) : absent quand
- * moins d'un pixel d'onglets est caché de ce côté ([hidden]), plein à partir de [width].
+ * The fade of an edge of the bar, over its whole height (it does not take the mouse): absent when
+ * less than a pixel of tabs is hidden on that side ([hidden]), full from [width] on.
  */
 @Composable
 private fun EdgeFade(hidden: Float, width: Float, colors: List<Color>, modifier: Modifier) {

@@ -146,7 +146,7 @@ class NotesStorageTest {
     private fun permissions(file: File) =
         PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()))
 
-    /** Sous-étape 23 (revue 22, remarque 10): what makes a folder one of a trial. */
+    /** Sous-étape 23 (review 22, remark 10): what makes a folder one of a trial. */
     @Test
     fun aFolderOfATrialIsMarkedWhenItIsMadeNeverAfterAndNeverTheOneOfTheUser() {
         val home = File(data.dir, "home").path
@@ -208,7 +208,7 @@ class NotesStorageTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 11): a folder that exists and that the app didn't make (a
+     * Sous-étape 23 (review 22, remark 11): a folder that exists and that the app didn't make (a
      * folder given by `--data-dir` that serves something else too, "." in a shared folder) was
      * closed to the group and the others, with any folder named `attachments`, `sync` or `logs` in
      * it. The app only closes the folders that are its own.

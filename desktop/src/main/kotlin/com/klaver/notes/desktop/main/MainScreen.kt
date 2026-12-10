@@ -136,12 +136,12 @@ class NotesListScroll {
 private const val REMINDERS_REFRESH_MILLIS = 30_000L
 
 /**
- * A screen of notes, in the column beside the editor (nouveau design, maquette `.list`): the header
- * (name of the screen, its button, search, grid / list, sort; the selection bar in place of the
- * search when notes are selected), then the sections and the cards. The root screens (the notes or
- * the lists of the overview, a label, the reminders), the archived notes, the bin and the hidden
- * notes (their search, their own Notes / Lists and folders) are the screens of Notes Android; the
- * menu on the left of the window leads to them.
+ * A screen of notes, in the column beside the editor (new design, mockup `.list`): the header (name
+ * of the screen, its button, search, grid / list, sort; the selection bar in place of the search
+ * when notes are selected), then the sections and the cards. The root screens (the notes or the
+ * lists of the overview, a label, the reminders), the archived notes, the bin and the hidden notes
+ * (their search, their own Notes / Lists and folders) are the screens of Notes Android; the menu on
+ * the left of the window leads to them.
  */
 @Composable
 fun NotesScreen(

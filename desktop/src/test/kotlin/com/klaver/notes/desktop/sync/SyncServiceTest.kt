@@ -214,7 +214,7 @@ class SyncServiceTest {
     }
 
     /**
-     * Revue 24, anomaly 2 (corrected by the sous-étape 25): `sync/devices.json` can't be read when
+     * Review 24, anomaly 2 (corrected by the sous-étape 25): `sync/devices.json` can't be read when
      * the app starts. The computer used to take its paired phone for a stranger ("not paired": the
      * phone then removed the computer), and its screen said "No paired device".
      */

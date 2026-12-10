@@ -14,14 +14,14 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skiko.SkiaLayer
 
-/** Capture PNG du contenu de la fenêtre, avec sa taille en pixels physiques. */
+/** PNG capture of the content of the window, with its size in physical pixels. */
 class WindowCaptureImage(val png: ByteArray, val width: Int, val height: Int)
 
 /**
- * Capture le contenu de la fenêtre de l'app : rendu Skia de l'app elle-même (dernière image
- * dessinée par Compose), en pixels physiques. Ce n'est pas une capture d'écran : ni le reste de
- * l'écran ni les autres fenêtres ne peuvent y apparaître (règle 3 de la spec). À appeler sur le fil
- * de l'interface, après le premier rendu.
+ * Captures the content of the app's window: Skia rendering of the app itself (last image drawn by
+ * Compose), in physical pixels. It is not a screenshot: neither the rest of the screen nor the
+ * other windows can appear in it (rule 3 of the spec). To call on the UI thread, after the first
+ * rendering.
  */
 fun captureWindowContent(window: Window): WindowCaptureImage {
     val layer = window.findSkiaLayer() ?: return paintWindowContent(window)
@@ -34,8 +34,8 @@ fun captureWindowContent(window: Window): WindowCaptureImage {
 }
 
 /**
- * Sans surface Skia (fenêtre de Swing qui porte Compose, sous Wayland : [PanelWindow]) : le contenu
- * de la fenêtre redessiné dans une image, à l'échelle de l'écran.
+ * Without a Skia surface (Swing window that carries Compose, under Wayland: [PanelWindow]): the
+ * content of the window redrawn in an image, at the scale of the screen.
  */
 private fun paintWindowContent(window: Window): WindowCaptureImage {
     val content =
@@ -56,13 +56,13 @@ private fun paintWindowContent(window: Window): WindowCaptureImage {
     return WindowCaptureImage(png, width, height)
 }
 
-/** Écrit la capture, en créant les dossiers parents. */
+/** Writes the capture, creating the parent folders. */
 fun writePng(image: WindowCaptureImage, file: File) {
     file.absoluteFile.parentFile?.mkdirs()
     file.writeBytes(image.png)
 }
 
-/** Description de la fenêtre pour le journal : boîte à outils AWT, échelle (HiDPI), rendu. */
+/** Description of the window for the log: AWT toolkit, scale (HiDPI), rendering. */
 fun describeWindow(window: Window): String {
     val transform = window.graphicsConfiguration.defaultTransform
     val layer = window.findSkiaLayer()

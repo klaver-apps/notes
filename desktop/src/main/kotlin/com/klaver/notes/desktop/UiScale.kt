@@ -10,15 +10,14 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * L'échelle du contenu de la fenêtre que demande le bureau (sous-étape 24b).
+ * The scale of the content of the window that the desktop asks for (sous-étape 24b).
  *
- * Sous Plasma Wayland, une application X11 (l'app passe par XWayland) est soit agrandie par KWin
- * (réglage par défaut : image agrandie, floue à 1,15), soit laissée à la taille réelle de l'écran
- * quand l'utilisateur choisit « Applications X11 : appliquer la mise à l'échelle elles-mêmes ».
- * Dans ce cas, KDE publie l'échelle dans les XSETTINGS (`Gdk/UnscaledDPI` = 96 × l'échelle × 1024,
- * comme pour GTK) et c'est à l'app de s'agrandir : AWT ne connaît que les échelles entières, l'app
- * agrandit donc le contenu par la densité de Compose ([UiScale]). Rendu net au pixel près, par la
- * carte graphique.
+ * Under Plasma Wayland, an X11 application (the app goes through XWayland) is either enlarged by
+ * KWin (default setting: enlarged image, blurry at 1.15), or left at the real size of the screen
+ * when the user chooses "X11 applications: apply scaling themselves". In that case, KDE publishes
+ * the scale in the XSETTINGS (`Gdk/UnscaledDPI` = 96 × the scale × 1024, as for GTK) and it is up
+ * to the app to enlarge itself: AWT only knows whole scales, so the app enlarges the content
+ * through the Compose density ([UiScale]). Sharp rendering to the pixel, by the graphics card.
  */
 object DesktopScale {
     private const val BASE_DPI = 96.0
@@ -26,11 +25,11 @@ object DesktopScale {
     private const val MIN_SCALE = 0.5
     private const val MAX_SCALE = 4.0
 
-    /** L'échelle demandée par le bureau, lue sur la boîte à outils AWT en service (1 sinon). */
+    /** The scale asked by the desktop, read on the AWT toolkit in use (1 otherwise). */
     fun fromDesktop(): Float {
         if (GraphicsEnvironment.isHeadless()) return 1f
         val toolkit = Toolkit.getDefaultToolkit()
-        // Sous Wayland natif, le compositeur donne l'échelle lui-même
+        // Under native Wayland, the compositor gives the scale itself
         if (WindowSystems.isWaylandToolkit()) return 1f
         val awtScale =
             GraphicsEnvironment.getLocalGraphicsEnvironment()
@@ -42,8 +41,9 @@ object DesktopScale {
     }
 
     /**
-     * @param setting une valeur XSETTINGS du bureau (`Toolkit.getDesktopProperty("gnome.<nom>")`)
-     * @param awtScale l'échelle qu'AWT applique déjà à la fenêtre (`GDK_SCALE`)
+     * @param setting an XSETTINGS value of the desktop
+     *   (`Toolkit.getDesktopProperty("gnome.<name>")`)
+     * @param awtScale the scale AWT already applies to the window (`GDK_SCALE`)
      */
     fun fromXSettings(setting: (String) -> Any?, awtScale: Double): Float {
         val unscaledDpi = number(setting("Gdk/UnscaledDPI"))
@@ -55,7 +55,7 @@ object DesktopScale {
                 number(setting("Xft/DPI"))?.let { it / XSETTINGS_DPI_UNIT / BASE_DPI } ?: 1.0
             }
         if (desktop !in MIN_SCALE..MAX_SCALE || awtScale <= 0) return 1f
-        // Au centième : 113049 / 1024 / 96 = 1,1499…
+        // To the hundredth: 113049 / 1024 / 96 = 1.1499…
         val scale = ((desktop / awtScale) * 100).roundToInt() / 100f
         return if (abs(scale - 1f) < 0.01f || scale < MIN_SCALE) 1f else scale
     }
@@ -64,8 +64,8 @@ object DesktopScale {
 }
 
 /**
- * Agrandit le contenu de [factor] : la densité de Compose, donc le texte, les marges et les images,
- * sans changer l'échelle d'AWT (voir [DesktopScale], `--ui-scale`).
+ * Enlarges the content by [factor]: the Compose density, hence the text, the margins and the
+ * images, without changing the scale of AWT (see [DesktopScale], `--ui-scale`).
  */
 @Composable
 fun UiScale(factor: Float, content: @Composable () -> Unit) {

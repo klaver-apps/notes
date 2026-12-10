@@ -4,19 +4,19 @@ import java.io.File
 import org.w3c.dom.Element
 
 /**
- * L'icône de l'app PC (sous-étape 16), tirée de l'icône de lancement ronde de Notes Android
- * (`mipmap-anydpi/ic_launcher_round.xml` : icône adaptative, fond et premier plan) et écrite en SVG
- * : la fenêtre, la barre système, le menu des applications et le paquet s'en servent. Rien n'est
- * redessiné : les chemins du vector drawable sont repris tels quels, la couleur du fond aussi.
+ * The icon of the Linux app (sous-étape 16), taken from the round launcher icon of Notes Android
+ * (`mipmap-anydpi/ic_launcher_round.xml`: adaptive icon, background and foreground) and written as
+ * SVG: the window, the system tray, the applications menu and the package use it. Nothing is
+ * redrawn: the paths of the vector drawable are taken as they are, the background colour too.
  *
- * Comme le lanceur d'Android, seul le disque des 72 dp du centre (sur 108) est visible : le reste
- * des calques sert aux effets de l'écran d'accueil.
+ * As with the Android launcher, only the disc of the central 72 dp (out of 108) is visible: the
+ * rest of the layers is for the effects of the home screen.
  */
 class AppIconGenerator(private val notesRes: File) {
     private var gradients = 0
     private val definitions = StringBuilder()
 
-    /** Le SVG de l'icône. */
+    /** The SVG of the icon. */
     fun generate(): String {
         val adaptive = File(notesRes, "mipmap-anydpi/$ICON.xml")
         if (!adaptive.isFile)
@@ -61,7 +61,7 @@ class AppIconGenerator(private val notesRes: File) {
         }
     }
 
-    /** Le fond : une couleur (`@color/…`) ou un vector drawable. */
+    /** The background: a colour (`@color/…`) or a vector drawable. */
     private fun backgroundLayer(reference: String): String =
         if (reference.startsWith("@color/")) {
             val color = resolveColor(reference)
@@ -91,7 +91,7 @@ class AppIconGenerator(private val notesRes: File) {
         return parseColor(found.element.textContent.trim(), found)
     }
 
-    /** Un vector drawable de 108 × 108 en éléments SVG. */
+    /** A 108 × 108 vector drawable as SVG elements. */
     private fun vectorLayer(file: File): String {
         val vector = parseXml(file).documentElement
         if (vector.tagName != "vector") throw GenerationException("Pas un vector drawable : $file")
@@ -113,7 +113,7 @@ class AppIconGenerator(private val notesRes: File) {
             else -> throw GenerationException("<${element.tagName}> non géré dans l'icône : $file")
         }
 
-    /** Un groupe : translation, puis rotation et échelle autour du pivot (comme Android). */
+    /** A group: translation, then rotation and scale around the pivot (as on Android). */
     private fun group(element: Element, file: File): String {
         val a = element.attributeMap()
         fun number(name: String, default: Double) = a["android:$name"]?.toDouble() ?: default
@@ -160,7 +160,7 @@ class AppIconGenerator(private val notesRes: File) {
         return "<path ${attributes.joinToString(" ")}/>\n"
     }
 
-    /** Un dégradé linéaire d'Android, dans les coordonnées du chemin (`userSpaceOnUse`). */
+    /** An Android linear gradient, in the coordinates of the path (`userSpaceOnUse`). */
     private fun gradient(attr: Element, file: File): String {
         val gradient =
             attr.childElements().singleOrNull { it.tagName == "gradient" }
@@ -200,7 +200,7 @@ class AppIconGenerator(private val notesRes: File) {
     companion object {
         const val ICON = "ic_launcher_round"
 
-        /** Le nom du fichier, celui de l'icône dans le thème d'icônes du bureau. */
+        /** The file name, the one of the icon in the desktop icon theme. */
         const val FILE_NAME = "com.klaver.notes.svg"
 
         private const val VIEWPORT = 108

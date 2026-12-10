@@ -81,9 +81,9 @@ class SettingsScreenTest {
     }
 
     /**
-     * Sous-étape 23 (avis de la revue 22 sur le choix 2 de la 21): the key of the data moved from
-     * its file to the wallet of the desktop was only told in the log. The settings say where the
-     * key is, and that the data can't be read without the wallet once it was moved there.
+     * Sous-étape 23 (opinion of review 22 on choice 2 of 21): the key of the data moved from its
+     * file to the wallet of the desktop was only told in the log. The settings say where the key
+     * is, and that the data can't be read without the wallet once it was moved there.
      */
     @Test
     fun theAdvancedSettingsSayWhereTheKeyOfTheDataIs() {
@@ -136,7 +136,7 @@ class SettingsScreenTest {
             onAllNodesWithText("Sauvegardes", ignoreCase = true).fetchSemanticsNodes().let {
                 assertTrue(it.isEmpty())
             }
-            // Échap: back to the notes
+            // Escape: back to the notes
             onNodeWithTag(APP_ROOT_TAG).performKeyInput { pressKey(Key.Escape) }
             waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
         }

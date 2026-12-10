@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Lance l'app sans fenêtre dans un autre processus, puis l'arrête par SIGTERM. */
+/** Launches the app without a window in another process, then stops it with SIGTERM. */
 class HeadlessModeTest {
     private val dataDir: File = Files.createTempDirectory("notes-headless-test").toFile()
 

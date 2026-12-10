@@ -128,15 +128,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
-/** Nom de l'app (titre de la fenêtre) : nom propre, non traduit. */
+/** Name of the app (title of the window): a proper name, not translated. */
 const val APP_NAME = "Notes"
 
-/** Tag du contenu racine, pour les tests d'interface. */
+/** Tag of the root content, for the UI tests. */
 const val APP_ROOT_TAG = "app-root"
 
 /**
- * Ce que la fenêtre reçoit du clavier quand rien dans son contenu n'a le focus (après la fermeture
- * d'un dialogue, par exemple) : les raccourcis de l'app, donnés par [NotesApp].
+ * What the window receives from the keyboard when nothing in its content has the focus (after a
+ * dialog is closed, for example): the shortcuts of the app, given by [NotesApp].
  */
 class AppShortcuts {
     internal var handler: (KeyEvent) -> Boolean = { false }
@@ -145,20 +145,19 @@ class AppShortcuts {
 }
 
 /**
- * Contenu de la fenêtre principale, dans le thème Ardoise (sous-étape 08) : l'écran principal des
- * notes (sous-étape 09) et les écrans qu'il ouvre (étiquettes, archives, corbeille, appareils,
- * éditeur, réglages). Les textes suivent la langue choisie dans les réglages, celle de la session
- * par défaut (chaînes générées depuis Notes Android).
+ * Content of the main window, in the Ardoise theme (sous-étape 08): the main screen of the notes
+ * (sous-étape 09) and the screens it opens (labels, archive, bin, devices, editor, settings). The
+ * texts follow the language chosen in the settings, the session's by default (strings generated
+ * from Notes Android).
  *
- * @param darkTheme le thème forcé (`--theme`, tests) ; `null` : celui des réglages
- * @param storage les données de l'app, ouvertes avant la fenêtre
- * @param sync la synchro de l'app ; `null` quand elle est coupée (`--no-sync`) : pas d'écran des
- *   appareils
- * @param showDevices ouvre directement l'écran des appareils
- * @param showSettings ouvre directement les réglages
- * @param writes les écritures qui finissent après la fermeture de la fenêtre (le dernier
- *   enregistrement de l'éditeur) : l'app les attend avant de fermer ses données
- * @param openNote l'identité d'une note à ouvrir dans l'éditeur au lancement
+ * @param darkTheme the forced theme (`--theme`, tests); `null`: the one of the settings
+ * @param storage the data of the app, opened before the window
+ * @param sync the sync of the app; `null` when it is off (`--no-sync`): no devices screen
+ * @param showDevices opens the devices screen directly
+ * @param showSettings opens the settings directly
+ * @param writes the writes that finish after the window is closed (the last save of the editor):
+ *   the app waits for them before closing its data
+ * @param openNote the identity of a note to open in the editor at launch
  */
 @Composable
 fun NotesApp(
@@ -204,14 +203,13 @@ fun NotesApp(
                     documentReworks = DocumentReworks(storage),
                 )
                 .also {
-                    // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y
-                    // mène
+                    // The devices screen opens above the overview: "Back" leads there
                     if (showDevices && sync != null) it.open(Screen.Devices)
                     if (showSettings) it.open(Screen.Settings)
                 }
         }
     LaunchedEffect(model, actions) { actions?.collect { it(model) } }
-    // Une note ouverte au lancement (--open-note), au-dessus de la vue d'ensemble
+    // A note opened at launch (--open-note), above the overview
     LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
     val thumbnails = remember(storage) { Thumbnails(storage.attachments, storage.database.changes) }
     val attachments =
@@ -220,23 +218,23 @@ fun NotesApp(
 }
 
 /**
- * Ce qui reçoit la couleur de fond du thème (Main.kt : la fenêtre AWT, qui en remplit ce que
- * Compose n'a pas encore dessiné) ; rien par défaut (tests, captures).
+ * What receives the background colour of the theme (Main.kt: the AWT window, which fills with it
+ * what Compose has not drawn yet); nothing by default (tests, captures).
  */
 val LocalWindowBackground = staticCompositionLocalOf<((Color) -> Unit)?> { null }
 
 /**
- * Ce qui reçoit le titre de la fenêtre (Main.kt : la fenêtre AWT, dont la barre des tâches et
- * Alt+Tab montrent le titre) : la note de l'éditeur affiché, sinon le nom de l'app ; rien par
- * défaut (tests, captures).
+ * What receives the title of the window (Main.kt: the AWT window, whose title the task bar and
+ * Alt+Tab show): the note of the editor shown, else the name of the app; nothing by default (tests,
+ * captures).
  */
 val LocalWindowTitle = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /**
- * La fenêtre principale autour d'un [MainModel] donné (tests). Thème, accent et langue : ceux des
- * réglages du modèle ([MainModel.settings]), [darkTheme] forçant le thème.
+ * The main window around a given [MainModel] (tests). Theme, accent and language: those of the
+ * settings of the model ([MainModel.settings]), [darkTheme] forcing the theme.
  *
- * @param dataDir le dossier de données, montré par les réglages
+ * @param dataDir the data folder, shown by the settings
  */
 @Composable
 fun NotesWindow(
@@ -254,11 +252,11 @@ fun NotesWindow(
     val accent by settings.flow(AppSettings.Accent).collectAsState(settings[AppSettings.Accent])
     val language by
         settings.flow(AppSettings.Language).collectAsState(settings[AppSettings.Language])
-    // Les textes et les dates suivent la langue choisie : tout est recomposé quand elle change
+    // The texts and the dates follow the chosen language: everything is recomposed when it changes
     val locale = remember(language) { AppLanguage.apply(language) }
     val dark = darkTheme ?: themeMode.isDark(isSystemInDarkTheme())
-    // La fenêtre s'en va (fermée, app quittée) : ses onglets se ferment, chacun enregistre sa note
-    // une dernière fois (PendingWrites, attendu par Main.kt avant de fermer les données)
+    // The window goes away (closed, app quit): its tabs close, each saves its note one last time
+    // (PendingWrites, awaited by Main.kt before closing the data)
     DisposableEffect(model) { onDispose { model.closeEditors() } }
     key(locale) {
         WindowContent(dark, accent, model, thumbnails, sync, shortcuts, attachments, dataDir)
@@ -277,7 +275,8 @@ private fun WindowContent(
     dataDir: File?,
 ) {
     ArdoiseTheme(darkTheme = darkTheme, accent = accent) {
-        // Le fond de la fenêtre AWT suit le thème, dès la première composition (avant l'affichage)
+        // The background of the AWT window follows the theme, from the first composition (before
+        // display)
         val setWindowBackground = LocalWindowBackground.current
         val background = ArdoiseTheme.colors.bg
         DisposableEffect(setWindowBackground, background) {
@@ -285,7 +284,7 @@ private fun WindowContent(
             onDispose {}
         }
         val screen by model.screen.collectAsState()
-        // L'onglet affiché à côté de la liste, ou à sa place dans une fenêtre étroite
+        // The tab shown beside the list, or in its place in a narrow window
         val tab by model.editors.active.collectAsState()
         val listInFront by model.listInFront.collectAsState()
         val lock = model.lock
@@ -305,8 +304,8 @@ private fun WindowContent(
         val listScroll = remember { NotesListScroll() }
         WindowTitle(tab?.takeIf { editorShown && !appLocked })
         FeedbackSnackbars(model, snackbar)
-        // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
-        // quand elle était parmi les autres, ne restent pas en mémoire
+        // A note hidden since (here, in the editor or by the sync): its thumbnails, read when it
+        // was among the others, do not stay in memory
         LaunchedEffect(model, thumbnails) {
             if (thumbnails != null) model.hiddenImages.collect { thumbnails.forget(it) }
         }
@@ -327,12 +326,12 @@ private fun WindowContent(
             shortcuts?.handler = handler
             onDispose { shortcuts?.handler = { false } }
         }
-        // Le contenu reçoit le clavier sans clic préalable ; chaque écran peut ensuite le prendre
+        // The content receives the keyboard without a click first; each screen can then take it
         LaunchedEffect(screen, tab?.key) {
             try {
                 rootFocus.requestFocus()
             } catch (_: IllegalStateException) {
-                // Pas encore posé
+                // Not placed yet
             }
         }
         LaunchedEffect(searchRequest) {
@@ -341,7 +340,7 @@ private fun WindowContent(
             try {
                 searchFocus.requestFocus()
             } catch (_: IllegalStateException) {
-                // Pas de barre de recherche sur cet écran
+                // No search bar on this screen
             }
         }
 
@@ -369,8 +368,8 @@ private fun WindowContent(
             contentColor = ArdoiseTheme.colors.ink,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Verrouillée : rien des notes, seulement l'écran de verrouillage, sur toute la
-                // fenêtre (sous-étape 13)
+                // Locked: nothing of the notes, only the lock screen, over the whole window
+                // (sous-étape 13)
                 if (appLocked) {
                     LockScreen(lock)
                 } else {
@@ -429,8 +428,8 @@ private fun WindowContent(
 }
 
 /**
- * How the window shares its width (nouveau design, sous-étape 04): the menu, the list of the notes
- * and the editor of the tab shown. The menu folds to its icons when the window can't hold it with a
+ * How the window shares its width (new design, sous-étape 04): the menu, the list of the notes and
+ * the editor of the tab shown. The menu folds to its icons when the window can't hold it with a
  * list and an editor of the width of the list each; the list and the editor stay side by side while
  * each has that width, else the editor takes the place of the list.
  */
@@ -449,7 +448,7 @@ internal data class FrameLayout(val compactMenu: Boolean, val sideBySide: Boolea
 
 /**
  * The list of the notes of [screen] and, when a tab is [shown], its editor: beside the list (the
- * list of the width of the maquette), or in its place ([listShown] `false`).
+ * list of the width of the mockup), or in its place ([listShown] `false`).
  */
 @Composable
 private fun NotesAndEditor(
@@ -519,9 +518,9 @@ private fun OtherScreen(screen: Screen, model: MainModel, sync: SyncService?, da
 }
 
 /**
- * Ce que la fenêtre dit au verrou (sous-étape 13) : quand elle prend ou perd le focus, et chaque
- * seconde, pour qu'il verrouille ce qui est resté sans usage. Hors de l'horloge des tests : un fil
- * à part, au temps réel.
+ * What the window tells the lock (sous-étape 13): when it gains or loses the focus, and every
+ * second, so that it locks what has stayed unused. Outside the clock of the tests: a separate
+ * thread, in real time.
  */
 /**
  * Gives the window ([LocalWindowTitle]) the name of the note of the editor [shown] (the name of its
@@ -554,7 +553,7 @@ private fun WatchUse(lock: NotesLock) {
 }
 
 /**
- * Les messages des actions (« 2 notes archivées · Annuler »), le dernier remplaçant le précédent.
+ * The messages of the actions ("Archived 2 notes · Undo"), the last one replacing the previous one.
  */
 @Composable
 private fun FeedbackSnackbars(model: MainModel, snackbar: SnackbarHostState) {
@@ -642,14 +641,13 @@ private suspend fun Feedback.own(): String =
     }
 
 /**
- * Les raccourcis de la fenêtre (patterns Ardoise du clavier physique) : Ctrl+F rechercher, Ctrl+N
- * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+W fermer l'onglet affiché (sans effet tant que
- * l'éditeur n'est pas à l'écran), Ctrl+Tab / Ctrl+Maj+Tab (ou Ctrl+Pg.Suiv / Ctrl+Pg.Préc) onglet
- * suivant / précédent, Ctrl+A tout sélectionner, Suppr supprimer la sélection, Ctrl+Z annuler la
- * dernière action, Ctrl+1 / Ctrl+2 / Ctrl+3 Notes / Listes / Documents, Échap fermer la sélection,
- * vider la recherche ou revenir (il ne ferme jamais un onglet), Alt+← revenir. Ils viennent ici
- * quand l'élément qui a le focus ne les a pas pris : l'éditeur et un champ de texte gardent les
- * touches qu'ils utilisent (Échap, Ctrl+F dans l'éditeur).
+ * The shortcuts of the window (Ardoise patterns of the physical keyboard): Ctrl+F search, Ctrl+N
+ * new note (Ctrl+Shift+N the other type), Ctrl+W close the tab shown (no effect while the editor is
+ * not on screen), Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PgDown / Ctrl+PgUp) next / previous tab,
+ * Ctrl+A select all, Delete delete the selection, Ctrl+Z undo the last action, Ctrl+1 / Ctrl+2 /
+ * Ctrl+3 Notes / Lists / Documents, Esc close the selection, clear the search or go back (it never
+ * closes a tab), Alt+← go back. They come here when the element that has the focus did not take
+ * them: the editor and a text field keep the keys they use (Esc, Ctrl+F in the editor).
  *
  * @param listShown whether the list of the notes is on screen (not in a narrow window where the
  *   editor takes its place)
@@ -748,7 +746,7 @@ private fun handleShortcut(
 @Composable
 private fun DevicesOf(sync: SyncService, onBack: () -> Unit) {
     val state by sync.state.collectAsState()
-    // Les demandes d'appairage ne sont acceptées que tant que cet écran est ouvert
+    // Pairing requests are accepted only while this screen is open
     DisposableEffect(sync) {
         sync.setPairingOpen(true)
         onDispose { sync.setPairingOpen(false) }

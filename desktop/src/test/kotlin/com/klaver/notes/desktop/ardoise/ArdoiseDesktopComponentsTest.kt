@@ -42,8 +42,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Comportement des composants du PC (menu à gauche, onglets, barre d'outils, étiquettes) : clics,
- * états annoncés, défilement de la barre d'onglets. Leur rendu est dans les images de la galerie
+ * Behaviour of the components of the computer (left menu, tabs, toolbar, labels): clicks, announced
+ * states, scroll of the tab bar. Their rendering is in the images of the gallery
  * (`ArdoiseGalleryScreenshotTest`).
  */
 @OptIn(ExperimentalTestApi::class)
@@ -73,7 +73,7 @@ class ArdoiseDesktopComponentsTest {
         }
         onNodeWithTag("other").assertIsNotSelected().performClick()
         assertEquals(10, clicks)
-        // Texte et compteur forment un seul élément, annoncé comme sélectionné
+        // Text and counter form a single element, announced as selected
         onNodeWithText("Notes").assertIsSelected()
         onNodeWithText("12").assertIsSelected()
     }
@@ -146,7 +146,7 @@ class ArdoiseDesktopComponentsTest {
         val bounds = onNodeWithTag("tab").getBoundsInRoot()
         assertEquals(ArdoiseDimens.tabMaxWidth, bounds.width)
         assertEquals(ArdoiseDimens.tabHeight, bounds.height)
-        // Le bouton de fermeture reste visible
+        // The close button stays visible
         onNodeWithContentDescription("Fermer").assertHasClickAction()
     }
 
@@ -179,7 +179,7 @@ class ArdoiseDesktopComponentsTest {
         val on = onNodeWithTag("on").getBoundsInRoot()
         val off = onNodeWithTag("off").getBoundsInRoot()
         assertEquals(ArdoiseDimens.tabHeight, on.height)
-        // Même emplacement : activer un onglet ne décale rien
+        // Same place: activating a tab shifts nothing
         assertEquals(on.bottom, off.bottom)
         assertEquals(on.height, off.height)
     }
@@ -210,7 +210,7 @@ class ArdoiseDesktopComponentsTest {
         waitForIdle()
         val after = left("tab0")
         assertTrue("la molette fait défiler les onglets ($before -> $after)", after < before)
-        // Un onglet activé hors de la vue vient se montrer
+        // A tab activated out of view comes into view
         active = 7
         waitForIdle()
         val node = onNodeWithTag("tab7").fetchSemanticsNode()
@@ -266,7 +266,7 @@ class ArdoiseDesktopComponentsTest {
         onNodeWithContentDescription("Rétablir").assertIsNotEnabled().performClick()
         assertEquals(0, redo)
         onNodeWithContentDescription("Annuler").assertIsEnabled()
-        // Une action simple n'est ni sélectionnée ni désélectionnée
+        // A plain action is neither selected nor unselected
         assertEquals(null, onNodeWithContentDescription("Annuler").isSelectedState())
     }
 

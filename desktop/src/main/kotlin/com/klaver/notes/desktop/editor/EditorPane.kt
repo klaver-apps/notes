@@ -36,7 +36,7 @@ const val EDITOR_TAB_TAG = "editor-tab"
 const val EDITOR_ACTIVE_TAB_TAG = "editor-tab-active"
 
 /**
- * The panel of the editor (nouveau design, sous-étape 06): the bar of the tabs of the notes open
+ * The panel of the editor (new design, sous-étape 06): the bar of the tabs of the notes open
  * ([MainModel.editors]), then the editor of the tab [shown]. A click on a tab shows it (the one
  * left is saved), its "×" closes it. The tab shown has the colour of its note, as the editor under
  * it.

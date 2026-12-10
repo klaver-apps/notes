@@ -11,10 +11,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Images de référence de la galerie d'Ardoise (rendu hors écran, en français) : une image par
- * section, en clair et en sombre, et les tokens en contraste élevé. `./gradlew
- * :desktop:recordRoborazziJvm` pour les enregistrer, `./gradlew :desktop:verifyRoborazziJvm` pour
- * vérifier.
+ * Reference images of the Ardoise gallery (offscreen rendering, in French): one image per section,
+ * in light and in dark, and the tokens in high contrast. `./gradlew :desktop:recordRoborazziJvm` to
+ * record them, `./gradlew :desktop:verifyRoborazziJvm` to verify.
  */
 @OptIn(ExperimentalTestApi::class)
 class ArdoiseGalleryScreenshotTest {
@@ -52,7 +51,7 @@ class ArdoiseGalleryScreenshotTest {
 
     @Test fun tags() = both(ArdoiseGallerySection.Tags)
 
-    /** Le survol (souris sur une ligne du menu, un onglet inactif, un bouton, la puce d'ajout). */
+    /** The hover (mouse on a row of the menu, an inactive tab, a button, the add chip). */
     @Test
     fun hover() {
         hoverCapture(ArdoiseGallerySection.Navigation, "gallery-nav-1", darkTheme = false)

@@ -3,16 +3,16 @@ package com.klaver.notes.desktop.ardoise.generator
 import java.io.File
 
 /**
- * Les ressources Ardoise de Commons (`res/values…/ardoise_*.xml`), et le suivi de ce que les
- * générateurs en ont fait. À la fin, toute ressource ni traduite ni écartée avec une raison fait
- * échouer la génération : un ajout ou un changement d'Ardoise dans Commons ne peut pas être oublié
- * en silence sur le PC.
+ * The Ardoise resources of Commons (`res/values…/ardoise_*.xml`), and the tracking of what the
+ * generators made of them. At the end, any resource neither translated nor left out with a reason
+ * makes the generation fail: an addition or a change of Ardoise in Commons cannot be silently
+ * forgotten on the computer.
  */
 class ArdoiseSources(val resDir: File) {
-    /** Qualificatifs que le générateur sait traiter. */
+    /** Qualifiers the generator can handle. */
     private val knownQualifiers = setOf("values", "values-night")
 
-    /** Toutes les ressources, par qualificatif (`values`, `values-night`). */
+    /** All the resources, by qualifier (`values`, `values-night`). */
     val byQualifier: Map<String, List<ValueResource>>
 
     private val handled = mutableMapOf<ValueResource, String?>()
@@ -49,23 +49,21 @@ class ArdoiseSources(val resDir: File) {
     val night: List<ValueResource>
         get() = byQualifier["values-night"].orEmpty()
 
-    /** Ressources d'un fichier (`ardoise_colors.xml`) pour un qualificatif. */
+    /** Resources of a file (`ardoise_colors.xml`) for a qualifier. */
     fun file(qualifier: String, fileName: String): List<ValueResource> =
         byQualifier[qualifier].orEmpty().filter { it.file.name == fileName }
 
-    /** Marque une ressource comme traduite en Kotlin. */
+    /** Marks a resource as translated into Kotlin. */
     fun use(resource: ValueResource) {
         handled[resource] = null
     }
 
-    /**
-     * Marque une ressource comme volontairement écartée, avec la raison (affichée dans le rapport).
-     */
+    /** Marks a resource as deliberately left out, with the reason (shown in the report). */
     fun skip(resource: ValueResource, reason: String) {
         handled[resource] = reason
     }
 
-    /** Vérifie que chaque ressource a été traduite ou écartée ; renvoie les raisons des écarts. */
+    /** Checks that each resource was translated or left out; returns the reasons for exclusions. */
     fun checkAllHandled(): Map<String, Int> {
         val missing = byQualifier.values.flatten().filter { it !in handled }
         if (missing.isNotEmpty()) {

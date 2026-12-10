@@ -11,14 +11,14 @@ import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 
-/** Fichier du journal, relatif au dossier de données. */
+/** Log file, relative to the data folder. */
 const val LOG_FILE = "logs/notes-desktop.log"
 
-/** Journal de l'app (java.util.logging) : sortie d'erreur et [LOG_FILE] du dossier de données. */
+/** Log of the app (java.util.logging): standard error and [LOG_FILE] of the data folder. */
 object AppLog {
     val logger: Logger = Logger.getLogger("com.klaver.notes.desktop")
 
-    /** Branche le journal sur la sortie d'erreur et sur le fichier du dossier de données. */
+    /** Connects the log to standard error and to the file of the data folder. */
     fun setup(dataDir: File) {
         logger.useParentHandlers = false
         logger.handlers.forEach {
@@ -30,8 +30,8 @@ object AppLog {
         logger.addHandler(ConsoleHandler().apply { this.formatter = formatter })
         val logFile = File(dataDir, LOG_FILE)
         logFile.parentFile.mkdirs()
-        // Un seul fichier, ajout à la suite, repart de zéro au-delà de 5 Mo. Le chemin est un motif
-        // de FileHandler : « % » y est échappé.
+        // A single file, appended to, starting again from scratch beyond 5 MB. The path is a
+        // FileHandler pattern: "%" is escaped in it.
         val pattern = logFile.path.replace("%", "%%")
         logger.addHandler(
             FileHandler(pattern, MAX_LOG_BYTES, 1, true).apply { this.formatter = formatter }

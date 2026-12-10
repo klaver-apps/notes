@@ -50,13 +50,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * Thème Compose d'Ardoise pour l'app PC. Toutes les valeurs viennent du code généré depuis Commons
- * (ArdoiseColors, ArdoiseDimens, ArdoiseModeTokens, ArdoiseTextStyles, ArdoiseIcons, ArdoiseEasing :
- * tâche :desktop:generateArdoise) ; ce fichier ne fait que les relier à Material 3, comme le thème
- * Compose de Commons (compose/theme/ardoise) le fait sur Android.
+ * Compose theme of Ardoise for the Linux app. All the values come from the code generated from
+ * Commons (ArdoiseColors, ArdoiseDimens, ArdoiseModeTokens, ArdoiseTextStyles, ArdoiseIcons,
+ * ArdoiseEasing: task :desktop:generateArdoise); this file only wires them to Material 3, as the
+ * Compose theme of Commons (compose/theme/ardoise) does on Android.
  */
 
-/** Accès aux jetons Ardoise du thème courant, en plus de `MaterialTheme`. */
+/** Access to the Ardoise tokens of the current theme, on top of `MaterialTheme`. */
 object ArdoiseTheme {
     val colors: ArdoiseColors
         @Composable @ReadOnlyComposable get() = LocalArdoiseColors.current
@@ -64,11 +64,11 @@ object ArdoiseTheme {
     val textStyles: ArdoiseTextStyles
         @Composable @ReadOnlyComposable get() = LocalArdoiseTextStyles.current
 
-    /** Les valeurs qui changent entre clair et sombre (ombre, voile…). */
+    /** The values that change between light and dark (shadow, scrim…). */
     val mode: ArdoiseModeTokens
         @Composable @ReadOnlyComposable get() = LocalArdoiseModeTokens.current
 
-    /** Élévation de ce qui flotte (dialogue, menu, snackbar, FAB) : aucune en contraste élevé. */
+    /** Elevation of what floats (dialog, menu, snackbar, FAB): none in high contrast. */
     val floatElevation: Dp
         @Composable
         @ReadOnlyComposable
@@ -76,7 +76,7 @@ object ArdoiseTheme {
             if (LocalArdoiseColors.current.isHighContrast) ArdoiseDimens.elevationNone
             else LocalArdoiseModeTokens.current.elevationFloat
 
-    /** Opacité du voile derrière les dialogues et les sheets. */
+    /** Opacity of the scrim behind the dialogs and the sheets. */
     val scrimAmount: Float
         @Composable
         @ReadOnlyComposable
@@ -98,13 +98,13 @@ val LocalArdoiseTextStyles =
 
 val LocalArdoiseModeTokens = staticCompositionLocalOf { ArdoiseModeTokens.Light }
 
-/** Choix du thème : celui du système, ou clair / sombre forcé. */
+/** Choice of the theme: the system one, or forced light / dark. */
 enum class ArdoiseThemeMode {
     System,
     Light,
     Dark;
 
-    /** Vrai si le thème sombre s'applique, [systemDark] étant le thème du système. */
+    /** True if the dark theme applies, [systemDark] being the theme of the system. */
     fun isDark(systemDark: Boolean): Boolean =
         when (this) {
             System -> systemDark
@@ -113,10 +113,10 @@ enum class ArdoiseThemeMode {
         }
 }
 
-/** Accent par défaut sur le PC (pas d'accent du fond d'écran comme sur le téléphone). */
+/** Default accent on the computer (no accent from the wallpaper as on the phone). */
 val DefaultArdoiseAccent = ArdoiseAccent.Mint
 
-/** Formes Material 3 d'Ardoise : radius-sm, radius-md, radius-lg, radius-xl. */
+/** Material 3 shapes of Ardoise: radius-sm, radius-md, radius-lg, radius-xl. */
 val ArdoiseShapes =
     Shapes(
         extraSmall = RoundedCornerShape(ArdoiseDimens.radiusSm),
@@ -126,10 +126,10 @@ val ArdoiseShapes =
         extraLarge = RoundedCornerShape(ArdoiseDimens.radiusXl),
     )
 
-/** radius-full : pilule (boutons, recherche, interrupteurs, avatars). */
+/** radius-full: pill (buttons, search, switches, avatars). */
 val ArdoisePillShape: RoundedCornerShape = CircleShape
 
-/** Coins hauts d'une sheet (radius-xl). */
+/** Top corners of a sheet (radius-xl). */
 val ArdoiseSheetShape: Shape =
     RoundedCornerShape(
         topStart = CornerSize(ArdoiseDimens.radiusXl),
@@ -139,15 +139,15 @@ val ArdoiseSheetShape: Shape =
     )
 
 /**
- * L'accent du thème, pour une zone qui prend les couleurs sombres quel que soit le thème (la photo
- * du recadrage, sous-étape 19 de `archive/document-scanning`) : `ardoiseColors(true, …, accent)`.
+ * The accent of the theme, for an area that takes the dark colours whatever the theme (the photo of
+ * the crop, sous-étape 19 of `archive/document-scanning`): `ardoiseColors(true, …, accent)`.
  */
 val LocalArdoiseAccent = staticCompositionLocalOf { DefaultArdoiseAccent }
 
 /**
- * Les couleurs du thème clair ([dark] `false`) ou sombre d'Ardoise quel que soit le thème affiché,
- * avec l'accent de l'app : pour ce qui est dessiné sur une page de papier (toujours claire) ou sur
- * une photo, que la maquette fixe dans les deux thèmes (badges d'une page, voile d'une photo).
+ * The colours of the light ([dark] `false`) or dark theme of Ardoise whatever the theme shown, with
+ * the accent of the app: for what is drawn on a paper page (always light) or on a photo, which the
+ * mockup sets in both themes (badges of a page, scrim of a photo).
  */
 @Composable
 fun ardoisePalette(dark: Boolean): ArdoiseColors {
@@ -157,8 +157,8 @@ fun ardoisePalette(dark: Boolean): ArdoiseColors {
 }
 
 /**
- * Le thème Ardoise : couleurs (clair, sombre, contraste élevé, accent), typographie Figtree, formes
- * et calques d'état. [darkTheme] suit par défaut le thème du système.
+ * The Ardoise theme: colours (light, dark, high contrast, accent), Figtree typography, shapes and
+ * state layers. [darkTheme] follows the theme of the system by default.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,7 +196,7 @@ fun ArdoiseTheme(
     }
 }
 
-/** Opacités des calques d'état (state-hover, state-pressed, state-focus, state-dragged). */
+/** Opacities of the state layers (state-hover, state-pressed, state-focus, state-dragged). */
 val ArdoiseRippleAlpha =
     RippleAlpha(
         draggedAlpha = ArdoiseDimens.stateDragged,
@@ -205,7 +205,7 @@ val ArdoiseRippleAlpha =
         pressedAlpha = ArdoiseDimens.statePressedAlpha,
     )
 
-/** Le `ColorScheme` Material 3 d'Ardoise (même correspondance que le thème Compose de Commons). */
+/** The Material 3 `ColorScheme` of Ardoise (same mapping as the Compose theme of Commons). */
 fun ardoiseColorScheme(colors: ArdoiseColors): ColorScheme {
     val base = if (colors.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
@@ -248,7 +248,7 @@ fun ardoiseColorScheme(colors: ArdoiseColors): ColorScheme {
     )
 }
 
-/** Correspondance des sept styles d'Ardoise avec les rôles de texte de Material 3. */
+/** Mapping of the seven styles of Ardoise to the text roles of Material 3. */
 fun ardoiseTypography(styles: ArdoiseTextStyles): Typography =
     Typography(
         displayLarge = styles.largeTitle,
@@ -268,7 +268,7 @@ fun ardoiseTypography(styles: ArdoiseTextStyles): Typography =
         labelSmall = styles.caption,
     )
 
-/** Bord surface-edge : invisible dans les thèmes standards, visible en contraste élevé. */
+/** surface-edge border: invisible in the standard themes, visible in high contrast. */
 @Composable
 @ReadOnlyComposable
 fun Modifier.ardoiseSurfaceEdge(shape: Shape = RectangleShape): Modifier {
@@ -278,9 +278,9 @@ fun Modifier.ardoiseSurfaceEdge(shape: Shape = RectangleShape): Modifier {
 }
 
 /**
- * Bord d'un menu (menu déroulant, menu du clic droit, popover) : un fin trait `line` dans les
- * thèmes standards, surface-edge en contraste élevé (un seul bord : il remplace
- * [ardoiseSurfaceEdge]). Comme `ardoiseMenuBorder` de Commons (« Ardoise separators »).
+ * Border of a menu (dropdown menu, right-click menu, popover): a thin `line` stroke in the standard
+ * themes, surface-edge in high contrast (a single border: it replaces [ardoiseSurfaceEdge]). Like
+ * Commons' `ardoiseMenuBorder` ("Ardoise separators").
  */
 @Composable
 @ReadOnlyComposable
@@ -293,9 +293,9 @@ fun ardoiseMenuBorder(): BorderStroke {
 }
 
 /**
- * Anneau de focus clavier (focus-ring) : un écart couleur bg puis l'anneau accent, autour de
- * l'élément et selon sa forme. À placer avant le `clickable` de l'élément. Sur le PC, la touche Tab
- * l'affiche.
+ * Keyboard focus ring (focus-ring): a bg-coloured gap then the accent ring, around the element and
+ * following its shape. To be placed before the `clickable` of the element. On the computer, the Tab
+ * key shows it.
  */
 fun Modifier.ardoiseFocusRing(colors: ArdoiseColors, shape: Shape): Modifier =
     this then
@@ -309,7 +309,7 @@ fun Modifier.ardoiseFocusRing(colors: ArdoiseColors, shape: Shape): Modifier =
             shape = shape,
         )
 
-/** Pour les tests : l'anneau de focus d'un élément est-il dessiné en ce moment ? */
+/** For the tests: is the focus ring of an element drawn right now? */
 val FocusRingShownKey = SemanticsPropertyKey<Boolean>("FocusRingShown")
 private var SemanticsPropertyReceiver.focusRingShown by FocusRingShownKey
 
@@ -354,9 +354,9 @@ private class FocusRingNode(
     private var focused = false
 
     /**
-     * Comme `:focus-visible` du web : l'anneau n'est dessiné que si le dernier geste est au clavier
-     * (Tab, flèches), jamais après un clic de souris. Lu dans le dessin et la sémantique, donc
-     * suivi (le mode d'entrée est un état).
+     * Like `:focus-visible` on the web: the ring is drawn only if the last gesture was on the
+     * keyboard (Tab, arrows), never after a mouse click. Read in the drawing and the semantics, so
+     * tracked (the input mode is a state).
      */
     private val shown: Boolean
         get() = focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard

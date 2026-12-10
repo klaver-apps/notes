@@ -135,8 +135,8 @@ class NoteEditorScreenTest {
     }
 
     /**
-     * The title of the document is the style of Ardoise of the maquette (30 sp, line of 36 sp), for
-     * a note and for a list; a long one wraps in a narrow panel and stays inside it (11).
+     * The title of the document is the style of Ardoise of the mockup (30 sp, line of 36 sp), for a
+     * note and for a list; a long one wraps in a narrow panel and stays inside it (11).
      */
     @Test
     fun theTitleOfTheDocumentIs30spAndAVeryLongOneWraps() {

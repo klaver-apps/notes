@@ -286,7 +286,7 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, anomalie 1): the data folder of a device is put back as it was
+     * Sous-étape 23 (review 22, anomaly 1): the data folder of a device is put back as it was
      * earlier (a backup of the system), then written so much that its revisions pass those the
      * other device had got. What it wrote since must reach the other device, and stay.
      */
@@ -525,9 +525,9 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Nouveau design, sous-étape 03: several notes open at once, one a tab. A note in a tab that is
-     * not shown, without a change of its own, shows what the phone changed at once, as the note of
-     * the tab shown (before: only the editor on screen followed its note).
+     * New design, sous-étape 03: several notes open at once, one a tab. A note in a tab that is not
+     * shown, without a change of its own, shows what the phone changed at once, as the note of the
+     * tab shown (before: only the editor on screen followed its note).
      */
     @Test
     fun aNoteInATabNotShownShowsAChangeOfThePhoneAtOnce() {
@@ -559,7 +559,7 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Nouveau design, sous-étape 03: a note changed on both sides while it is in a tab that is not
+     * New design, sous-étape 03: a note changed on both sides while it is in a tab that is not
      * shown, the change of the computer not saved yet (typed just as the tab was left): held, it is
      * saved a moment later, then what the phone sent is merged into it. Nothing is lost.
      */
@@ -596,7 +596,7 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Nouveau design, sous-étape 03: a note deleted for good on the phone closes its tab on the
+     * New design, sous-étape 03: a note deleted for good on the phone closes its tab on the
      * computer, shown or not, and is never written again by it.
      */
     @Test
@@ -627,8 +627,8 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Nouveau design, sous-étape 08, through a real synchronisation: the counts and the labels of
-     * the menu, the label shown, and the row of the phone follow what the phone does, with nobody
+     * New design, sous-étape 08, through a real synchronisation: the counts and the labels of the
+     * menu, the label shown, and the row of the phone follow what the phone does, with nobody
      * touching the window.
      */
     @Test
@@ -792,7 +792,7 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 8): what is kept for a forgotten phone (where the
+     * Sous-étape 23 (review 22, remark 8): what is kept for a forgotten phone (where the
      * synchronisation stood, a copy of each note as a base, the traces of deletion held back for
      * it) was kept for ever. It is erased once the phone has been forgotten for three months.
      */

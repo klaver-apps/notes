@@ -18,8 +18,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * L'anneau de focus ne s'affiche qu'après une navigation au clavier (principe de `:focus-visible`
- * du web), jamais après un clic de souris, et pareil pour tous les éléments qui ont l'anneau.
+ * The focus ring only shows after a keyboard navigation (the principle of `:focus-visible` on the
+ * web), never after a mouse click, and the same for all the elements that have the ring.
  */
 @OptIn(ExperimentalTestApi::class)
 class ArdoiseFocusRingTest {
@@ -70,7 +70,7 @@ class ArdoiseFocusRingTest {
         onNodeWithTag("row").performMouseInput { click() }
         waitForIdle()
         assertEquals(false, onNodeWithTag("row").ringShown())
-        // Tab : le focus passe à l'élément suivant, et l'anneau s'y affiche
+        // Tab: the focus moves to the next element, and the ring shows on it
         onNodeWithTag("row").performKeyInput { pressKey(Key.Tab) }
         waitForIdle()
         assertEquals(true, onNodeWithTag("icon").ringShown())

@@ -221,7 +221,7 @@ class DocumentViewerScreenTest {
     /**
      * 21c P1: at the default size of the window (three columns, the editor about 628 dp wide), the
      * bar of the edition mode ends with "Add pages…", "Done" and the menu ⋮, whole and inside the
-     * tab (`ebar` of the maquette), and the menu opens.
+     * tab (`ebar` of the mockup), and the menu opens.
      */
     @Test
     fun theMenuIsInTheBarOfTheEditionModeAtTheDefaultSize() =

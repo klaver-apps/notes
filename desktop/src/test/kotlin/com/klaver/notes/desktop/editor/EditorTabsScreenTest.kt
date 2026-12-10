@@ -55,9 +55,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The tabs of the editor in the main window (nouveau design, sous-étape 03), rendered off screen on
- * the sample notes, in French, with the interface of before (one editor over the screen, the one of
- * the tab shown): the editor of a tab goes on while another is shown, the window closed saves every
+ * The tabs of the editor in the main window (new design, sous-étape 03), rendered off screen on the
+ * sample notes, in French, with the interface of before (one editor over the screen, the one of the
+ * tab shown): the editor of a tab goes on while another is shown, the window closed saves every
  * tab, the locks close or keep the tabs.
  */
 @OptIn(ExperimentalTestApi::class)

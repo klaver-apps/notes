@@ -57,10 +57,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The buttons and the shortcuts of the window (nouveau design, sous-étape 07), rendered off screen
- * on the sample notes: the buttons of the menu on the left (new label, fold, the menu of a label),
- * the shortcuts of the tabs of the editor, where the focus goes, and the notes opened from outside
- * the window (system tray, second launch, notification of a reminder).
+ * The buttons and the shortcuts of the window (new design, sous-étape 07), rendered off screen on
+ * the sample notes: the buttons of the menu on the left (new label, fold, the menu of a label), the
+ * shortcuts of the tabs of the editor, where the focus goes, and the notes opened from outside the
+ * window (system tray, second launch, notification of a reminder).
  */
 @OptIn(ExperimentalTestApi::class)
 class ButtonsAndShortcutsTest {
@@ -158,7 +158,7 @@ class ButtonsAndShortcutsTest {
 
     /**
      * "Move to bin" of the menu of the editor puts the note in the bin and closes its tab, saved
-     * (the user did it: 11, décision de l'utilisateur); the other tabs stay.
+     * (the user did it: 11, decision of the user); the other tabs stay.
      */
     @Test
     fun deleteInTheMenuOfTheEditorClosesItsTab() =

@@ -378,8 +378,8 @@ class SyncService(
     private fun synchronise(store: DesktopSyncStore, connection: SyncConnection) {
         val id = connection.peer.id
         val session = SyncSession(store, localId, id, System::currentTimeMillis)
-        // NOTES_SYNC_TRACE=1 : le journal dit le type et la taille de chaque message, jamais son
-        // contenu
+        // NOTES_SYNC_TRACE=1: the log tells the type and the size of each message, never its
+        // content
         val trace: ((String) -> Unit)? =
             if (System.getenv("NOTES_SYNC_TRACE") == "1") {
                 { line -> AppLog.info("Synchro ${id.take(TRACE_ID_CHARS)} $line") }

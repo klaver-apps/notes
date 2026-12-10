@@ -16,10 +16,10 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Barre de défilement verticale d'Ardoise, à poser sur le bord de fin d'un contenu qui défile : le
- * pouce discret de `ScrollThumbDrawable` de Commons (fin, ink-secondary translucide au repos, plus
- * foncé au survol et quand on le tient), qu'on peut attraper et faire glisser, et un clic sur la
- * piste fait défiler d'une page. Rien tant que le contenu tient en entier.
+ * Vertical scrollbar of Ardoise, to lay on the end edge of a scrolling content: the discreet thumb
+ * of Commons' `ScrollThumbDrawable` (thin, translucent ink-secondary at rest, darker on hover and
+ * while held), which can be grabbed and dragged, and a click on the track scrolls by one page.
+ * Nothing as long as the whole content fits.
  *
  * The touch counterpart of Commons (`Modifier.verticalScrollbar`, `ArdoiseScrollbar.kt`, moved
  * there by 22b of `archive/document-scanning`) only shows where the scroll goes and is never held:
@@ -47,15 +47,15 @@ fun ArdoiseVerticalScrollbar(adapter: ScrollbarAdapter, modifier: Modifier = Mod
     )
 }
 
-/** La barre d'un contenu de `verticalScroll` ([ScrollState]). */
+/** The scrollbar of a `verticalScroll` content ([ScrollState]). */
 @Composable
 fun rememberArdoiseScrollbarAdapter(scroll: ScrollState): ScrollbarAdapter =
     remember(scroll) { ScrollStateScrollbarAdapter(scroll) }
 
 /**
- * La barre d'une grille en maçonnerie ([LazyStaggeredGridState]), que Compose ne fournit pas
- * (listes et grilles seulement) : la hauteur des éléments qui ne sont pas composés est estimée par
- * celle, moyenne, des éléments affichés.
+ * The scrollbar of a masonry grid ([LazyStaggeredGridState]), which Compose does not provide (lists
+ * and grids only): the height of the items that are not composed is estimated by the average height
+ * of the items shown.
  */
 @Composable
 fun rememberArdoiseScrollbarAdapter(grid: LazyStaggeredGridState): ScrollbarAdapter =
@@ -77,15 +77,15 @@ private class ScrollStateScrollbarAdapter(private val scroll: ScrollState) : Scr
 }
 
 /**
- * Les éléments affichés donnent la hauteur moyenne d'un élément (les colonnes comprises : la
- * hauteur qu'ils couvrent divisée par leur nombre) ; ceux d'avant et d'après sont comptés à cette
- * hauteur. Les positions des éléments partent du début du contenu après la marge du haut
- * (`viewportStartOffset` est négatif de cette marge).
+ * The items shown give the average height of an item (columns included: the height they cover
+ * divided by their number); those before and after are counted at that height. The positions of the
+ * items start from the beginning of the content after the top margin (`viewportStartOffset` is
+ * minus that margin).
  */
 private class StaggeredGridScrollbarAdapter(private val grid: LazyStaggeredGridState) :
     ScrollbarAdapter {
 
-    /** Ce qui défile avant le haut de la vue, le contenu en entier, la hauteur d'un élément. */
+    /** What scrolls before the top of the view, the whole content, the height of an item. */
     private class Estimate(val scrolled: Double, val content: Double, val perItem: Double)
 
     private fun estimate(): Estimate? {
@@ -117,10 +117,10 @@ private class StaggeredGridScrollbarAdapter(private val grid: LazyStaggeredGridS
         val estimate = estimate() ?: return
         val distance = scrollOffset - estimate.scrolled
         if (abs(distance) <= viewportSize) {
-            // Le pouce glissé : les éléments suivent au pixel près
+            // The thumb dragged: the items follow to the pixel
             grid.scrollBy(distance.toFloat())
         } else {
-            // Loin (un clic sur la piste, un grand saut) : l'élément estimé à cette place
+            // Far (a click on the track, a big jump): the item estimated at that place
             val total = grid.layoutInfo.totalItemsCount
             val index = (scrollOffset / estimate.perItem).toInt().coerceIn(0, max(0, total - 1))
             grid.scrollToItem(index, (scrollOffset - index * estimate.perItem).toInt())
@@ -128,9 +128,8 @@ private class StaggeredGridScrollbarAdapter(private val grid: LazyStaggeredGridS
     }
 }
 
-// Pouce de ScrollThumbDrawable de Commons (constantes de son code, pas des jetons Ardoise) : 6 dp
-// de large à 5 dp du bord de fin, 48 dp de haut au moins, ink-secondary à 30 % au repos et 60 %
-// quand on le tient
+// Thumb of Commons' ScrollThumbDrawable (constants of its code, not Ardoise tokens): 6 dp wide at
+// 5 dp from the end edge, at least 48 dp high, ink-secondary at 30% at rest and 60% while held
 private val THUMB_WIDTH = 6.dp
 private val THUMB_END_INSET = 5.dp
 private val THUMB_MIN_HEIGHT = 48.dp

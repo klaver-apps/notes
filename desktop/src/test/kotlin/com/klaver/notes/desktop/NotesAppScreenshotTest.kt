@@ -23,10 +23,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Tests d'interface rendus hors écran (aucune fenêtre ouverte), comparés aux images de référence de
- * desktop/src/screenshots : `./gradlew :desktop:recordRoborazziJvm` pour les enregistrer,
- * `./gradlew :desktop:verifyRoborazziJvm` pour vérifier. L'écran principal a ses propres tests
- * (`main/`).
+ * Interface tests rendered offscreen (no window opened), compared to the reference images of
+ * desktop/src/screenshots: `./gradlew :desktop:recordRoborazziJvm` to record them, `./gradlew
+ * :desktop:verifyRoborazziJvm` to verify. The main screen has its own tests (`main/`).
  */
 @OptIn(ExperimentalTestApi::class)
 class NotesAppScreenshotTest {
@@ -40,14 +39,14 @@ class NotesAppScreenshotTest {
 
     @After fun restoreLocale() = Locale.setDefault(defaultLocale)
 
-    /** Premier lancement : aucune note. */
+    /** First launch: no note. */
     @Test fun emptyWindowLight() = capture(darkTheme = false, name = "NotesApp_empty_light")
 
     @Test fun emptyWindowDark() = capture(darkTheme = true, name = "NotesApp_empty_dark")
 
     /**
-     * L'écran des appareils, ouvert depuis les réglages (section « Synchronisation ») quand la
-     * synchro tourne, comme sur le téléphone.
+     * The devices screen, opened from the settings ("Synchronisation" section) when the sync is
+     * running, as on the phone.
      */
     @Test
     fun devicesScreenOpensThePairingWhileItIsShown() {

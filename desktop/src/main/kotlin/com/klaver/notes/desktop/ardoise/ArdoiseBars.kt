@@ -64,30 +64,25 @@ import com.klaver.notes.desktop.resources.close
 import com.klaver.notes.desktop.resources.more_options
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Une action de barre (barre du haut ou barre d'outils flottante) : icône seule, toujours libellée.
- */
+/** A bar action (top bar or floating toolbar): icon only, always labelled. */
 data class ArdoiseBarAction(
     val icon: ImageVector,
     val label: String,
     val onClick: () -> Unit,
-    /** Action à deux états : `true` / `false` ; `null` pour une action simple. */
+    /** Two-state action: `true` / `false`; `null` for a simple action. */
     val selected: Boolean? = null,
     val selectedIcon: ImageVector = icon,
 )
 
-/**
- * Le bouton de navigation de la barre du haut : retour (écran secondaire) ou fermer (écran de
- * tâche).
- */
+/** The navigation button of the top bar: back (secondary screen) or close (task screen). */
 enum class ArdoiseTopBarNavigation {
     Back,
     Close,
 }
 
 /**
- * Couleurs de la barre du haut : fond bg au repos, `bar` sous le contenu qui défile ; ink, jamais
- * l'accent.
+ * Colours of the top bar: bg background at rest, `bar` under the scrolling content; ink, never the
+ * accent.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,11 +98,11 @@ fun ardoiseTopAppBarColors(): TopAppBarColors {
 }
 
 /**
- * Barre du haut (TopAppBar) : titre (la section, pas le nom de l'app), [navigation] à gauche, deux
- * [actions] au plus, le reste dans un [menu] ouvert par « Plus d'options ». [large] : grand titre
- * (écrans racine et Réglages), replié au défilement avec [scrollBehavior]. Quand le contenu passe
- * dessous ([scrolled], ou [scrollBehavior]), elle prend la couleur `bar` et un trait `line` dessous
- * (« Ardoise separators » de Commons).
+ * Top bar (TopAppBar): title (the section, not the name of the app), [navigation] on the left, two
+ * [actions] at most, the rest in a [menu] opened by "More options". [large]: large title (root
+ * screens and Settings), collapsed on scroll with [scrollBehavior]. When the content passes under
+ * it ([scrolled], or [scrollBehavior]), it takes the `bar` colour and a `line` stroke underneath
+ * (Commons' "Ardoise separators").
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -188,8 +183,8 @@ fun ArdoiseTopAppBar(
 }
 
 /**
- * Un trait `line` sous la barre du haut une fois que le contenu passe dessous, avec la couleur
- * `bar`, invisible au repos (`TopAppBarScrollLine` de Commons, « Ardoise separators »).
+ * A `line` stroke under the top bar once the content passes under it, with the `bar` colour,
+ * invisible at rest (Commons' `TopAppBarScrollLine`, "Ardoise separators").
  */
 @Composable
 fun ArdoiseTopBarScrollLine(scrolled: Boolean, modifier: Modifier = Modifier) {
@@ -211,7 +206,7 @@ fun ArdoiseTopBarScrollLine(scrolled: Boolean, modifier: Modifier = Modifier) {
 /** Tag of the line under the top bar, for the tests. */
 const val TOP_BAR_LINE_TAG = "ardoise-top-bar-line"
 
-/** Pour les tests : le trait sous la barre du haut est-il montré (le contenu passe dessous) ? */
+/** For the tests: is the line under the top bar shown (the content passes under it)? */
 val TopBarLineShownKey = SemanticsPropertyKey<Boolean>("TopBarLineShown")
 
 private const val TOP_BAR_SCROLLED = 0.01f
@@ -220,8 +215,8 @@ private const val TOP_BAR_LINE_MILLIS = 250
 private const val MAX_TOP_BAR_ACTIONS = 2
 
 /**
- * Bouton « Plus d'options » (`more_vert`) qui ouvre un menu ; [header] au-dessus des éléments (les
- * dates d'une note), [tint] : l'encre du bouton sur une couleur de note.
+ * "More options" button (`more_vert`) that opens a menu; [header] above the items (the dates of a
+ * note), [tint]: the ink of the button on a note colour.
  */
 @Composable
 fun ArdoiseOverflowMenu(
@@ -248,8 +243,8 @@ fun ArdoiseOverflowMenu(
 }
 
 /**
- * Bouton d'action flottant (Fab) : fab (56dp), radius-lg, accent, ombre shadow-float. [label] est
- * toujours le nom accessible ; avec [extended], il est aussi affiché.
+ * Floating action button (Fab): fab (56dp), radius-lg, accent, shadow-float shadow. [label] is
+ * always the accessible name; with [extended], it is also shown.
  */
 @Composable
 fun ArdoiseFab(
@@ -297,8 +292,8 @@ fun ArdoiseFab(
 }
 
 /**
- * Barre d'outils flottante (FloatingToolbar) : 2 à 4 actions en pilule `bar`, et [primary] (le FAB)
- * accolé pour l'action principale. Le contenu garde floating-bar-clearance de marge en bas.
+ * Floating toolbar (FloatingToolbar): 2 to 4 actions in a `bar` pill, and [primary] (the FAB) next
+ * to it for the main action. The content keeps a floating-bar-clearance margin at the bottom.
  */
 @Composable
 fun ArdoiseFloatingToolbar(
@@ -339,15 +334,15 @@ fun ArdoiseFloatingToolbar(
 
 private const val MAX_TOOLBAR_ACTIONS = 4
 
-/** Place de la coche devant un titre de groupe à cocher : icône et marge de l'élément de menu. */
+/** Room for the check mark before a checkable group title: icon and margin of the menu item. */
 private val MENU_CHECK_INSET = 36.dp
 
 /**
- * Un élément de menu. Un élément [destructive] est en danger, dernier et seul dans son groupe.
- * [checked] : choix d'un groupe à cocher (coche devant le choix fait, place gardée devant les
- * autres). [header] : titre de groupe (« Trier par… »), en caption, sans action. [supportingText] :
- * une seconde ligne en caption ink-secondary (la taille et l'usage d'un choix) ; [selected] : le
- * choix en cours, libellé en semi-gras sur surface-high (comme Commons).
+ * A menu item. A [destructive] item is in danger colour, last and alone in its group. [checked]:
+ * choice of a checkable group (check mark before the chosen one, room kept before the others).
+ * [header]: group title ("Sort by…"), in caption, without action. [supportingText]: a second line
+ * in caption ink-secondary (the size and the use of a choice); [selected]: the current choice,
+ * label in semi-bold on surface-high (as in Commons).
  */
 data class ArdoiseMenuItem(
     val label: String,
@@ -361,15 +356,15 @@ data class ArdoiseMenuItem(
     val selected: Boolean = false,
 ) {
     companion object {
-        /** Un titre de groupe. */
+        /** A group title. */
         fun header(label: String) = ArdoiseMenuItem(label, onClick = {}, header = true)
     }
 }
 
 /**
- * Menu (Menu) : surface-raised, radius-md, ombre shadow-float, fin bord `line` (surface-edge en
- * contraste élevé), largeur menu-min-width à menu-max-width, éléments de touch-min en body,
- * séparateur `line` de toute la largeur entre les groupes.
+ * Menu (Menu): surface-raised, radius-md, shadow-float shadow, thin `line` border (surface-edge in
+ * high contrast), width menu-min-width to menu-max-width, touch-min items in body, full-width
+ * `line` separator between the groups.
  */
 @Composable
 fun ArdoiseDropdownMenu(
@@ -408,9 +403,9 @@ fun ArdoiseDropdownMenu(
 }
 
 /**
- * Popover : un contenu libre (calendrier…) ouvert sous son ancre (au-dessus faute de place), avec
- * la surface, le bord et l'ombre d'un menu ; Échap ou un clic au dehors le ferme. Un `Popup` et non
- * un `DropdownMenu` : celui-ci mesure son contenu par intrinsèques, que les listes lazy refusent.
+ * Popover: free content (calendar…) opened under its anchor (above it when there is no room), with
+ * the surface, the border and the shadow of a menu; Escape or a click outside closes it. A `Popup`
+ * and not a `DropdownMenu`: the latter measures its content by intrinsics, which lazy lists refuse.
  */
 @Composable
 fun ArdoisePopover(
@@ -439,9 +434,7 @@ fun ArdoisePopover(
     }
 }
 
-/**
- * Sous l'ancre, alignée sur son début ; au-dessus si la place manque ; toujours dans la fenêtre.
- */
+/** Under the anchor, aligned on its start; above it if there is no room; always in the window. */
 private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -465,10 +458,7 @@ private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
     }
 }
 
-/**
- * Le même menu, posé dans la page (sans fenêtre surgissante) : pour la galerie et les tests
- * d'images.
- */
+/** The same menu, laid in the page (without a popup window): for the gallery and image tests. */
 @Composable
 fun ArdoiseMenuPanel(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = Modifier) {
     Surface(

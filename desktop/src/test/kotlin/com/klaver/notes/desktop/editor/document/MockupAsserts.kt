@@ -11,7 +11,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import kotlin.math.max
 import org.junit.Assert.assertTrue
 
-// What the tests of the gaps to the maquette (21d) read on the images of the nodes.
+// What the tests of the gaps to the mockup (21d) read on the images of the nodes.
 
 /** The colour most of the pixels of [node] have (the background of a badge). */
 internal fun mainColor(node: SemanticsNodeInteraction): Color =

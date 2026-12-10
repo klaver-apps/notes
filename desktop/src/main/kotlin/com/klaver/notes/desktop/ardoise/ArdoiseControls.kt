@@ -34,10 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-/**
- * Couleurs de l'interrupteur : éteint surface-high et bord line-strong, allumé accent avec une
- * coche.
- */
+/** Colours of the switch: off surface-high and line-strong border, on accent with a check mark. */
 @Composable
 fun ardoiseSwitchColors(): SwitchColors {
     val colors = ArdoiseTheme.colors
@@ -58,8 +55,8 @@ fun ardoiseSwitchColors(): SwitchColors {
 }
 
 /**
- * La coche du pouce, toujours affichée quand l'interrupteur est allumé (l'état ne tient pas qu'à la
- * couleur).
+ * The check mark of the thumb, always shown when the switch is on (the state does not rest on the
+ * colour alone).
  */
 fun ardoiseSwitchThumb(checked: Boolean): (@Composable () -> Unit)? =
     if (checked) {
@@ -72,7 +69,7 @@ fun ardoiseSwitchThumb(checked: Boolean): (@Composable () -> Unit)? =
         }
     } else null
 
-/** Interrupteur Ardoise (Switch). */
+/** Ardoise switch (Switch). */
 @Composable
 fun ArdoiseSwitch(
     checked: Boolean,
@@ -90,7 +87,7 @@ fun ArdoiseSwitch(
     )
 }
 
-/** Couleurs de la case à cocher : bord line-strong, coche on-accent sur accent. */
+/** Colours of the checkbox: line-strong border, on-accent check mark on accent. */
 @Composable
 fun ardoiseCheckboxColors(): CheckboxColors {
     val colors = ArdoiseTheme.colors
@@ -103,7 +100,7 @@ fun ardoiseCheckboxColors(): CheckboxColors {
     )
 }
 
-/** Case à cocher Ardoise (Checkbox). */
+/** Ardoise checkbox (Checkbox). */
 @Composable
 fun ArdoiseCheckbox(
     checked: Boolean,
@@ -120,7 +117,7 @@ fun ArdoiseCheckbox(
     )
 }
 
-/** Couleurs du bouton radio : anneau line-strong, accent quand sélectionné. */
+/** Colours of the radio button: line-strong ring, accent when selected. */
 @Composable
 fun ardoiseRadioButtonColors(): RadioButtonColors {
     val colors = ArdoiseTheme.colors
@@ -133,8 +130,7 @@ fun ardoiseRadioButtonColors(): RadioButtonColors {
 }
 
 /**
- * Une option radio (Radio) : toute la ligne (touch-min) est sélectionnable. Dans un
- * `selectableGroup()`.
+ * A radio option (Radio): the whole row (touch-min) is selectable. Inside a `selectableGroup()`.
  */
 @Composable
 fun ArdoiseRadioRow(
@@ -174,8 +170,8 @@ fun ArdoiseRadioRow(
 }
 
 /**
- * Puce de filtre (Chip, `Widget.Ardoise.Chip.Filter`) : control-sm, radius-sm, bord line-strong,
- * libellé en label ; sélectionnée en accent-soft avec une coche.
+ * Filter chip (Chip, `Widget.Ardoise.Chip.Filter`): control-sm, radius-sm, line-strong border, text
+ * in label; when selected, accent-soft with a check mark.
  */
 @Composable
 fun ArdoiseChip(
@@ -236,8 +232,8 @@ fun ArdoiseChip(
 }
 
 /**
- * Puce d'information (`Widget.Ardoise.Chip.Assist` : pièce jointe, rappel, étiquette) :
- * surface-high, ink, sans bordure, radius-sm, icône icon-small en ink-secondary.
+ * Information chip (`Widget.Ardoise.Chip.Assist`: attachment, reminder, label): surface-high, ink,
+ * without border, radius-sm, icon-small icon in ink-secondary.
  */
 @Composable
 fun ArdoiseInfoChip(
@@ -273,8 +269,8 @@ fun ArdoiseInfoChip(
 }
 
 /**
- * Contrôle segmenté (SegmentedControl) : choix exclusif entre 2 et 4 options courtes. Piste
- * surface-high en pilule, segment actif accent-soft, control-md.
+ * Segmented control (SegmentedControl): exclusive choice between 2 and 4 short options.
+ * surface-high pill track, accent-soft active segment, control-md.
  */
 @Composable
 fun ArdoiseSegmentedControl(

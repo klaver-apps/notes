@@ -13,8 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Le générateur d'Ardoise, sur une copie des vraies ressources de Commons et de Notes (dans un
- * dossier temporaire : `../commons` n'est jamais modifié par les tests).
+ * The Ardoise generator, on a copy of the real resources of Commons and of Notes (in a temporary
+ * folder: `../commons` is never modified by the tests).
  */
 class ArdoiseGeneratorTest {
     private val root = File(System.getProperty("user.dir")).parentFile
@@ -25,7 +25,7 @@ class ArdoiseGeneratorTest {
     @After fun cleanUp() = temp.deleteRecursively().let {}
 
     /**
-     * Copie les ressources de Commons utiles au générateur (sans les langues : seulement `values`).
+     * Copies the resources of Commons the generator needs (without the languages: only `values`).
      */
     private fun copyCommons(): File {
         val target = File(temp, "commons-res")

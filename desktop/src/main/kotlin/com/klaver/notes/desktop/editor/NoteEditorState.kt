@@ -690,8 +690,8 @@ class NoteEditorState(
 
     /**
      * Saves the note now instead of a moment after its last change, without waiting for the save:
-     * its tab is left, another screen takes the place of the editor, the app is locked (nouveau
-     * design, sous-étape 03). Nothing is written if nothing changed.
+     * its tab is left, another screen takes the place of the editor, the app is locked (new design,
+     * sous-étape 03). Nothing is written if nothing changed.
      */
     fun saveNow() {
         if (isClosed) return

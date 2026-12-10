@@ -40,22 +40,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toUpperCase
 
 /*
- * Composants du menu de navigation à gauche de l'app PC (maquette `archive/design/app-linux/maquette.html`,
- * classes `.nav`, `.nav.dev`, `.lblhead`, `.mini`). Ils reçoivent leurs textes en paramètre. Le PC
- * a une souris : l'état de survol est dessiné (fond `hover`), et les cibles suivent la maquette
- * (36 dp pour une ligne, 24 dp pour un petit bouton), pas les 48 dp du tactile.
+ * Components of the navigation menu on the left of the Linux app (mockup
+ * `archive/design/app-linux/maquette.html`, classes `.nav`, `.nav.dev`, `.lblhead`, `.mini`). They
+ * receive their texts as parameters. The computer has a mouse: the hover state is drawn (`hover`
+ * background), and the targets follow the mockup (36 dp for a row, 24 dp for a small button), not
+ * the 48 dp of touch.
  */
 
-/** Le texte d'un style avec la graisse [weight] (un jeton d'`ArdoiseIntegers`). */
+/** The text of a style with the [weight] font weight (a token of `ArdoiseIntegers`). */
 internal fun TextStyle.withWeight(weight: Int): TextStyle = copy(fontWeight = FontWeight(weight))
 
 /**
- * Ligne du menu de navigation (`.nav`) : icône, texte, [count] (compteur) à droite. [selected] :
- * fond accent-soft, texte on-accent-soft en semibold, annoncée comme sélectionnée ; survol : fond
- * hover. Hauteur nav-row-height, radius-sm. [compact] (menu replié d'une fenêtre étroite) : l'icône
- * seule, centrée ; [text] est alors son nom accessible et son infobulle. [badge] : une pastille
- * pleine (accent) au coin de l'icône repliée, pour un nombre qui doit se voir même replié (les
- * onglets ouverts) ; sans effet sur la ligne dépliée.
+ * Row of the navigation menu (`.nav`): icon, text, [count] (counter) on the right. [selected]:
+ * accent-soft background, on-accent-soft text in semibold, announced as selected; hover: hover
+ * background. Height nav-row-height, radius-sm. [compact] (collapsed menu of a narrow window): the
+ * icon alone, centred; [text] is then its accessible name and its tooltip. [badge]: a filled
+ * (accent) badge at the corner of the collapsed icon, for a number that must show even when
+ * collapsed (the open tabs); no effect on the expanded row.
  */
 @Composable
 fun ArdoiseNavRow(
@@ -139,10 +140,10 @@ fun ArdoiseNavRow(
 }
 
 /**
- * Ligne « appareil » en bas du menu (`.nav.dev`) : petite icône, texte secondaire, [state] (« À
- * jour ») à droite en caption. Un seul clic, sans état sélectionné : elle ouvre l'écran des
- * appareils. [compact] : l'icône seule, [text] et [state] dans son nom et son infobulle. [warning]
- * : [state] en warning (`.nav.dev.warn`, « À mettre à jour »).
+ * "Device" row at the bottom of the menu (`.nav.dev`): small icon, secondary text, [state] ("Up to
+ * date") on the right in caption. A single click, without a selected state: it opens the devices
+ * screen. [compact]: the icon alone, [text] and [state] in its name and its tooltip. [warning]:
+ * [state] in warning (`.nav.dev.warn`, "To update").
  */
 @Composable
 fun ArdoiseDeviceRow(
@@ -214,7 +215,7 @@ fun ArdoiseDeviceRow(
     }
 }
 
-/** Une ligne du menu replié : [icon] centrée, [text] en infobulle. */
+/** A row of the collapsed menu: [icon] centred, [text] as the tooltip. */
 @Composable
 private fun CompactNavRow(text: String, modifier: Modifier, icon: @Composable BoxScope.() -> Unit) {
     ArdoiseTooltip(text) {
@@ -223,9 +224,9 @@ private fun CompactNavRow(text: String, modifier: Modifier, icon: @Composable Bo
 }
 
 /**
- * La pastille d'une ligne repliée : [text] en caption semibold, fond accent (on-accent-soft sur une
- * ligne [selected], dont le fond est déjà accent-soft), en haut à droite de l'icône. Le nombre est
- * déjà dans le nom de la ligne : la pastille n'est pas lue à part.
+ * The badge of a collapsed row: [text] in caption semibold, accent background (on-accent-soft on a
+ * [selected] row, whose background is already accent-soft), at the top right of the icon. The
+ * number is already in the name of the row: the badge is not read on its own.
  */
 @Composable
 private fun BoxScope.NavBadge(text: String, selected: Boolean) {
@@ -252,9 +253,9 @@ private fun BoxScope.NavBadge(text: String, selected: Boolean) {
 }
 
 /**
- * En-tête d'une section du menu (`.lblhead` + `.cap`) : texte en capitales (caption de section,
- * ink-secondary, annoncé comme titre) et, à droite, des petits boutons ([actions], en général des
- * [ArdoiseMiniButton]).
+ * Header of a section of the menu (`.lblhead` + `.cap`): text in capitals (section caption,
+ * ink-secondary, announced as a heading) and, on the right, small buttons ([actions], usually
+ * [ArdoiseMiniButton]s).
  */
 @Composable
 fun ArdoiseNavSectionHeader(
@@ -285,9 +286,8 @@ fun ArdoiseNavSectionHeader(
 }
 
 /**
- * Titre de section d'une colonne (`.cap`) : texte en capitales (caption de section, ink-secondary,
- * annoncé comme titre) précédé d'une [icon] de icon-xs. Les marges autour sont celles de la
- * colonne.
+ * Section title of a column (`.cap`): text in capitals (section caption, ink-secondary, announced
+ * as a heading) preceded by an [icon] of icon-xs. The margins around it are those of the column.
  */
 @Composable
 fun ArdoiseSectionCaption(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
@@ -317,10 +317,10 @@ fun ArdoiseSectionCaption(text: String, modifier: Modifier = Modifier, icon: Ima
 }
 
 /**
- * Petit bouton icône carré de control-xs (`.mini`, et `.x` pour fermer un onglet) : [label] est son
- * nom accessible et son infobulle ([tooltip] : une autre infobulle, avec le raccourci du bouton).
- * Sans fond au repos ; au survol, fond hover et icône en [hoverTint]. [tint] : l'icône au repos
- * (ink-tertiary pour un `.mini`, ink-secondary pour un `.x`).
+ * Small square icon button of control-xs (`.mini`, and `.x` to close a tab): [label] is its
+ * accessible name and its tooltip ([tooltip]: another tooltip, with the shortcut of the button). No
+ * background at rest; on hover, hover background and icon in [hoverTint]. [tint]: the icon at rest
+ * (ink-tertiary for a `.mini`, ink-secondary for a `.x`).
  */
 @Composable
 fun ArdoiseMiniButton(

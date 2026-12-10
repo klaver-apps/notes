@@ -301,7 +301,7 @@ class MainScreenTest {
             assertEquals(NoteFolder.DELETED, model.searchFolder.value)
         }
 
-    /** The header of the maquette doesn't fold: its name and its search stay where they are. */
+    /** The header of the mockup doesn't fold: its name and its search stay where they are. */
     @Test
     fun theHeaderStaysWhileTheNotesScroll() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {

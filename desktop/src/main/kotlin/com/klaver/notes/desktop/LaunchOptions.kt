@@ -7,34 +7,34 @@ import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
 
 /**
- * Options de lancement de l'app desktop.
+ * Launch options of the desktop app.
  *
  * ```
- * --data-dir <dossier>      dossier de données (sinon $NOTES_DATA_DIR, sinon XDG, voir DataDirectory)
- * --headless                démarre sans fenêtre ; s'arrête sur SIGTERM ou SIGINT
- * --capture <fichier.png>   ouvre la fenêtre, enregistre le rendu de son contenu en PNG, puis quitte
- * --capture-delay <ms>      délai avant la capture (défaut 1500)
- * --sync-port <port>        port TCP de la synchro (défaut 47231 ; 0 : choisi par le système)
- * --no-discovery            n'annonce pas l'app sur le réseau local (mDNS)
- * --no-sync                 n'écoute pas le réseau du tout
- * --devices                 ouvre la fenêtre sur l'écran des appareils
- * --settings                ouvre la fenêtre sur les réglages
- * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données (liste :
- *                           ControlSocket.COMMANDS et TRIAL_COMMANDS, reprise par l'aide)
- * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
- * --trial                   dossier d'essai : marque un dossier de données neuf (jamais celui de
- *                           l'utilisateur), où les commandes d'essai de --control sont acceptées
- * --sample-data             remplit une base vide avec le jeu de notes d'essai
- * --theme <choix>           thème forcé : system (celui de la session), light ou dark ; sans : celui des réglages
- * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
- * --background              démarre dans la barre système, sans fenêtre (démarrage avec la session)
- * --new-note                ouvre la fenêtre sur une nouvelle note (celle de l'app déjà lancée s'il y en a une)
- * --window-system <choix>   boîte à outils de la fenêtre : auto (défaut, X11), wayland ou x11 (sous-étape 24b)
- * --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15, ou 115 %) ; défaut : l'échelle du bureau
- * --help                    affiche l'aide
+ * --data-dir <folder>       data folder (else $NOTES_DATA_DIR, else XDG, see DataDirectory)
+ * --headless                starts without a window; stops on SIGTERM or SIGINT
+ * --capture <file.png>      opens the window, saves the rendering of its content as PNG, then quits
+ * --capture-delay <ms>      delay before the capture (default 1500)
+ * --sync-port <port>        TCP port of the sync (default 47231; 0: chosen by the system)
+ * --no-discovery            does not announce the app on the local network (mDNS)
+ * --no-sync                 does not listen to the network at all
+ * --devices                 opens the window on the devices screen
+ * --settings                opens the window on the settings
+ * --control <command>       sends a command to the app already running with this data folder (list:
+ *                           ControlSocket.COMMANDS and TRIAL_COMMANDS, repeated by the help)
+ * --key-store <choice>      where to keep the data key: auto (default), wallet or file
+ * --trial                   trial folder: marks a new data folder (never the user's), where the
+ *                           trial commands of --control are accepted
+ * --sample-data             fills an empty database with the set of trial notes
+ * --theme <choice>          forced theme: system (the session's), light or dark; without: the settings'
+ * --open-note <identity>    opens this note in the editor at launch
+ * --background              starts in the system tray, without a window (startup with the session)
+ * --new-note                opens the window on a new note (the one of the app already launched if any)
+ * --window-system <choice>  toolkit of the window: auto (default, X11), wayland or x11 (sous-étape 24b)
+ * --ui-scale <factor>       enlarges the content of the window (1.15, or 115 %); default: the desktop's scale
+ * --help                    shows the help
  * ```
  *
- * Chaque option avec valeur accepte aussi la forme `--option=valeur`.
+ * Each option with a value also accepts the form `--option=value`.
  */
 data class LaunchOptions(
     val dataDir: File? = null,
@@ -49,20 +49,20 @@ data class LaunchOptions(
     val control: String? = null,
     val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
     val sampleData: Boolean = false,
-    /** Marque le dossier de données comme dossier d'essai (sous-étape 23). */
+    /** Marks the data folder as a trial folder (sous-étape 23). */
     val trial: Boolean = false,
-    /** Thème forcé (essais, captures) ; `null` : celui des réglages. */
+    /** Forced theme (trials, captures); `null`: the one of the settings. */
     val theme: ArdoiseThemeMode? = null,
     val openNote: String? = null,
-    /** Démarre sans fenêtre, dans la barre système (sous-étape 16). */
+    /** Starts without a window, in the system tray (sous-étape 16). */
     val background: Boolean = false,
-    /** Ouvre la fenêtre sur une nouvelle note. */
+    /** Opens the window on a new note. */
     val newNote: Boolean = false,
-    /** La boîte à outils de la fenêtre (sous-étape 24b), choisie avant tout accès à AWT. */
+    /** The toolkit of the window (sous-étape 24b), chosen before any access to AWT. */
     val windowSystem: WindowSystem = WindowSystem.AUTO,
     /**
-     * Agrandissement du contenu de la fenêtre (densité de Compose) ; `null` : celui que demande le
-     * bureau ([DesktopScale]).
+     * Enlargement of the content of the window (Compose density); `null`: the one the desktop asks
+     * for ([DesktopScale]).
      */
     val uiScale: Float? = null,
     val help: Boolean = false,
@@ -137,9 +137,9 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                 .trimIndent()
 
         /**
-         * Lit les arguments ; lève [IllegalArgumentException] si l'un d'eux est invalide.
+         * Reads the arguments; throws [IllegalArgumentException] if one of them is invalid.
          *
-         * @param environment pour la valeur par défaut de `--key-store` (`NOTES_KEY_STORE`)
+         * @param environment for the default value of `--key-store` (`NOTES_KEY_STORE`)
          */
         fun parse(
             args: Array<String>,
@@ -236,7 +236,7 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                     throw IllegalArgumentException("Thème inconnu : $value (system, light, dark)")
             }
 
-        /** `1.15`, `1,15` ou `115 %` (de 0,5 à 4). */
+        /** `1.15`, `1,15` or `115 %` (from 0.5 to 4). */
         private fun parseScale(value: String): Float {
             val text = value.replace(" ", "").replace(',', '.')
             val scale =

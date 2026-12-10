@@ -37,9 +37,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The frame of the window (nouveau design, sous-étape 04), rendered off screen on the sample notes:
- * the menu on the left and where each of its rows leads, the list of the notes and the editor of
- * the tab shown side by side, the screens in place of both, and what a narrower window does.
+ * The frame of the window (new design, sous-étape 04), rendered off screen on the sample notes: the
+ * menu on the left and where each of its rows leads, the list of the notes and the editor of the
+ * tab shown side by side, the screens in place of both, and what a narrower window does.
  */
 @OptIn(ExperimentalTestApi::class)
 class MainFrameTest {
@@ -142,7 +142,7 @@ class MainFrameTest {
             assertEquals(ArdoiseDimens.sideWidth.value, list.left.value, 1f)
             onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
             awaitTag(EDITOR_TITLE_TAG)
-            // The list of the width of the maquette, the editor beside it
+            // The list of the width of the mockup, the editor beside it
             assertWidth(ArdoiseDimens.listPaneWidth, onNodeWithTag(NOTES_LIST_TAG))
             awaitCard(meeting)
             val editor = onNodeWithTag(EDITOR_TITLE_TAG).getBoundsInRoot()
@@ -329,7 +329,7 @@ class MainFrameTest {
 
     /**
      * Ctrl+W closes the tab that is on screen: in a narrow window with the list in front of the
-     * editor, the tab behind it is not seen, so it stays open (11, rapport de revue, remarque 5).
+     * editor, the tab behind it is not seen, so it stays open (11, rapport de revue, remark 5).
      */
     @Test
     fun ctrlWLeavesTheTabAloneWhileTheListIsInFrontOfTheEditor() =

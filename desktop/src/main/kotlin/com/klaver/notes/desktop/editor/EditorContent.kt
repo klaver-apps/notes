@@ -390,10 +390,10 @@ private fun LinkBubble(
 }
 
 /**
- * The labels of the note (`.chip` of the maquette), then "+ Label" (dashed); a click on either
- * opens the labels of the note (the dialog where they are given or taken away). [reminder], the
- * reminder of the note (sous-étape 17), comes first. Not editable in the bin. On a colour
- * ([tonal]), the labels are a wash of the [ink] of the note.
+ * The labels of the note (`.chip` of the mockup), then "+ Label" (dashed); a click on either opens
+ * the labels of the note (the dialog where they are given or taken away). [reminder], the reminder
+ * of the note (sous-étape 17), comes first. Not editable in the bin. On a colour ([tonal]), the
+ * labels are a wash of the [ink] of the note.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable

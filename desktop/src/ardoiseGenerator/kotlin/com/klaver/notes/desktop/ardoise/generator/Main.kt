@@ -4,18 +4,17 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * Générateur d'Ardoise pour l'app PC, lancé par la tâche Gradle `:desktop:generateArdoise`.
+ * Ardoise generator for the Linux app, run by the Gradle task `:desktop:generateArdoise`.
  *
- * Lit les sources d'Ardoise dans Commons (`../commons/commons/src/main/res`) et les ressources de
- * Notes (`android/src/main/res`), et écrit :
- * - du Kotlin (`--kotlin-out`) : couleurs, dimensions, valeurs entières et booléennes, typographie,
- *   courbes de mouvement, icônes ;
- * - des ressources Compose (`--resources-out`) : chaînes et traductions, police, et l'icône de
- *   l'app (`files/com.klaver.notes.svg`, depuis l'icône de lancement de Notes :
- *   [AppIconGenerator]).
+ * Reads the Ardoise sources in Commons (`../commons/commons/src/main/res`) and the resources of
+ * Notes (`android/src/main/res`), and writes:
+ * - Kotlin (`--kotlin-out`): colours, dimensions, integer and boolean values, typography, motion
+ *   curves, icons;
+ * - Compose resources (`--resources-out`): strings and translations, font, and the icon of the app
+ *   (`files/com.klaver.notes.svg`, from the launcher icon of Notes: [AppIconGenerator]).
  *
- * Rien n'est recopié à la main : la sortie est refaite à chaque changement de Commons ou de Notes.
- * Toute ressource Ardoise que le générateur ne sait pas traduire le fait échouer.
+ * Nothing is copied by hand: the output is made again at every change of Commons or of Notes. Any
+ * Ardoise resource the generator cannot translate makes it fail.
  */
 class ArdoiseGenerator(private val options: Options) {
     data class Options(
@@ -28,7 +27,7 @@ class ArdoiseGenerator(private val options: Options) {
         val resPackage: String,
     )
 
-    /** Génère tout ; renvoie un rapport lisible. */
+    /** Generates everything; returns a readable report. */
     fun run(): String {
         val sources = ArdoiseSources(options.commonsRes)
         val type = TypeGenerator(sources, options.packageName, options.resPackage)
@@ -43,8 +42,9 @@ class ArdoiseGenerator(private val options: Options) {
                 icons.generateNotesAliases(),
             )
 
-        // Thèmes et styles des vues Android : sans équivalent généré, les composants Compose du PC
-        // sont écrits à la main ; checkArdoiseSources signale tout changement de ces fichiers.
+        // Themes and styles of the Android views: with no generated equivalent, the Compose
+        // components of the computer are written by hand; checkArdoiseSources reports any change of
+        // these files.
         listOf("ardoise_themes.xml", "ardoise_components.xml").forEach { name ->
             sources.byQualifier.values
                 .flatten()

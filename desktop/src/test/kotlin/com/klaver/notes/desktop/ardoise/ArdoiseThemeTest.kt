@@ -53,11 +53,11 @@ class ArdoiseThemeTest {
         assertNotEquals(light.accent, ocean.accent)
         assertEquals(light.bg, ocean.bg)
         assertEquals(ArdoiseAccent.Ocean.roles(false, false).accent, ocean.accent)
-        // Alias : mêmes couleurs que leur cible
+        // Aliases: same colours as their target
         assertEquals(light.inkSecondary, light.placeholder)
         assertEquals(light.accent, light.link)
         assertEquals(light.accentSoft, light.selection)
-        // Le jeton surface-edge n'est visible qu'en contraste élevé
+        // The surface-edge token is only visible in high contrast
         assertEquals(0f, light.surfaceEdge.alpha)
         assertEquals(1f, lightHc.surfaceEdge.alpha)
     }
@@ -88,13 +88,13 @@ class ArdoiseThemeTest {
         setContent {
             ArdoiseTheme(darkTheme = false) {
                 androidx.compose.foundation.layout.Column {
-                    // Chaîne de Commons dont Notes se sert
+                    // String of Commons that Notes uses
                     Text(stringResource(Res.string.undo))
-                    // %s non numéroté de Commons, numéroté par le générateur
+                    // Unnumbered %s of Commons, numbered by the generator
                     Text(stringResource(Res.string.field_optional, "Titre"))
-                    // Pluriel de Notes
+                    // Plural of Notes
                     Text(pluralStringResource(Res.plurals.notes_selected, 3, 3))
-                    // Apostrophe échappée (\') dans le fichier Android
+                    // Escaped apostrophe (\') in the Android file
                     Text(stringResource(Res.string.always_show_search_bar_hint))
                 }
             }

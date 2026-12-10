@@ -167,7 +167,7 @@ const val EDITOR_DATES_TAG = "editor-dates"
 private data class NotePick(val link: StyleRun?)
 
 /**
- * The editor of a note (sous-étape 10), the one of [tab], as the panel of the maquette (nouveau
+ * The editor of a note (sous-étape 10), the one of [tab], as the panel of the mockup (nouveau
  * design, sous-étape 06): a toolbar at the top (undo, redo, the styles of the text, then pin,
  * reminder, colours, attachments and the menu), then the document in the middle: its dates, its
  * title, its labels and its reminder, the text with its formatting (keyboard shortcuts, links) or
@@ -215,7 +215,7 @@ private fun NoteEditorScreen(
     val note = state.note
     val isDefaultColor = note.color == Note.COLOR_DEFAULT
     // The colour of the note on the whole panel (decision of 14/11/2026); without one, the surface
-    // of the cards and of the document of the maquette
+    // of the cards and of the document of the mockup
     val background = noteColor(note.color, colors.isDark, colors.surface)
     // On a colour, the colours of the theme that read on it (as
     // setControlsContrastColorForAllViews)
@@ -1153,7 +1153,7 @@ private fun listActions(
 private class AttachActions(val controller: AttachmentsController?, val onLinkNote: (() -> Unit)?)
 
 /**
- * The toolbar of the editor (`.edbar` of the maquette), in place of the top and bottom bars of
+ * The toolbar of the editor (`.edbar` of the mockup), in place of the top and bottom bars of
  * before: undo, redo | bold, italic, strikethrough, monospace, link (a note) — then pin, reminder,
  * colours, attach and the menu (⋮). Its buttons of the text don't take the focus from it (its
  * selection stays), as the buttons of the bar of Android don't close the keyboard. In a panel too
@@ -1475,7 +1475,7 @@ internal fun TitleField(
     focusRequester: FocusRequester,
     onEnter: () -> Unit,
     modifier: Modifier = Modifier,
-    /** The style of the title: the one of the document of the maquette (30 sp) by default. */
+    /** The style of the title: the one of the document of the mockup (30 sp) by default. */
     textStyle: TextStyle = ArdoiseTheme.textStyles.documentTitle,
     /** The margins around it, those of the fields of the document by default. */
     padding: PaddingValues =
@@ -1574,8 +1574,8 @@ const val EDITOR_SEARCH_FIELD_TAG = "editor-search"
 const val EDITOR_SCROLLBAR_TAG = "editor-scrollbar"
 
 /**
- * The margins of the document (`.doc`, 36 of the maquette, space-10): the edge of the document,
- * then those of its fields (title, text, labels, list), which have space-6 of their own.
+ * The margins of the document (`.doc`, 36 of the mockup, space-10): the edge of the document, then
+ * those of its fields (title, text, labels, list), which have space-6 of their own.
  */
 internal val DOC_FIELD_MARGIN = ArdoiseDimens.space6
 private val DOC_MARGIN = ArdoiseDimens.space10 - DOC_FIELD_MARGIN

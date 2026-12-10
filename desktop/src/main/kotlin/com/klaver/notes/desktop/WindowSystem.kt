@@ -4,25 +4,25 @@ import java.awt.Toolkit
 import java.io.File
 
 /**
- * Comment la fenêtre de l'app atteint l'écran (sous-étape 24b).
+ * How the window of the app reaches the screen (sous-étape 24b).
  *
- * Sous Plasma Wayland, une fenêtre AWT passe d'ordinaire par XWayland (`XToolkit`) : à une échelle
- * fractionnaire (1,15), l'app dessine à l'échelle 1 et KWin agrandit l'image, d'où un rendu flou.
- * La boîte à outils Wayland du JBR (`WLToolkit`) parle directement au compositeur : l'app dessine à
- * l'échelle entière supérieure (2) et KWin réduit l'image, comme macOS, ce qui reste net.
+ * Under Plasma Wayland, an AWT window usually goes through XWayland (`XToolkit`): at a fractional
+ * scale (1.15), the app draws at scale 1 and KWin enlarges the image, hence a blurry rendering. The
+ * Wayland toolkit of the JBR (`WLToolkit`) talks directly to the compositor: the app draws at the
+ * next whole scale (2) and KWin shrinks the image, as macOS does, which stays sharp.
  */
 enum class WindowSystem {
-    /** Le choix par défaut de l'app (voir [WindowSystems.DEFAULT_AUTO]). */
+    /** The default choice of the app (see [WindowSystems.DEFAULT_AUTO]). */
     AUTO,
 
-    /** La boîte à outils Wayland du JBR (`WLToolkit`), si la session est Wayland. */
+    /** The Wayland toolkit of the JBR (`WLToolkit`), if the session is Wayland. */
     WAYLAND,
 
-    /** X11 : directement, ou par XWayland dans une session Wayland. */
+    /** X11: directly, or through XWayland in a Wayland session. */
     X11;
 
     companion object {
-        /** Variable d'environnement qui donne la valeur par défaut de `--window-system`. */
+        /** Environment variable that gives the default value of `--window-system`. */
         const val ENV = "NOTES_WINDOW_SYSTEM"
 
         fun parse(value: String): WindowSystem =
@@ -38,33 +38,32 @@ enum class WindowSystem {
     }
 }
 
-/** Le choix de la boîte à outils AWT, fait avant tout accès à AWT. */
+/** The choice of the AWT toolkit, made before any access to AWT. */
 object WindowSystems {
-    /** Ce que [WindowSystem.AUTO] donne dans une session Wayland. */
+    /** What [WindowSystem.AUTO] gives in a Wayland session. */
     val DEFAULT_AUTO = WindowSystem.X11
 
     private const val WAYLAND_TOOLKIT = "sun.awt.wl.WLToolkit"
     private const val SKIKO_RENDER_API = "skiko.renderApi"
 
-    /** Ce que la JVM sait faire sous Wayland. */
+    /** What the JVM can do under Wayland. */
     enum class WaylandToolkit {
-        /** Pas de `WLToolkit` (JVM autre que le JBR). */
+        /** No `WLToolkit` (a JVM other than the JBR). */
         ABSENT,
 
         /**
-         * `WLToolkit` sans barre de titre dessinée par le compositeur ni glisser-déposer (JBR
-         * d'Android Studio, 21.0.6) : seulement sur demande (`--window-system wayland`).
+         * `WLToolkit` without a title bar drawn by the compositor nor drag and drop (JBR of Android
+         * Studio, 21.0.6): only on request (`--window-system wayland`).
          */
         BASIC,
 
-        /** `WLToolkit` complet (JBR 21.0.11, celui du paquet). */
+        /** Complete `WLToolkit` (JBR 21.0.11, the one of the package). */
         COMPLETE,
     }
 
     /**
-     * Ce qui sera utilisé : Wayland seulement dans une session Wayland (`WAYLAND_DISPLAY`, socket
-     * présente) avec une JVM qui a `WLToolkit` (le JBR), complet pour le choix par défaut ; X11
-     * sinon.
+     * What will be used: Wayland only in a Wayland session (`WAYLAND_DISPLAY`, socket present) with
+     * a JVM that has `WLToolkit` (the JBR), complete for the default choice; X11 otherwise.
      */
     fun resolve(
         requested: WindowSystem,
@@ -83,20 +82,20 @@ object WindowSystems {
     }
 
     /**
-     * Choisit la boîte à outils pour toute la vie du processus : à appeler avant tout accès à AWT
-     * (fenêtre, `Toolkit`, polices). Renvoie ce qui a été choisi.
+     * Chooses the toolkit for the whole life of the process: to call before any access to AWT
+     * (window, `Toolkit`, fonts). Returns what was chosen.
      */
     fun configure(requested: WindowSystem): WindowSystem {
         val chosen = resolve(requested)
         if (chosen == WindowSystem.WAYLAND) {
             System.setProperty("awt.toolkit.name", "WLToolkit")
-            // L'identité Wayland de la fenêtre (app_id), comme la classe X11 : Plasma y trouve
-            // l'entrée du menu, son nom et son icône
+            // The Wayland identity of the window (app_id), as the X11 class: Plasma finds there
+            // the entry of the menu, its name and its icon
             System.setProperty("awt.app.id", WINDOW_CLASS)
-            // Barre de titre dessinée par KWin (thème du bureau), pas par le JBR
+            // Title bar drawn by KWin (theme of the desktop), not by the JBR
             System.setProperty("sun.awt.wl.WindowDecorationStyle", "server")
-            // Compose dessine dans une image que Swing pose sur la fenêtre : Skia sur le
-            // processeur, l'essai d'OpenGL (par GLX, sans X11 ici) échoue toujours
+            // Compose draws in an image that Swing lays on the window: Skia on the CPU, the
+            // attempt at OpenGL (through GLX, without X11 here) always fails
             if (System.getProperty(SKIKO_RENDER_API) == null) {
                 System.setProperty(SKIKO_RENDER_API, "SOFTWARE")
             }
@@ -108,14 +107,14 @@ object WindowSystems {
         return chosen
     }
 
-    /** La boîte à outils AWT en service est-elle celle de Wayland ? (Initialise AWT.) */
+    /** Is the AWT toolkit in use the Wayland one? (Initialises AWT.) */
     fun isWaylandToolkit(): Boolean = Toolkit.getDefaultToolkit().javaClass.name == WAYLAND_TOOLKIT
 
-    /** Ce que la JVM en service sait faire sous Wayland. */
+    /** What the JVM in use can do under Wayland. */
     fun waylandToolkit(): WaylandToolkit =
         when {
             !hasClass(WAYLAND_TOOLKIT) -> WaylandToolkit.ABSENT
-            // Barre de titre de KWin (xdg-decoration), arrivée avec le glisser-déposer
+            // Title bar of KWin (xdg-decoration), arrived with drag and drop
             hasClass("sun.awt.wl.ServerSideFrameDecoration") &&
                 hasClass("sun.awt.wl.WLDropTargetContextPeer") -> WaylandToolkit.COMPLETE
             else -> WaylandToolkit.BASIC
@@ -123,7 +122,7 @@ object WindowSystems {
 
     private fun hasClass(name: String): Boolean =
         try {
-            // Sans l'initialiser : WLToolkit ouvrirait la connexion au compositeur
+            // Without initialising it: WLToolkit would open the connection to the compositor
             Class.forName(name, false, ClassLoader.getPlatformClassLoader())
             true
         } catch (_: ClassNotFoundException) {

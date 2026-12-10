@@ -81,7 +81,7 @@ class ControlSocketTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 10): a folder was the one of a trial as soon as it was not
+     * Sous-étape 23 (review 22, remark 10): a folder was the one of a trial as soon as it was not
      * the default one, so real notes kept in a folder given by `--data-dir` were open to `data
      * dump`, hidden notes included. Only a folder marked for trials takes these commands.
      */

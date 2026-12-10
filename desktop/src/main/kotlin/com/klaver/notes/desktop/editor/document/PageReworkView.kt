@@ -190,7 +190,7 @@ fun PageReworkView(
 }
 
 /**
- * The bar of the rework (`reworkBar` of the maquette): "Cancel" and "Apply" are small buttons
+ * The bar of the rework (`reworkBar` of the mockup): "Cancel" and "Apply" are small buttons
  * (`.dbtn.s`, 32), as "Done" of the bar of the edition mode (21d MP23).
  */
 @Composable
@@ -249,7 +249,7 @@ private fun ReworkStage(rework: PageReworkState, modifier: Modifier) {
     CompositionLocalProvider(LocalArdoiseColors provides dark) {
         BoxWithConstraints(
             modifier =
-                // The dark stage of the maquette (`#1d1d21`): the surface of the dark theme
+                // The dark stage of the mockup (`#1d1d21`): the surface of the dark theme
                 modifier.background(dark.surface).padding(STAGE_PADDING).testTag(REWORK_STAGE_TAG),
             contentAlignment = Alignment.Center,
         ) {
@@ -599,13 +599,13 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
     }
 }
 
-/** A title of the panel, in capitals (`.cap` of the maquette, 21d MP13). */
+/** A title of the panel, in capitals (`.cap` of the mockup, 21d MP13). */
 @Composable
 private fun Caption(text: StringResource) {
     ArdoiseSectionCaption(stringResource(text))
 }
 
-/** A colour mode with its preview (`.fo` of the maquette): the one chosen on the accent. */
+/** A colour mode with its preview (`.fo` of the mockup): the one chosen on the accent. */
 @Composable
 private fun ColorChoice(
     label: String,

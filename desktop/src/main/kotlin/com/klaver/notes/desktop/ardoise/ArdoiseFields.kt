@@ -47,10 +47,9 @@ import com.klaver.notes.desktop.resources.show_password
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Champ de saisie (TextField) : libellé fixe au-dessus (subtext ink-secondary, jamais flottant),
- * boîte control-lg sur `surface`, bord line-strong puis accent au focus, radius-md. [error]
- * s'affiche sous le champ avec l'icône `error` ; sinon [helper]. [password] ajoute le bouton
- * afficher / masquer.
+ * Text field (TextField): fixed label above (subtext ink-secondary, never floating), control-lg box
+ * on `surface`, line-strong border then accent on focus, radius-md. [error] shows under the field
+ * with the `error` icon; otherwise [helper]. [password] adds the show / hide button.
  */
 @Composable
 fun ArdoiseTextField(
@@ -169,9 +168,8 @@ fun ArdoiseTextField(
 }
 
 /**
- * Champ de recherche (SearchField) en pilule sur surface-high : loupe icon-small à gauche, bouton
- * pour effacer dès qu'il y a du texte. [placeholder] nomme le périmètre (« Rechercher dans les
- * notes »).
+ * Search field (SearchField) as a pill on surface-high: icon-small magnifier on the left, button to
+ * clear as soon as there is text. [placeholder] names the scope ("Rechercher dans les notes").
  */
 @Composable
 fun ArdoiseSearchField(
@@ -227,10 +225,10 @@ fun ArdoiseSearchField(
 }
 
 /**
- * Champ de recherche de la colonne des notes (`.search`) : pilule control-md sur surface-high,
- * loupe icon-small, texte subtext, [placeholder] qui nomme le périmètre, petit bouton pour effacer
- * dès qu'il y a du texte. Plus bas que [ArdoiseSearchField], qui reste le champ tactile de 48 dp ;
- * toute la pilule prend le focus.
+ * Search field of the notes column (`.search`): control-md pill on surface-high, icon-small
+ * magnifier, subtext text, [placeholder] that names the scope, small button to clear as soon as
+ * there is text. Lower than [ArdoiseSearchField], which stays the 48 dp touch field; the whole pill
+ * takes the focus.
  */
 @Composable
 fun ArdoiseSearchBox(

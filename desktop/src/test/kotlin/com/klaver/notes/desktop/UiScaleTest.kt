@@ -14,8 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Sous-étape 24b : le contenu agrandi par [UiScale] l'est partout, dialogues et menus (fenêtres
- * surgissantes de Compose) compris, et pas deux fois.
+ * Sous-étape 24b: the content scaled up by [UiScale] is scaled everywhere, dialogs and menus
+ * (Compose popups) included, and not twice.
  */
 @OptIn(ExperimentalTestApi::class)
 class UiScaleTest {

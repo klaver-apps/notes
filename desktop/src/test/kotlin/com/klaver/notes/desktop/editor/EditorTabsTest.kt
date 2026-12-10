@@ -40,7 +40,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Several notes open at once, one a tab ([EditorTabs] in [MainModel.editors], nouveau design,
+ * Several notes open at once, one a tab ([EditorTabs] in [MainModel.editors], new design,
  * sous-étape 03), without the interface, on a real database filled with the sample notes: nothing
  * typed is ever lost, whatever the tab shown.
  *
@@ -202,7 +202,7 @@ class EditorTabsTest {
     }
 
     /**
-     * Nouveau design, sous-étape 04: the settings, the devices and the labels take the place of the
+     * New design, sous-étape 04: the settings, the devices and the labels take the place of the
      * list and of the editor; the tab shown is left then, saved at once, and stays open.
      */
     @Test
@@ -229,7 +229,7 @@ class EditorTabsTest {
 
     /**
      * The menu and "Back" (Alt+←) change the screen, never the tabs: the editor has its own panel
-     * beside the list (nouveau design, sous-étape 04).
+     * beside the list (new design, sous-étape 04).
      */
     @Test
     fun theMenuAndBackLeaveTheTabsOpen() {
@@ -387,8 +387,8 @@ class EditorTabsTest {
 
     /**
      * A note put in the bin by the user from the selection of the column closes its tab, after what
-     * is typed in it is saved (11, décision de l'utilisateur, changement du choix 7 de 03); the
-     * other tabs stay.
+     * is typed in it is saved (11, decision of the user, change of choice 7 of 03); the other tabs
+     * stay.
      */
     @Test
     fun aNoteMovedToTheBinByTheUserClosesItsTabSaved() {
@@ -592,7 +592,7 @@ class EditorTabsTest {
         try {
             val first = open(meeting)
             first.type("Voir aussi. ")
-            // note://<identité>/NOTE of the editor
+            // note://<identity>/NOTE of the editor
             assertTrue(runBlocking { model.openNote(readings) })
             assertEquals(listOf(meeting, readings), ids())
             assertEquals(readings, tabs.activeNoteId.value)
