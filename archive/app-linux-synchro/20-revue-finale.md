@@ -83,7 +83,7 @@ corbeille jamais vidée seule, HiDPI, titre en demi-gras, liens amont du site).
    « à corriger ».
 2. **Tests instrumentés Android et `backup-e2e.sh` non relancés** : ils désinstallent ou vident l'app du Pixel 7 (la liste « Essai17d »
    et l'appairage « laptop » seraient perdus) ; leur code n'a pas changé depuis la 16b et la 15.
-3. **Le Pixel 7 garde le build de `c8608726`** (installé par `--build` de la suite de bout en bout), ses 7 notes et ses appairages.
+3. **Le Pixel 7 garde le build de `862a5ee2`** (installé par `--build` de la suite de bout en bout), ses 7 notes et ses appairages.
 
 ### Statut
 

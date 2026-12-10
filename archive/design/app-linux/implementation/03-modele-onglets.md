@@ -238,7 +238,7 @@ Avec `export JAVA_HOME=~/android-studio/jbr`, le 16/11/2026, sur le code de ce c
   - `:desktop:verifyRoborazziJvm` : vert, aucune image changée (l'interface ne change pas) ;
   - `:desktop:check` (`checkArdoiseSources`) : vert ;
   - `ktfmtCheck` : vert pour les sources et les tests des trois modules ; **un échec qui ne vient pas de cette sous-étape** :
-    `:desktop:ktfmtCheckScripts` sur `desktop/build.gradle.kts`, fichier non touché ici (dernier commit qui le modifie : `238539ef`,
+    `:desktop:ktfmtCheckScripts` sur `desktop/build.gradle.kts`, fichier non touché ici (dernier commit qui le modifie : `4d2a2974`,
     avant ce chantier ; la sous-étape 02 l'a constaté aussi). Non corrigé : hors de mes fichiers.
 - Mes fichiers Kotlin formatés par `:desktop:ktfmtPrecommit --include-only=…` (pas `ktfmtFormat` sur tout le dépôt : l'autre agent
   travaillait dans `desktop/`).
@@ -254,7 +254,7 @@ Avec `export JAVA_HOME=~/android-studio/jbr`, le 16/11/2026, sur le code de ce c
 
 ### Problèmes et écarts
 
-- Les sections de `CLAUDE.md` citées par ce fichier (« Éditeur (desktop) »…) sont depuis le commit `238539ef` dans `docs/agent/` : lues
+- Les sections de `CLAUDE.md` citées par ce fichier (« Éditeur (desktop) »…) sont depuis le commit `4d2a2974` dans `docs/agent/` : lues
   là.
 - Ce fichier dit que `EditorEvent.NoteGone` ferme l'éditeur pour une note « supprimée ou envoyée à la corbeille » ; dans le code, seule
   la suppression définitive le faisait. Comportement gardé (voir les choix à vérifier).

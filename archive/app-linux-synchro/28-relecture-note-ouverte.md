@@ -6,8 +6,8 @@
 
 ## Objectif
 
-1. **Relire le code et chaque commit de la [27](27-note-ouverte-actualisee.md)** (`git log 9dac0107..972c9dca`, de `081d3bf9` à
-   `972c9dca`), ligne à ligne. La 27 fait que l'éditeur ne tient sa note que s'il a des changements non enregistrés, que la synchro
+1. **Relire le code et chaque commit de la [27](27-note-ouverte-actualisee.md)** (`git log b67c314d..e01d6729`, de `438ae64c` à
+   `e01d6729`), ligne à ligne. La 27 fait que l'éditeur ne tient sa note que s'il a des changements non enregistrés, que la synchro
    écrit la version reçue, et que l'éditeur ouvert la fusionne (`mergeNote`).
    - PC : `NoteEditorState` (`changed`, `releaseIfSaved`, `onStored`).
    - Android : `EditActivity.showStoredChange`, `ListManager.load`, `NoteModel.write` (fusion avec une version écrite entre-temps),
@@ -103,7 +103,7 @@ téléphone : je n'ai pas réussi à le faire échouer à la demande sur l'appar
 la 27 (« rien après 10 s ») ne se reproduisent pas ; l'explication la plus probable est le téléphone chargé de 300 notes
 laissées par des passages `--keep` (`dump` de 4 à 7 s pour une attente de 10 s) : supprimées.
 
-### Simulations sur le Pixel 7 (build corrigé `0162072e`)
+### Simulations sur le Pixel 7 (build corrigé `81548bf2`)
 
 140 passages, **0 perte, 0 double** : éditeurs 50 (459 lignes ; vrais éditeurs des deux côtés, frappe réelle sur le téléphone,
 écritures simultanées, changements non enregistrés quand une version arrive, liaison coupée, éditeur fermé aussitôt après une
@@ -185,14 +185,14 @@ l'utilisateur sur le PC ; il a fait la liste de vérification : « ça fonctionn
 
 ### Statut (2026-11-14)
 
-`done`. Commits, non poussés : `aba77465` (rapport de relecture et tests de preuve, avant toute correction), `1850c144` et
-`7f4d55bd` (corrections D1 à D6), `0162072e` (D7, D8, documentation), puis celui de la fin de sous-étape (rapport complété,
+`done`. Commits, non poussés : `087c5e59` (rapport de relecture et tests de preuve, avant toute correction), `716421f0` et
+`495cb798` (corrections D1 à D6), `81548bf2` (D7, D8, documentation), puis celui de la fin de sous-étape (rapport complété,
 ce fichier, tableau de la spec).
 
 - Suite complète verte deux fois de suite (829 + 250 + 250 + 744, 0 échec).
 - `ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` : **109 vérifications réussies, 0 en échec**,
   code 0 (scénarios `simultane`, `editeur` et `ouverte` compris).
 - Simulations sur le Pixel 7 : 140 passages après correction, 0 perte, 0 double ; `simultane` 50 sur 50.
-- Build de `0162072e` installé sur le Pixel 7 (14 novembre, 15:02) ; `.deb` reconstruit
+- Build de `81548bf2` installé sur le Pixel 7 (14 novembre, 15:02) ; `.deb` reconstruit
   (`desktop/build/package/notes-desktop_7.11.4_amd64.deb`, 63 Mo, non installé) ; site Docusaurus construit sans lien cassé.
 - Reste ouvert : D2 (lignes en double quand des versions se croisent), limite connue documentée, à décider (question 1).

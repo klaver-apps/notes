@@ -87,7 +87,7 @@ réel de la liste préparée.
 
 ### État
 
-Pause de 20:40 à 21:33 (demande de l'utilisateur, commit `wip` `fdfc6612`), puis reprise et fin. Aucune commande vers Plasma
+Pause de 20:40 à 21:33 (demande de l'utilisateur, commit `wip` `f7889eb8`), puis reprise et fin. Aucune commande vers Plasma
 hormis le `Ping` témoin (20:21:18 : `plasmashell` redémarré, pid 891294, répond aussitôt). Après chaque essai : app PC, faux
 Plasma, faux serveur de notifications, `dbus-monitor` et bus privé arrêtés, dossiers de données d'essai supprimés ; sur le
 Pixel 7, notes d'essai supprimées et appairage du PC d'essai retiré (celui de l'utilisateur, `eb0060f3…` « laptop », gardé) ;
@@ -98,7 +98,7 @@ aucun `adb reverse`. Pixel 9a, `Notes-essai` et `/tmp/notes-essai-2` jamais touc
 1. **Le même blocage existait avant l'app.** Le journal de la session montre le même motif (arrêt de
    `plasma-plasmashell` demandé, `State 'stop-sigterm' timed out`, `SIGKILL`) le 2026-11-02, le 2026-11-06 et deux fois le
    2026-11-09, plus un plantage (`SIGABRT`, 2026-11-10). La couche D-Bus et l'icône de l'app datent du 2026-11-12 16:32
-   (commit `a69ca158`). L'utilisateur confirme avoir déjà eu ces blocages (il soupçonnait un widget).
+   (commit `aa7592f9`). L'utilisateur confirme avoir déjà eu ces blocages (il soupçonnait un widget).
 2. **« 213 Ko en attente » = tampon du noyau plein, pas un flot.** `net.core.wmem_default` = 212 992 octets : c'est la taille
    du tampon d'un socket Unix. Le chiffre dit seulement que `plasmashell` ne lisait plus du tout son socket D-Bus, pas ce
    qui l'a rempli (tous les programmes de la session lui envoient des signaux).
@@ -203,7 +203,7 @@ org.freedesktop.DBus.Peer Ping` → doit rendre la main **aussitôt**, sans rien
 
 `done`. Cause : très probablement Plasma (blocages identiques avant l'app), l'app n'envoyant que des messages corrects et
 Plasma ne faisant que des appels asynchrones ; trois défauts de charge et de comportement de l'app corrigés. L'essai réel
-(liste ci-dessus) est l'action de l'utilisateur. Commits : `fdfc6612` (`wip`, pause), puis « fix: barre système et
+(liste ci-dessus) est l'action de l'utilisateur. Commits : `f7889eb8` (`wip`, pause), puis « fix: barre système et
 notifications de l'app desktop… » (celui-ci), non poussés.
 
 ## Questions pour l'utilisateur

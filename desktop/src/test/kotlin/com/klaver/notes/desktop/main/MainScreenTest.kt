@@ -97,7 +97,7 @@ class MainScreenTest {
         }
 
     /**
-     * As Android since its drawer is gone (`ebc74a48`) and its start view is no longer a setting
+     * As Android since its drawer is gone (`39bbbb70`) and its start view is no longer a setting
      * (preferences schema 4): no entry for the notes without label, though some have none.
      */
     @Test

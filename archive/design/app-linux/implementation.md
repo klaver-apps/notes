@@ -1,6 +1,6 @@
 # Nouveau design de l'app PC (menu à gauche, onglets d'éditeurs)
 
-> Mise en œuvre de la maquette `archive/design/app-linux/maquette.html` (piste G, commit `630dbdcb`) dans l'app Linux (`:desktop`, Compose
+> Mise en œuvre de la maquette `archive/design/app-linux/maquette.html` (piste G, commit `91b8ffb3`) dans l'app Linux (`:desktop`, Compose
 > Desktop sur Ardoise). `maquette.dc.html` est la même maquette au format du canevas Design de claude.ai, d'où elle vient.
 
 ## Suivi des sous-étapes

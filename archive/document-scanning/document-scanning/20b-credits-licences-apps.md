@@ -13,7 +13,7 @@ les sources, et la liste des composants repris ou utilisés avec leur licence (e
 
 L'utilisateur compte publier l'app un jour. Q1 de 20 : option **B**, une ligne « Crédits et licences » dans les réglages des deux apps,
 qui ouvre un écran court ; pas de retour de l'écran « À propos » de Fossify (FAQ, dons, notation, « Plus d'apps » restent retirés,
-commits `58b4f8ed` de Notes et `a0bc786f1` de Commons). D20 est corrigée dans la spec en ce sens.
+commits `58155ccd` de Notes et `a0bc786f1` de Commons). D20 est corrigée dans la spec en ce sens.
 
 Rappel donné à l'utilisateur (pas un avis juridique) : GPL v3 §5(d) (« Appropriate Legal Notices » dans l'interface d'une version
 modifiée), §6 (sources disponibles), Apache 2.0 §4 (copie de la licence et des NOTICE).

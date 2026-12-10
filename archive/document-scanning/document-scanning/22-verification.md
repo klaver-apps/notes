@@ -1,7 +1,7 @@
 # 22 Vérification des anomalies de la revue
 
 > Contre-vérification de [22-rapport-revue.md](22-rapport-revue.md) (sous-étape [22](22-revue-finale.md) de
-> [Documents et scan](../document-scanning.md)), au commit `3d30ecdc` (code identique à `f0861b77`, le commit relu). Rien n'a été
+> [Documents et scan](../document-scanning.md)), au commit `c4f9db3e` (code identique à `3aaaa93b`, le commit relu). Rien n'a été
 > corrigé : chaque point est prouvé par une ligne de code, un test relancé, un test jetable (scratchpad, jamais committé, retiré du
 > dépôt aussitôt) ou un essai réel sur le Pixel 7. Date : 2026-12-09.
 
@@ -29,7 +29,7 @@ moyenne, grande.
 | D3 | confirmé | `SyncFormat.kt:46,49` : `VERSION = 4`, `READABLE_SINCE = 3` ; spec l. 242 « `VERSION = 3` » ; `AGENTS.md:65` « `SyncFormat.VERSION = 3` » et « the screens "Devices" show … `SyncProgress.filePercent` » (les écrans lisent `amount` : `DevicesFragment.kt:186`, `DevicesScreen.kt:373`) ; `documents-scan.md:1604-1605` « Format d'échange **3** » | doc seulement | petite |
 | D4 | confirmé | Spec D4 (l. 166), D18, D24 sans « Mise à jour » (P8, P9, C3, C1 ; Compose dans `ViewPdfActivity` et `DevicesFragment`, vérifié) ; ligne 06 du tableau « deux images gardées » (contraire à C1) ; `documents-scan.md:44` « Compose ne sert qu'aux écrans des documents », l. 1016 « Le PDF lui-même ne change jamais », l. 30 sans C3 | doc seulement | petite |
 | D5 | confirmé | Tableau : 21, 21b, 21c, 21e `ongoing` (l. 41-45) avec des commentaires dépassés ; ligne 20 « réponse attendue » ; « Points relevés » : `checkArdoiseSources` (l. 126) sans « réglé », tas « 1 Go » alors que `android/build.gradle.kts:187` dit `1536m` ; dernière reprise du 2026-12-04 | doc seulement | petite |
-| D6 | confirmé | `design.md` n'a qu'un commit (`25e50d9c`, 2026-11-21) ; l. 226 « Exporter en PDF… (Ctrl E) » (Ctrl+Maj+E depuis B2 de 21e), l. 27 et 183 : PDF importé en bloc sans suppression d'une page (P9) | doc seulement | petite |
+| D6 | confirmé | `design.md` n'a qu'un commit (`d5aad5c8`, 2026-11-21) ; l. 226 « Exporter en PDF… (Ctrl E) » (Ctrl+Maj+E depuis B2 de 21e), l. 27 et 183 : PDF importé en bloc sans suppression d'une page (P9) | doc seulement | petite |
 | D7 | confirmé | `21d-ecarts-android.md:231` MA21 `ouvert`, l. 47 MA2 `question` ; `21d-ecarts-pc.md:232,251` MP16, MP18 `question`, alors que Q1–Q13 et C4 les ont tranchés ; 21b et 21c gardent 13 et 11 points « corrigée » | doc seulement | petite |
 | D8 | confirmé | `documents-scan.md` (l. 1701) et spec (l. 398-399) : mesure Wi-Fi « reste à faire » ; faite : `21c-essais-app-pc.md:688` (68,0 s téléphone → PC, 36,6 s PC → téléphone) | doc seulement | petite |
 | D9 | confirmé | `choix-a-valider.md` : 246 cases `[ ]`, aucune cochée (les deux `[x]` sont dans la consigne l. 4 et le texte du choix 21b.2) ; réponses seulement résumées dans 21e (l. 66 : « 181 validés d'office et 31 par l'utilisateur ») ; 14.7 et 18.8 périmés (voir plus bas) | doc seulement | petite |
