@@ -257,8 +257,7 @@ open class EditNoteActivity(type: Type) : EditActivity(type) {
     }
 
     override fun openAddBottomSheet() {
-        AddNoteBottomSheet(actionHandler, colorInt)
-            .show(supportFragmentManager, AddNoteBottomSheet.TAG)
+        AddNoteBottomSheet().show(supportFragmentManager, AddNoteBottomSheet.TAG)
     }
 
     private fun setupMovementMethod() {

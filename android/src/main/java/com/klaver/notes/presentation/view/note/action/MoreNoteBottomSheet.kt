@@ -22,14 +22,17 @@ import com.klaver.notes.presentation.viewmodel.preference.EditAction
  * "More options" sheet of the editor: the dates of the note, 3 tiles for the frequent actions and
  * the other actions in fixed groups. Pin (top bar) and color (bottom bar) have their own buttons.
  */
-open class MoreNoteBottomSheet(
-    private val model: NoteModel,
-    private val actionHandler: NoteActionHandler,
-    extraActions: List<Action> = listOf(),
-) : ActionBottomSheet(createActions(model, actionHandler) + extraActions) {
+open class MoreNoteBottomSheet : EditorActionBottomSheet() {
+
+    override fun actions() = createActions(editor.noteModel, editor.actionHandler) + extraActions()
+
+    /** Actions after those of the note. */
+    protected open fun extraActions(): List<Action> = listOf()
 
     override fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View {
         val context = requireContext()
+        val model = editor.noteModel
+        val actionHandler = editor.actionHandler
         val header =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL

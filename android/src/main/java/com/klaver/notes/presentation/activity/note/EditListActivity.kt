@@ -67,7 +67,7 @@ class EditListActivity : EditActivity(Type.LIST) {
 
     private var itemsChecked: SortedItemsList? = null
     private lateinit var listManager: ListManager
-    private val listActionHandler: NoteListActionHandler by lazy {
+    internal val listActionHandler: NoteListActionHandler by lazy {
         NoteListActionHandler(listManager, ::confirmDeleteCheckedItems)
     }
 
@@ -107,14 +107,15 @@ class EditListActivity : EditActivity(Type.LIST) {
     }
 
     override fun openMoreOptionsBottomSheet() {
-        MoreListBottomSheet(
-                noteModel,
-                actionHandler,
-                listActionHandler,
-                hasCheckedSection = adapterChecked != null,
-            )
-            .show(supportFragmentManager, MoreListBottomSheet.TAG)
+        MoreListBottomSheet().show(supportFragmentManager, MoreListBottomSheet.TAG)
     }
+
+    /**
+     * Whether the checked items have their own section, with "Uncheck all" and "Delete checked":
+     * also before the list is shown (recreated editor), from the setting [configureUI] follows.
+     */
+    internal val hasCheckedSection: Boolean
+        get() = adapterChecked != null || (adapter == null && preferences.autoSortByCheckedEnabled)
 
     /** Amount of checked items, in the list and in the checked section. */
     private val checkedItemsCount: Int

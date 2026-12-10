@@ -109,11 +109,7 @@ class EditorHideTest {
     /** Opens the note [id] and hides it, or shows it again, from its editor. */
     private fun hideFromEditor(id: Long): Intent {
         val controller = open(id)
-        val handler =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(controller.get()) as NoteActionHandler
-            }
+        val handler = controller.get().actionHandler
         handler.handleAction(EditAction.HIDE)
         idle()
         val result = shadowOf(controller.get()).resultIntent

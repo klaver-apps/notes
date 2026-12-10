@@ -142,7 +142,7 @@ abstract class EditActivity(private val type: Type) :
     protected var search = Search()
 
     internal val noteModel: EditActivityViewModel by viewModel()
-    protected val actionHandler: NoteActionHandler by lazy { NoteActionHandler(this, noteModel) }
+    internal val actionHandler: NoteActionHandler by lazy { NoteActionHandler(this, noteModel) }
 
     internal lateinit var changeHistory: ChangeHistory
     protected var undo: View? = null
@@ -1065,12 +1065,11 @@ abstract class EditActivity(private val type: Type) :
     }
 
     protected open fun openAddBottomSheet() {
-        AddBottomSheet(actionHandler, colorInt).show(supportFragmentManager, AddBottomSheet.TAG)
+        AddBottomSheet().show(supportFragmentManager, AddBottomSheet.TAG)
     }
 
     protected open fun openMoreOptionsBottomSheet() {
-        MoreNoteBottomSheet(noteModel, actionHandler)
-            .show(supportFragmentManager, MoreNoteBottomSheet.TAG)
+        MoreNoteBottomSheet().show(supportFragmentManager, MoreNoteBottomSheet.TAG)
     }
 
     abstract fun configureUI()

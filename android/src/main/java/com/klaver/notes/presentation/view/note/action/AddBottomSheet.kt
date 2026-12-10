@@ -1,13 +1,15 @@
 package com.klaver.notes.presentation.view.note.action
 
-import androidx.annotation.ColorInt
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 
 /** BottomSheet inside note for adding files, recording audio. */
-class AddBottomSheet(handler: NoteActionHandler, @ColorInt color: Int?) :
-    ActionBottomSheet(createActions(handler), color) {
+class AddBottomSheet : EditorActionBottomSheet() {
+
+    override fun actions() = createActions(editor.actionHandler)
+
+    override fun color() = noteColor
 
     companion object {
         const val TAG = "AddBottomSheet"

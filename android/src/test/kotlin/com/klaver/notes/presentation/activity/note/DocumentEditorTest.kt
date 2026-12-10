@@ -273,11 +273,7 @@ class DocumentEditorTest {
         get() = findViewById(R.id.EnterBody)
 
     private val EditActivity.handler: NoteActionHandler
-        get() =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(this) as NoteActionHandler
-            }
+        get() = this.actionHandler
 
     private fun EditDocumentActivity.shownPageIds() = noteModel.shownPages.value.map { it.id }
 
