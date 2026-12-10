@@ -1,5 +1,5 @@
 [versions]
-# SDK, AGP, Kotlin, KSP, Material et Biometric : catalogue commonsLibs (../commons/gradle/libs.versions.toml)
+# SDK, AGP, Kotlin, KSP, Material and Biometric: commonsLibs catalog (../commons/gradle/libs.versions.toml)
 ndk = "29.0.13113456"
 
 # Plugins
@@ -10,18 +10,18 @@ translationsConverter = "1.0.7"
 autoTranslation = "1.0.5"
 koin = "4.2.2"
 koinCompilerPlugin = "1.2.1"
-# Compose Multiplatform (app desktop) ; le compilateur Compose suit Kotlin (commonsLibs)
+# Compose Multiplatform (desktop app); the Compose compiler follows Kotlin (commonsLibs)
 composeMultiplatform = "1.12.2"
-# --- Ardoise en Compose (sous-étape 08) ---
-# Material 3 de Compose Multiplatform : version associée à Compose 1.12.2 (accesseur compose.material3 du plugin)
+# --- Ardoise in Compose (sous-étape 08) ---
+# Material 3 of Compose Multiplatform: version matching Compose 1.12.2 (compose.material3 accessor of the plugin)
 composeMaterial3 = "1.9.0"
-# --- fin Ardoise ---
-# Base de données de l'app desktop (sous-étape 06) : pilote JDBC de SQLite avec chiffrement du fichier
-# (SQLite3 Multiple Ciphers, format SQLCipher 4), dérivé de org.xerial:sqlite-jdbc
+# --- end of Ardoise ---
+# Database of the desktop app (sous-étape 06): SQLite JDBC driver with encryption of the file
+# (SQLite3 Multiple Ciphers, SQLCipher 4 format), derived from org.xerial:sqlite-jdbc
 sqliteJdbcCrypt = "3.53.4.0"
 
 # Libraries
-# 2.10 exige lifecycle 2.11, dont les artefacts Compose (tirés par Commons) exigent compileSdk 37
+# 2.10 requires lifecycle 2.11, whose Compose artifacts (pulled in by Commons) require compileSdk 37
 navigation = "2.9.7"
 room = "2.8.5"
 preference = "1.2.1"
@@ -64,25 +64,25 @@ robolectric = "4.17"
 kotlinxCoroutinesTest = "1.11.0"
 documentfile = "1.1.0"
 
-# --- Documents et scan (archive/document-scanning, sous-étape 02) : dépendances reprises de FairScan v2.4.0 ---
-# Compose, Material 3, lifecycle et activity-compose : ceux de Commons (commonsLibs), compileSdk 36
-# CameraX : 1.6.x exige compileSdk 36 (aar-metadata minCompileSdk=36)
+# --- Documents and scan (archive/document-scanning, sous-étape 02): dependencies taken from FairScan v2.4.0 ---
+# Compose, Material 3, lifecycle and activity-compose: those of Commons (commonsLibs), compileSdk 36
+# CameraX: 1.6.x requires compileSdk 36 (aar-metadata minCompileSdk=36)
 camerax = "1.6.2"
-# LiteRT (segmentation du document)
+# LiteRT (segmentation of the document)
 litert = "1.4.1"
-# PDF (fabrication et lecture des PDF), sans Bouncy Castle (exclu à l'usage, comme FairScan)
+# PDF (making and reading PDFs), without Bouncy Castle (excluded where used, as in FairScan)
 pdfboxAndroid = "2.0.27.0"
-# PDF des documents sur le PC (sous-étape 14) : Apache PDFBox de la même branche 2.0 que pdfbox-android,
-# pour que le même code (scan-core/src/pdfbox/) compile sur les deux
+# PDF of the documents on the computer (sous-étape 14): Apache PDFBox of the same 2.0 branch as pdfbox-android,
+# so that the same code (scan-core/src/pdfbox/) compiles on both
 pdfbox = "2.0.37"
-# Tesseract (OCR), variante OpenMP
+# Tesseract (OCR), OpenMP variant
 tesseract4android = "4.9.0"
-# Glisser des pages et zoom (Compose)
+# Dragging pages and zoom (Compose)
 reorderable = "3.1.0"
 zoomable = "2.12.0"
-# OpenCV (sous-étape 03, module :scan-core) : OpenCV Android sur le téléphone (bibliothèques alignées
-# sur des pages de 16 Kio depuis 4.12 ; 4.9.0 ne l'est pas), le jar d'openpnp sur le PC (seul artefact
-# JVM avec la bibliothèque native de Linux ; pas de version après 4.9.0). Versions différentes : voir
+# OpenCV (sous-étape 03, module :scan-core): OpenCV Android on the phone (libraries aligned on
+# 16 KiB pages since 4.12; 4.9.0 is not), the openpnp jar on the computer (the only JVM artifact
+# with the native library of Linux; no version after 4.9.0). Different versions: see
 # docs/agent/documents-scan.md
 opencvAndroid = "4.12.0"
 opencvJava = "4.9.0-0"
@@ -103,7 +103,7 @@ androidx-work-testing = { group = "androidx.work", name = "work-testing", versio
 androidx-viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 
-# Documents et scan (sous-étape 02) : reprises de FairScan
+# Documents and scan (sous-étape 02): taken from FairScan
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
@@ -119,7 +119,7 @@ zoomable = { group = "net.engawapg.lib", name = "zoomable", version.ref = "zooma
 opencv-android = { group = "org.opencv", name = "opencv", version.ref = "opencvAndroid" }
 opencv-java = { group = "org.openpnp", name = "opencv", version.ref = "opencvJava" }
 
-# Commons Klaver (composite build ../commons, voir settings.gradle.kts)
+# Commons Klaver (composite build ../commons, see settings.gradle.kts)
 klaver-commons = { module = "com.klaver:commons" }
 
 # Third-party
@@ -153,7 +153,7 @@ androidx-test-core = { group = "androidx.test", name = "core", version.ref = "an
 androidx-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "coreTesting" }
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
-# Images Roborazzi des écrans Compose de :android (documents et scan)
+# Roborazzi images of the Compose screens of :android (documents and scan)
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -164,14 +164,14 @@ mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mo
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }
 
-# Desktop (Compose Multiplatform) ; compose.desktop.currentOs vient du plugin org.jetbrains.compose
+# Desktop (Compose Multiplatform); compose.desktop.currentOs comes from the org.jetbrains.compose plugin
 compose-desktop-ui-test-junit4 = { group = "org.jetbrains.compose.ui", name = "ui-test-junit4", version.ref = "composeMultiplatform" }
 roborazzi-compose-desktop = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-desktop", version.ref = "roborazzi" }
-# --- Ardoise en Compose (sous-étape 08) : Material 3 et ressources Compose (chaînes, police) ---
+# --- Ardoise in Compose (sous-étape 08): Material 3 and Compose resources (strings, font) ---
 compose-desktop-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
-# --- fin Ardoise ---
-# Base de données de l'app desktop (sous-étape 06)
+# --- end of Ardoise ---
+# Database of the desktop app (sous-étape 06)
 sqlite-jdbc-crypt = { group = "io.github.willena", name = "sqlite-jdbc", version.ref = "sqliteJdbcCrypt" }
 
 zstd-jni-test = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstd" }
@@ -191,7 +191,7 @@ navigation = ["androidx-navigation-fragment", "androidx-navigation-ui"]
 room = ["androidx-room-ktx", "androidx-room-runtime"]
 # CommonMark
 commonmark = ["commonmark", "commonmark-gfm-strikethrough"]
-# Documents et scan : caméra et segmentation
+# Documents and scan: camera and segmentation
 camerax = ["androidx-camera-core", "androidx-camera-camera2", "androidx-camera-lifecycle", "androidx-camera-view"]
 litert = ["litert", "litert-support", "litert-metadata"]
 
