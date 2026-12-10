@@ -22,7 +22,7 @@ plugins {
     alias(libs.plugins.auto.translation)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.koin.compiler)
-    // Compose for the screens of the documents and the scan only (feat/document-scanning, D18)
+    // Compose for the screens of the documents and the scan only (archive/document-scanning, D18)
     alias(commonsLibs.plugins.compose.compiler)
 }
 
@@ -74,7 +74,7 @@ android {
         vectorDrawables.generatedDensities?.clear()
         ndk {
             debugSymbolLevel = "FULL"
-            // 64-bit ARM phones only (feat/document-scanning, D26): the native libraries of the
+            // 64-bit ARM phones only (archive/document-scanning, D26): the native libraries of the
             // scan (LiteRT, Tesseract, OpenCV) are heavy. Robolectric and the JVM tests are not
             // concerned; the x86_64 emulator is no longer supported
             abiFilters += "arm64-v8a"
@@ -136,7 +136,8 @@ android {
         compose = true
     }
 
-    // PDF of a document (feat/document-scanning, sous-étape 14): one writer for both apps, compiled
+    // PDF of a document (archive/document-scanning, sous-étape 14): one writer for both apps,
+    // compiled
     // here over pdfbox-android (scan-core/src/pdfbox/, aliases in documentpdf/PdfBoxLibrary.kt),
     // with its tests, the same as those of the PC, run by Robolectric and on the Pixel 7 (aliases
     // of the tests in src/pdfboxTest/, the fixtures as assets of the instrumented tests)
@@ -274,10 +275,11 @@ androidComponents {
 }
 
 /**
- * Files of the documents and the scan embedded in the APK (feat/document-scanning, D30): downloaded
- * at build time over HTTPS, kept in a cache outside of the repository and of `build/` (shared by
- * the checkouts, it survives `clean`), checked by SHA-256. The network only serves the first build;
- * a file whose SHA-256 differs fails the build. Each entry: path in the assets, URL, SHA-256.
+ * Files of the documents and the scan embedded in the APK (archive/document-scanning, D30):
+ * downloaded at build time over HTTPS, kept in a cache outside of the repository and of `build/`
+ * (shared by the checkouts, it survives `clean`), checked by SHA-256. The network only serves the
+ * first build; a file whose SHA-256 differs fails the build. Each entry: path in the assets, URL,
+ * SHA-256.
  */
 abstract class DownloadVerifiedFilesTask : DefaultTask() {
     /** "assetPath url sha256" */
@@ -395,8 +397,8 @@ fun runtimeModules(configuration: String) = CommandLineArgumentProvider {
 }
 
 /**
- * The texts of the screen "Credits and licenses" (sous-étape 20b of feat/document-scanning), in the
- * assets under `credits/`: the licenses and notices of `shared/credits/`, the GPL v3 from the
+ * The texts of the screen "Credits and licenses" (sous-étape 20b of archive/document-scanning), in
+ * the assets under `credits/`: the licenses and notices of `shared/credits/`, the GPL v3 from the
  * `LICENSE.md` of the repository. The same texts as the Linux app (desktop/build.gradle.kts).
  */
 abstract class CreditTextsTask : DefaultTask() {
@@ -615,7 +617,8 @@ dependencies {
     implementation(libs.bundles.commonmark)
     implementation("com.github.luben:zstd-jni:${libs.versions.zstd.get()}@aar")
 
-    // Documents and scan (feat/document-scanning): Compose on the Ardoise theme of Commons, and the
+    // Documents and scan (archive/document-scanning): Compose on the Ardoise theme of Commons, and
+    // the
     // libraries taken from FairScan
     implementation(commonsLibs.bundles.compose)
     implementation(commonsLibs.bundles.lifecycle)

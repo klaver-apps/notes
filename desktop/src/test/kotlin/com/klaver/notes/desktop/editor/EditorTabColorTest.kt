@@ -28,7 +28,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * P11 of 21c (`feat/document-scanning`, asked by the user): the tab of a note of a colour keeps
+ * P11 of 21c (`archive/document-scanning`, asked by the user): the tab of a note of a colour keeps
  * that colour when it is not the tab shown, darker; its title stays readable.
  */
 @OptIn(ExperimentalTestApi::class)

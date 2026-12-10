@@ -113,14 +113,14 @@ class DocumentPages(
 
     /**
      * Takes the page [index] (from 0) out of the imported PDF [from] (P9 of 21c of
-     * `feat/document-scanning`, as `DocumentPages.removePdfPage` of the computer): the entry names
-     * [pdf] now, the PDF written again without that page and put among the files by the caller,
-     * with [text] as its text (read from [pdf]: `PageTextFile.withoutPage`; `null`: none, to read
-     * again). The only page of a PDF takes the entry with it ([pdf] and [text] unused). Written
-     * **only if the entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken out, a text
-     * written meanwhile, by the synchronisation or the OCR: the caller deletes [pdf] and starts
-     * again from the entry as it is now). The former PDF and its text are deleted; the text is
-     * indexed for the search.
+     * `archive/document-scanning`, as `DocumentPages.removePdfPage` of the computer): the entry
+     * names [pdf] now, the PDF written again without that page and put among the files by the
+     * caller, with [text] as its text (read from [pdf]: `PageTextFile.withoutPage`; `null`: none,
+     * to read again). The only page of a PDF takes the entry with it ([pdf] and [text] unused).
+     * Written **only if the entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken
+     * out, a text written meanwhile, by the synchronisation or the OCR: the caller deletes [pdf]
+     * and starts again from the entry as it is now). The former PDF and its text are deleted; the
+     * text is indexed for the search.
      */
     suspend fun removePdfPage(
         noteId: Long,

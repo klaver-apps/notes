@@ -122,9 +122,9 @@ class DevicesScreenTest {
         }
 
     /**
-     * C1 of 21f of `feat/document-scanning`: "the sync doesn't give enough information, I just have
-     * 'Synchronising... File: 0%'". The row says how far the synchronisation is over all the two
-     * devices exchange (notes and files both ways, then their bytes), with the linear bar of
+     * C1 of 21f of `archive/document-scanning`: "the sync doesn't give enough information, I just
+     * have 'Synchronising... File: 0%'". The row says how far the synchronisation is over all the
+     * two devices exchange (notes and files both ways, then their bytes), with the linear bar of
      * Ardoise under it; nothing of it once up to date.
      */
     @Test
@@ -178,7 +178,7 @@ class DevicesScreenTest {
         )
 
     /**
-     * C4 of 21e of `feat/document-scanning` (Q9, maquette P7): apps of versions that can't talk.
+     * C4 of 21e of `archive/document-scanning` (Q9, maquette P7): apps of versions that can't talk.
      * The row says "Synchronisation stopped" (in `warning`), a banner `warning` under it says which
      * app to update and that nothing is lost; still said while the phone tries again (connected).
      */

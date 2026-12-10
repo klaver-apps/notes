@@ -172,7 +172,7 @@ class PagesMergeTest {
     }
 
     /**
-     * C1 of 21e of `feat/document-scanning` (06.1, decision of the user): a page worked again on
+     * C1 of 21e of `archive/document-scanning` (06.1, decision of the user): a page worked again on
      * both devices before they synchronise keeps the most recent image only, the one of the version
      * changed last, on both devices and whatever the order.
      */

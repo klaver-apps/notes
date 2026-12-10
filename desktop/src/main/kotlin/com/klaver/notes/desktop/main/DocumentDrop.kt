@@ -68,8 +68,8 @@ const val DROP_BADGE_TAG = "drop-badge"
 
 /**
  * The zones where files dragged from the desktop are dropped (design P4 A, sous-étape 17 of
- * `feat/document-scanning`), over the column and the editor of a screen of notes: on the column of
- * a screen of the documents or of the notes (17.1 of 21e), "New document"; on the tab of a
+ * `archive/document-scanning`), over the column and the editor of a screen of notes: on the column
+ * of a screen of the documents or of the notes (17.1 of 21e), "New document"; on the tab of a
  * document, "Add to “title”" (a note open keeps its own drop, its attachments). They show as soon
  * as files are dragged over the window, the one under the pointer in the accent, with a badge of
  * the number of files that follows the pointer; no question after the drop.

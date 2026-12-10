@@ -28,10 +28,10 @@ import org.junit.Test
 
 /**
  * The writes of the actions of the main window outlive it (remark 1 of the final review of
- * `feat/document-scanning`, `deleteLabel` and the others): they run among the writes the app waits
- * for before it closes its data ([PendingWrites], `RunningApp.close`), so that a gesture made just
- * before the app is quit is never lost, even when the window goes (the scope of its composition
- * cancelled) before the coroutine of the gesture ran.
+ * `archive/document-scanning`, `deleteLabel` and the others): they run among the writes the app
+ * waits for before it closes its data ([PendingWrites], `RunningApp.close`), so that a gesture made
+ * just before the app is quit is never lost, even when the window goes (the scope of its
+ * composition cancelled) before the coroutine of the gesture ran.
  */
 class WindowWritesTest {
     private lateinit var data: MainTestData

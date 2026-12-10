@@ -41,8 +41,8 @@ data class OcrLanguagesState(
 data class OcrDownloadFailed(val code: String, val failure: OcrDownloadFailure)
 
 /**
- * The screen "Text recognition languages" (sous-étape 16 of `feat/document-scanning`, design M7 A):
- * the languages embedded, downloaded and to download, every one here read by the OCR.
+ * The screen "Text recognition languages" (sous-étape 16 of `archive/document-scanning`, design M7
+ * A): the languages embedded, downloaded and to download, every one here read by the OCR.
  *
  * A download starts **only by a touch** of the user ([download]); it belongs to the screen: leaving
  * it cancels what is under way (never a download in the background). Several can run at once, each

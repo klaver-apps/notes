@@ -1,6 +1,6 @@
 package com.klaver.notes.documentpdf
 
-// ONE SOURCE FOR BOTH APPS, as DocumentPdfWriter.kt (sous-étape 17 of feat/document-scanning):
+// ONE SOURCE FOR BOTH APPS, as DocumentPdfWriter.kt (sous-étape 17 of archive/document-scanning):
 // compiled by :android over pdfbox-android and by :desktop over Apache PDFBox. Never import a
 // class of PDFBox here: add its alias to both PdfBoxLibrary.kt.
 

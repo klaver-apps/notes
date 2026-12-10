@@ -18,8 +18,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A4 of sous-étape 21b (`feat/document-scanning`): the reticle of the loupe of the crop (design M3
- * B, "the cross on the corner held") was white only, so it could not be seen on a white sheet of
+ * A4 of sous-étape 21b (`archive/document-scanning`): the reticle of the loupe of the crop (design
+ * M3 B, "the cross on the corner held") was white only, so it could not be seen on a white sheet of
  * paper. It is seen on white and on black.
  */
 @RunWith(AndroidJUnit4::class)

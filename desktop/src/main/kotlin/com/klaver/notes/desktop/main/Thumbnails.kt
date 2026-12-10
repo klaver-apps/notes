@@ -136,7 +136,7 @@ class Thumbnails(
 
     /**
      * The first page of the PDF [name] (an imported PDF, the first page of a document: sous-étape
-     * 17 of `feat/document-scanning`), drawn by PDFBox from the decrypted bytes, in memory only,
+     * 17 of `archive/document-scanning`), drawn by PDFBox from the decrypted bytes, in memory only,
      * [maxWidth] pixels wide at most.
      */
     private fun readPdf(name: String): Result =

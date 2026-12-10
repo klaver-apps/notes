@@ -69,7 +69,7 @@ object SampleData {
     const val FILE_PDF = "00000000-0000-4000-8000-000000000012.pdf"
     const val AUDIO_MEMO = "00000000-0000-4000-8000-000000000021.wav"
 
-    // The files of the documents (sous-étape 17 of feat/document-scanning): photos of pages and
+    // The files of the documents (sous-étape 17 of archive/document-scanning): photos of pages and
     // the pages made of them, an imported PDF, the texts read from them
     const val PAGE_LEASE_1 = "00000000-0000-4000-8000-000000000031.jpg"
     const val PAGE_LEASE_1_DONE = "00000000-0000-4000-8000-000000000032.jpg"
@@ -444,7 +444,7 @@ object SampleData {
                     timestamp = now - 70 * DAY,
                     modifiedTimestamp = now - 2 * DAY,
                 ),
-                // The documents (sous-étape 17 of feat/document-scanning): two pages scanned by
+                // The documents (sous-étape 17 of archive/document-scanning): two pages scanned by
                 // the phone, their text read; an imported PDF with a page scanned after it; a
                 // hidden document
                 Note(

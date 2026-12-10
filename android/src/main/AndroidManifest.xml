@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Scan des documents (feat/document-scanning, sous-étape 10) : demandée au premier scan seulement ;
+    <!-- Scan des documents (archive/document-scanning, sous-étape 10) : demandée au premier scan seulement ;
          sans appareil photo, l'app s'installe quand même (les imports restent) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
@@ -154,7 +154,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Editor of a document (feat/document-scanning, sous-étape 09): its pages, title and text.
+        <!-- Editor of a document (archive/document-scanning, sous-étape 09): its pages, title and text.
              Images and PDFs shared to the app become a new document (sous-étape 13): a target of
              its own in the sheet of the system, next to that of a note -->
         <activity

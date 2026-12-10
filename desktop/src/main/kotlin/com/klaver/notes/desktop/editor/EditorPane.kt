@@ -47,7 +47,7 @@ fun EditorPane(model: MainModel, shown: EditorTab, attachments: NoteAttachments?
         EditorTabBar(model, shown)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             key(shown.key) {
-                // A document: its viewer (sous-étape 18 of feat/document-scanning)
+                // A document: its viewer (sous-étape 18 of archive/document-scanning)
                 if (shown.viewer != null) DocumentViewer(model, shown)
                 else NoteEditor(model, shown, attachments)
             }

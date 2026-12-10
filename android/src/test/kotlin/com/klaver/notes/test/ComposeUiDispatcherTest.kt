@@ -18,7 +18,7 @@ import org.robolectric.shadows.ShadowPausedLooper
  * or a coroutine still to run) leaves it waiting for a message that will never come: from then on,
  * no coroutine of the composition runs in that JVM (`produceState`, `LaunchedEffect`), and the
  * pages of the documents are never drawn in the images of the tests that come after (step 21 of
- * feat/document-scanning: 22 tests red in the full suite, green alone).
+ * archive/document-scanning: 22 tests red in the full suite, green alone).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(manifest = Config.NONE, sdk = [36])

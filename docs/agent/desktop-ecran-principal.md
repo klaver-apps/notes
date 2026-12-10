@@ -30,7 +30,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   `Main_narrow_tabs_editor_dark`. Fenêtre de 1 280 × 680 dp à l'ouverture (`Main.kt`, et `WINDOW_WIDTH` des tests).
 - **Menu** (`NavigationMenu`, composants `ArdoiseNavRow` / `ArdoiseDeviceRow` / `ArdoiseNavSectionHeader`, tags
   `NavigationTags`) : Notes, Listes, Documents (compteurs `OverviewSummary.counts` ; Documents depuis la sous-étape 17 de
-  `feat/document-scanning`, voir [documents-scan](documents-scan.md), « Colonne, cartes et import sur le PC »), Rappels (`reminderCount`) ; « Libellés » avec trois
+  `archive/document-scanning`, voir [documents-scan](documents-scan.md), « Colonne, cartes et import sur le PC »), Rappels (`reminderCount`) ; « Libellés » avec trois
   boutons (« Nouveau libellé » : dialogue de `LabelDialogs`, partagé avec `LabelsScreen` ; « Modifier les libellés » :
   `Screen.Labels` ; replier / déplier : `AppSettings.LabelsFolded`, clé `desktopLabelsFolded` propre au PC, non exportée, la
   ligne de l'écran affiché reste visible) puis une ligne par étiquette (compteur `labelCounts` ; clic droit ou Maj+F10 / touche
@@ -102,7 +102,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   un écran sans liste de notes (réglages, appareils, étiquettes) cède la place à la vue d'ensemble (`showNotes`, les onglets
   ouverts restent), un écran racine (une étiquette) est gardé ; la note d'un rappel masquée demande le mot de passe puis
   s'ouvre sur l'écran des notes masquées.
-- **Documents** (sous-étape 17 de `feat/document-scanning`) : carte A en grille (haut de la page 1, pages, « PDF », texte
+- **Documents** (sous-étape 17 de `archive/document-scanning`) : carte A en grille (haut de la page 1, pages, « PDF », texte
   reconnu en gris), lignes C en liste, mêlés aux notes ailleurs ; glisser-déposer de fichiers à deux zones
   (`DocumentDropZones`, posé par `NotesAndEditor`). Détail : [documents-scan](documents-scan.md).
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de

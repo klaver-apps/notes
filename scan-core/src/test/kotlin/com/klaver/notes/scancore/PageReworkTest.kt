@@ -13,7 +13,7 @@ import org.opencv.core.Core
 import org.opencv.core.Mat
 
 /**
- * A page made again from its photo and its settings (sous-étape 11 of `feat/document-scanning`):
+ * A page made again from its photo and its settings (sous-étape 11 of `archive/document-scanning`):
  * crop, rotation, colour mode; the same page as the camera made with the same settings, so that the
  * phone and the computer (19) make the same page.
  */

@@ -253,7 +253,7 @@ enum class FeedbackKind {
 
 /**
  * Where files dragged over the window can be dropped (design P4 A, sous-étape 17 of
- * `feat/document-scanning`): on the column of a screen of the documents or of the notes (17.1 of
+ * `archive/document-scanning`): on the column of a screen of the documents or of the notes (17.1 of
  * 21e), a new document; on the tab of a document shown, its pages.
  */
 enum class DropZone {
@@ -274,7 +274,7 @@ data class FileDrag(
 /**
  * Writes that end even when the window closes: the last save of each tab of the editor (made as the
  * tab closes), and every write of the actions of the window (pin, colour, move, deletion, labels,
- * import, pages worked again; remark 1 of the final review of `feat/document-scanning`). The app
+ * import, pages worked again; remark 1 of the final review of `archive/document-scanning`). The app
  * waits for them ([awaitAll]) before it closes its data. The scope of the window is cancelled as it
  * goes: a write launched there could be dropped before it ran, or stopped while it runs.
  */
@@ -334,20 +334,20 @@ class MainModel(
     val settings: SettingsStore = SettingsStore.inMemory(),
     /**
      * The imports of images and PDFs into the documents (sous-étape 17 of
-     * `feat/document-scanning`); `null`: none (tests of other screens), "Import…" and the drop do
-     * nothing.
+     * `archive/document-scanning`); `null`: none (tests of other screens), "Import…" and the drop
+     * do nothing.
      */
     private val documentImporter: DocumentImporter? = null,
     /**
      * The PDF and the other exports of the documents, the files their viewer shows (sous-étape 18
-     * of `feat/document-scanning`); `null`: none (tests of other screens), their exports do
+     * of `archive/document-scanning`); `null`: none (tests of other screens), their exports do
      * nothing.
      */
     val documentExports: DocumentExports? = null,
     /**
-     * The pages of the documents worked again (sous-étape 19 of `feat/document-scanning`: rotation,
-     * colour, crop, order, deletion); `null`: none (tests of other screens), the tools of the pages
-     * do nothing.
+     * The pages of the documents worked again (sous-étape 19 of `archive/document-scanning`:
+     * rotation, colour, crop, order, deletion); `null`: none (tests of other screens), the tools of
+     * the pages do nothing.
      */
     val documentReworks: DocumentReworks? = null,
 ) {
@@ -1141,7 +1141,7 @@ class MainModel(
         newNote(if (other) another else type)
     }
 
-    // --- Documents (sous-étape 17 of feat/document-scanning) ---
+    // --- Documents (sous-étape 17 of archive/document-scanning) ---
 
     private val _importRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -1261,8 +1261,8 @@ class MainModel(
     /**
      * Where files dragged now could be dropped: a new document on a screen of the documents or of
      * the notes whose list is shown ([listShown]; the notes since 17.1 of 21e in
-     * `feat/document-scanning`); the pages of the document of the tab shown ([editorShown]). A note
-     * in the tab shown has no zone: its editor takes the files as attachments.
+     * `archive/document-scanning`); the pages of the document of the tab shown ([editorShown]). A
+     * note in the tab shown has no zone: its editor takes the files as attachments.
      */
     fun dropZones(listShown: Boolean = true, editorShown: Boolean = true): Set<DropZone> =
         buildSet {

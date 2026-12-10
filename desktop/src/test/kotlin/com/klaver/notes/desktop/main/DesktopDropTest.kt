@@ -28,8 +28,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Files dragged from the file manager over the window (P6 of 21c, `feat/document-scanning`): real
- * AWT events, with the actions and the data Dolphin offers on Plasma Wayland (through KWin and
+ * Files dragged from the file manager over the window (P6 of 21c, `archive/document-scanning`):
+ * real AWT events, with the actions and the data Dolphin offers on Plasma Wayland (through KWin and
  * XWayland) and in an X11 session, given to the drop target of Compose ([DesktopDrag]). The zones
  * of the documents (`DocumentDropZones`) and a note (its attachments) accept the files while they
  * are over them, a drop is a copy, and its files are added; the badge "N files" follows the pointer

@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * P17 of 21c (`feat/document-scanning`, asked by the user: "remove the tooltips of the zoom
+ * P17 of 21c (`archive/document-scanning`, asked by the user: "remove the tooltips of the zoom
  * buttons, they keep the buttons from being clicked; keep those of "Go to page" and "Fit to width"
  * but above their button, without blocking it"): "−" and "+" of the zoom have no tooltip; those of
  * "Page X of N" and of the value of the zoom are above them, over none of them, when reading and

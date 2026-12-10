@@ -20,10 +20,11 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Images of the documents in the main window (sous-étape 17 of `feat/document-scanning`, design P1,
- * P4 A, P7), on the sample notes, in French, light and dark (desktop/src/screenshots/ Documents_*):
- * the grid (carte A: top of the first page, pages, "PDF", the text read in grey), the rows of the
- * list (lines C), the zones of a drop, the hidden documents, the search by the text of a page.
+ * Images of the documents in the main window (sous-étape 17 of `archive/document-scanning`, design
+ * P1, P4 A, P7), on the sample notes, in French, light and dark (desktop/src/screenshots/
+ * Documents_*): the grid (carte A: top of the first page, pages, "PDF", the text read in grey), the
+ * rows of the list (lines C), the zones of a drop, the hidden documents, the search by the text of
+ * a page.
  */
 @OptIn(ExperimentalTestApi::class)
 class DocumentsScreenshotTest {

@@ -422,7 +422,7 @@
     <string name="show_date_on_cards_hint">Displays the date at the bottom of the note cards. It is always visible in the editor.</string>
     <string name="search_notes">Search your notes</string>
     <string name="search_lists">Search your lists</string>
-    <!-- Documents (feat/document-scanning, sous-étape 08): tab of the overview, card, new document -->
+    <!-- Documents (archive/document-scanning, sous-étape 08): tab of the overview, card, new document -->
     <string name="documents">Documents</string>
     <string name="new_document">New document</string>
     <!-- The name of the files exported of a document without title -->
@@ -443,7 +443,7 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
-    <!-- Documents (feat/document-scanning, sous-étape 09): editor of a document -->
+    <!-- Documents (archive/document-scanning, sous-étape 09): editor of a document -->
     <string name="document_text_hint">Text</string>
     <string name="add_pages">Add pages</string>
     <string name="no_pages">No pages</string>
@@ -453,7 +453,7 @@
     <string name="page_number">Page %1$d</string>
     <string name="pdf_pages_range">%1$s · pages %2$d to %3$d</string>
     <string name="pdf_page">%1$s, page %2$d</string>
-    <!-- Go to a page by its number (P13 and A27 of 21c and 21b, feat/document-scanning; both apps) -->
+    <!-- Go to a page by its number (P13 and A27 of 21c and 21b, archive/document-scanning; both apps) -->
     <string name="go_to_page">Go to page</string>
     <string name="go_to_page_confirm">Go</string>
     <string name="page_number_range">Enter a number from 1 to %1$d</string>
@@ -464,7 +464,7 @@
     <string name="page_text_to_read_again">%1$d · text to read again</string>
     <string name="page_text_reading">%1$d · reading the text</string>
     <string name="page_processing">%1$d · processing…</string>
-    <!-- Documents (feat/document-scanning, sous-étape 12): reading of the text of the pages (OCR) -->
+    <!-- Documents (archive/document-scanning, sous-étape 12): reading of the text of the pages (OCR) -->
     <plurals name="text_reading_progress">
         <item quantity="one">Text: %1$d page of %2$d</item>
         <item quantity="other">Text: %1$d pages of %2$d</item>
@@ -478,7 +478,7 @@
     <string name="text_copied">Text copied</string>
     <string name="open_page">Open the page</string>
     <string name="move_page_hint">Touch and hold, then drag to change the order</string>
-    <!-- Documents (feat/document-scanning, sous-étape 10): camera of the scan -->
+    <!-- Documents (archive/document-scanning, sous-étape 10): camera of the scan -->
     <string name="close_camera">Close the camera</string>
     <string name="torch_on">Turn on the torch</string>
     <string name="torch_off">Turn off the torch</string>
@@ -494,7 +494,7 @@
     <string name="camera_allow">Allow access</string>
     <string name="camera_open_settings">Open the settings</string>
     <string name="camera_import_instead">Import images instead</string>
-    <!-- Documents (feat/document-scanning, sous-étape 11): crop, review of the scan, colour modes -->
+    <!-- Documents (archive/document-scanning, sous-étape 11): crop, review of the scan, colour modes -->
     <string name="rotate">Rotate</string>
     <string name="rotate_left_description">Rotate left</string>
     <string name="rotate_right_description">Rotate right</string>
@@ -513,7 +513,7 @@
     <string name="page_still_processing">This page is still being processed</string>
     <string name="page_original_missing">The photo of this page is not on this phone yet</string>
     <string name="page_rework_failed">The page could not be worked again</string>
-    <!-- Documents (feat/document-scanning, sous-étape 13): imports of images and PDFs, shares -->
+    <!-- Documents (archive/document-scanning, sous-étape 13): imports of images and PDFs, shares -->
     <string name="share_as_document">Notes document</string>
     <string name="no_app_to_pick_files">No app to pick the files</string>
     <plurals name="files_not_imported">
@@ -524,7 +524,7 @@
         <item quantity="one">%1$d file left out: a document takes images and PDFs</item>
         <item quantity="other">%1$d files left out: a document takes images and PDFs</item>
     </plurals>
-    <!-- Documents (feat/document-scanning, sous-étape 15): export of a document, default quality -->
+    <!-- Documents (archive/document-scanning, sous-étape 15): export of a document, default quality -->
     <string name="export_file_name">File name</string>
     <string name="export_jpeg_names">%1$s to %2$s</string>
     <string name="export_format">Format</string>
@@ -559,7 +559,7 @@
     </plurals>
     <string name="no_app_to_open_export">No app to share or open it</string>
     <string name="default_export_quality">Default export quality</string>
-    <!-- Documents (feat/document-scanning, sous-étape 16): languages of the text recognition -->
+    <!-- Documents (archive/document-scanning, sous-étape 16): languages of the text recognition -->
     <string name="ocr_languages">Text recognition languages</string>
     <string name="ocr_languages_title">Recognition languages</string>
     <!-- Crédits et licences (sous-étape 20b ; aussi l'app PC) -->
@@ -782,7 +782,7 @@
     <string name="sync_never_synced">Never synchronised</string>
     <string name="sync_update_this_device">Update Notes on this device to synchronise</string>
     <string name="sync_update_other_device">Update Notes on the other device to synchronise</string>
-    <!-- Refus « mettez à jour » (C4 de 21e de feat/document-scanning, maquettes M11 et P7) : état et bandeau, des deux apps -->
+    <!-- Refus « mettez à jour » (C4 de 21e de archive/document-scanning, maquettes M11 et P7) : état et bandeau, des deux apps -->
     <string name="sync_stopped">Synchronisation stopped</string>
     <string name="sync_update_notes_on_this_phone">Update Notes on this phone</string>
     <string name="sync_update_notes_on">Update Notes on %1$s</string>
@@ -812,7 +812,7 @@
         <item quantity="one">%1$d open tab</item>
         <item quantity="other">%1$d open tabs</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_import_documents">Import…</string>
     <string name="desktop_import_documents_title">Import images and PDFs</string>
     <string name="desktop_empty_documents_message">Import images or PDFs, or drop them here. The papers scanned with the phone arrive here through the synchronisation.</string>
@@ -827,7 +827,7 @@
         <item quantity="one">%1$d page added to “%2$s”</item>
         <item quantity="other">%1$d pages added to “%2$s”</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 18) : visionneuse, export ; inutilisées sur le téléphone -->
+    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 18) : visionneuse, export ; inutilisées sur le téléphone -->
     <string name="desktop_edit_pages">Edit pages</string>
     <string name="desktop_add_pages">Add pages…</string>
     <string name="desktop_zoom_in">Zoom in</string>
@@ -859,7 +859,7 @@
     <string name="desktop_default_export_quality_summary">For “Export as PDF” and “Open with the default app”</string>
     <string name="desktop_ask_export_quality">Ask for the quality at each export</string>
     <string name="desktop_ask_export_quality_summary">Otherwise, the default quality is used without a question</string>
-    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 19) : retravail des pages ; inutilisées sur le téléphone -->
+    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 19) : retravail des pages ; inutilisées sur le téléphone -->
     <string name="desktop_rework_page">Rework the page…</string>
     <string name="desktop_rework_title">Rework page %1$d</string>
     <string name="desktop_rework_original">· original photo</string>
@@ -873,7 +873,7 @@
     <string name="desktop_page_being_reworked">Page %1$d being made again</string>
     <string name="desktop_key_delete">Delete</string>
     <string name="desktop_key_enter">Enter</string>
-    <!-- Documents de l'app PC (desktop, feat/document-scanning, 21d) : écarts à la maquette ; inutilisées sur le téléphone -->
+    <!-- Documents de l'app PC (desktop, archive/document-scanning, 21d) : écarts à la maquette ; inutilisées sur le téléphone -->
     <string name="desktop_pdf_pages">%1$s (%2$s)</string>
     <plurals name="desktop_scanned_pages_count">
         <item quantity="one">%1$d scanned page</item>

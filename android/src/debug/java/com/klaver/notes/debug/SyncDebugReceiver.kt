@@ -118,7 +118,7 @@ import org.koin.core.component.inject
  * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
  * `password`, `duplicates` = false to restore the notes the phone has already).
  *
- * Documents (`feat/document-scanning`), written through `DocumentPages` as the screens of the
+ * Documents (`archive/document-scanning`), written through `DocumentPages` as the screens of the
  * documents will: `document` (a document: `title`, `body`, `pages` = how many pages, 1 by default;
  * each page has a photo of `original-bytes` bytes and a page made from it of `processed-bytes`
  * bytes, made up here, never the same twice, or with `paper` = true a photo and a page drawn as

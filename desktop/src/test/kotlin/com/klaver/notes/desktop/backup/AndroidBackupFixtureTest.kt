@@ -28,7 +28,7 @@ import org.junit.Test
  * - `desktop/src/test/resources/backup/desktop-backup.zip` is made here, from the first one.
  *
  * The dataset holds a document, with its pages, their files and the text read from them
- * (`feat/document-scanning`, sous-étape 07).
+ * (`archive/document-scanning`, sous-étape 07).
  *
  * To make them again (both committed), see `DesktopBackupCompatibilityTest`.
  */

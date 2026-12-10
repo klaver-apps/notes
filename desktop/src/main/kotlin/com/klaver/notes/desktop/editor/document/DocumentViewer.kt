@@ -274,8 +274,8 @@ const val DOCUMENT_TEXT_FOLD_TAG = "document-text-fold"
 const val DOCUMENT_PANEL_EDGE_TAG = "document-panel-edge"
 
 /**
- * The tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6, P7): always
- * opened to read.
+ * The tab of a document (sous-étape 18 of `archive/document-scanning`, design P2, P5, P6, P7):
+ * always opened to read.
  * - **Reading** (P2 L): a bar (undo, redo | pin, reminder, colour | open with the default app, ⋮),
  *   the pages scrolled as in a reader of PDF with the zoom "− 100 % +" at the bottom right (a click
  *   on the value fits the width) and "Edit pages" at the bottom left (an icon that shows its words

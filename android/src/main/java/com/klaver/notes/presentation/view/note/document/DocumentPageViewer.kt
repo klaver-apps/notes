@@ -120,7 +120,7 @@ interface PageViewerActions {
 
     /**
      * "Delete" on the page [pdfIndex] (from 0) of the imported PDF [page]: that page only (P9 of
-     * 21c of `feat/document-scanning`).
+     * 21c of `archive/document-scanning`).
      */
     fun deletePdfPage(page: NotePage, pdfIndex: Int) = delete(page)
 

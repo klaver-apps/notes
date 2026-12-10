@@ -30,8 +30,8 @@ import org.opencv.imgcodecs.Imgcodecs
 
 /**
  * The imports of images and PDFs into a document on the computer (sous-étape 17 of
- * `feat/document-scanning`), the rules of Android (13): an image kept as it is and processed with
- * the whole image as its frame, its text to read by the phone; a PDF kept byte for byte as one
+ * `archive/document-scanning`), the rules of Android (13): an image kept as it is and processed
+ * with the whole image as its frame, its text to read by the phone; a PDF kept byte for byte as one
  * block, its text taken out of it, its pages without text left to the phone; what a document
  * doesn't take left out, what can't be read counted.
  */

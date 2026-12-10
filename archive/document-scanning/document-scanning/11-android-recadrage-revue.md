@@ -16,7 +16,7 @@ Une page changée est retraitée depuis son original et enregistrée par l'API d
 
 1. `CLAUDE.md`, `AGENTS.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D3, D18, D19, D25, D31, D34, « Règles du chantier ».
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (recadrage, revue, reprise d'un scan),
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (recadrage, revue, reprise d'un scan),
    `docs/agent/documents-scan.md` (passage depuis 10, API de 04), les « Notes du sous-agent » de [10](10-android-camera.md).
 4. FairScan (`app/src/main/java/org/fairscan/app/`) :
    - recadrage : `ui/screens/crop/` (`CropScreen`, `CropScreenState`, `QuadOverlay`, `MagnifyingGlass`, `QuadEditingHandler`,

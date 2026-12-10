@@ -25,7 +25,7 @@
 #     appairage creation modification suppression listes deplacement conflit simultane etiquettes
 #     pieces-jointes fichier audio documents document-retravail corbeille masquees editeur ouverte sauvegarde
 #     rappels arriere-plan reouverture periodique app-tuee coupure document-20-pages notifications
-#   (documents, feat/document-scanning : un document scanné sur le téléphone et un document importé
+#   (documents, archive/document-scanning : un document scanné sur le téléphone et un document importé
 #   sur le PC, avec les fichiers de leurs pages et le texte lu ; une page retravaillée sur le PC,
 #   « OCR à refaire », relue par le téléphone ; des pages changées des deux côtés, appareils
 #   séparés. document-retravail (sous-étape 19) : une page du téléphone refaite par le PC depuis sa
@@ -660,7 +660,7 @@ scenario_audio() {
     else fail "l'app PC ne lit pas l'enregistrement du téléphone : $probe"; fi
 }
 
-# --- Documents (feat/document-scanning) ---
+# --- Documents (archive/document-scanning) ---
 
 # Une image inventée de <octets> octets, jamais deux fois la même (elle commence comme un JPEG)
 make_jpeg() {
@@ -770,7 +770,7 @@ scenario_documents() {
     wait_for 30 "à jour des deux côtés" both_settled
 }
 
-# Une page faite sur le téléphone retravaillée sur le PC (sous-étape 19 de feat/document-scanning) : la
+# Une page faite sur le téléphone retravaillée sur le PC (sous-étape 19 de archive/document-scanning) : la
 # page refaite depuis sa photo par le PC (« Détecter », gris, un quart de tour), son texte gardé et « à
 # refaire » (D25), relue en fond par le téléphone, trouvée des deux côtés ; l'ordre et la suppression
 pc_finds_not() { [ "$(pc_ok "data search $1" | jq -r --arg t "$2" 'index($t) == null')" = true ]; }

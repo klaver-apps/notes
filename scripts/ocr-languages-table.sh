@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the table of the OCR languages the phone downloads on demand (feat/document-scanning,
+# Builds the table of the OCR languages the phone downloads on demand (archive/document-scanning,
 # sous-étape 16): the size and the SHA-256 of each file of tessdata_fast at the pinned commit, as
 # the Kotlin lines of OcrLanguageCatalog.DOWNLOADABLE. Run it only to change the commit or the list:
 # the table is committed, the files never are.

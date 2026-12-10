@@ -1401,8 +1401,8 @@ fun exportPdfFileFolder(
  * once the last note ends, as [endPdfExportOfNote] tells.
  *
  * The PDF of a document is the one made of its pages (D3, sous-étape 15 of
- * `feat/document-scanning`), in the quality of the export by default (D31), never its text printed:
- * made in [scope] (the one of the screen that asks, else a scope of its own).
+ * `archive/document-scanning`), in the quality of the export by default (D31), never its text
+ * printed: made in [scope] (the one of the screen that asks, else a scope of its own).
  *
  * A PDF of a document that can't be made ends the export with a [DocumentPdfFailure], counted in
  * [documentFailures] too: the user is told why, as the screen "Export" of the document tells it.
@@ -1557,7 +1557,7 @@ fun Context.untitledExportName(note: BaseNote): String =
 /**
  * The snackbar of an export ([exported]; `null` when nothing was) and of the [pdfsNotMade]
  * documents whose PDF could not be made, in one message: a toast of these, over the snackbar, was
- * cut (A8 of sous-étape 21b of `feat/document-scanning`).
+ * cut (A8 of sous-étape 21b of `archive/document-scanning`).
  */
 fun View.showExportedSnackbar(exported: String?, pdfsNotMade: Int) {
     val notMade =

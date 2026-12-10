@@ -23,7 +23,7 @@ import org.junit.Test
 
 /**
  * What the PC exports of a document says nothing of the photos of its pages (P8 of 21c,
- * `feat/document-scanning`): a photo kept as it is (imported without being processed: no OpenCV)
+ * `archive/document-scanning`): a photo kept as it is (imported without being processed: no OpenCV)
  * keeps its EXIF in the attachments, never in the JPEG of its page nor in "Save the image…".
  */
 class DocumentExportsMetadataTest {

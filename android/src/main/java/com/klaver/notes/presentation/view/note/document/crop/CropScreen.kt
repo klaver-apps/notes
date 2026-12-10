@@ -17,7 +17,8 @@ package com.klaver.notes.presentation.view.note.document.crop
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/CropScreen.kt`
 // (the gestures on the frame: `DragQuadOverlay`, `DragMagnifyingGlass`), in the screen of the
 // design
-// (M3 B of `feat/document-scanning/design/`, sous-étape 11): on the photo of the page, always dark;
+// (M3 B of `archive/document-scanning/design/`, sous-étape 11): on the photo of the page, always
+// dark;
 // handles at the corners and in the middle of the edges, the loupe in the opposite corner; Rotate
 // left and right, Detect, Whole image; Cancel and Apply. The photo, the frame and the rotation are
 // held by [PageCrop] (the crop of Notes reads its photo itself, `CropInitState` of FairScan isn't

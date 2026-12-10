@@ -71,7 +71,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   (le format est à 3 depuis les documents, voir plus bas).
   Une seule session à la fois par appareil, des deux côtés (`sessionLocks`) : ne jamais en lancer deux pour le même appareil.
   Chaque appareil juge avec la révision qu'il a dite dans son `hello` (`SyncSession.toldRevision`, sous-étape 25).
-- **Anciennes limites, fermées par la base 16 d'Android** (décision D33 de `feat/document-scanning`, 2026-11-21) : jusque-là le
+- **Anciennes limites, fermées par la base 16 d'Android** (décision D33 de `archive/document-scanning`, 2026-11-21) : jusque-là le
   téléphone ne gardait ni `sentRevision` ni `seenRevision` (sous-étape 25 : pas de migration Room 16), et un changement pouvait se
   perdre quand (a) le fichier de la base **du téléphone** était remplacé par une copie plus ancienne puis réécrit au-delà de ses
   anciennes révisions avant la synchro suivante, ou (b) les données du PC étaient remises en arrière alors que le téléphone tenait
@@ -82,7 +82,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   sans repères). Une ligne `SyncDevice` migrée de la base 15 n'a pas encore de repères (`NULL`) : rien n'en est déduit jusqu'à la
   première synchro, qui les pose. Ce que voit un appareil sans repères reste simulé : `SyncSessionSimulationTest`
   (`…WithAPhoneWithoutMarks`). Le site ne parle plus de limites (`pairing-and-sync.mdx`).
-- **Documents** (`feat/document-scanning`, sous-étape 06) : les documents sont échangés comme les notes, **format
+- **Documents** (`archive/document-scanning`, sous-étape 06) : les documents sont échangés comme les notes, **format
   d'échange 3** (`SyncFormat.VERSION = 3`, `READABLE_SINCE = 3` ; `VERSION` passé à 4 en 21f pour la progression,
   information seulement, voir plus bas). Détail du modèle : [documents-scan](documents-scan.md).
   - **Refus « mettez à jour l'app » (D15)** : une app d'avant (format 2) lirait un document comme une note et le
@@ -144,7 +144,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     (B3 de 21f, `outOfTheBinIfRewritten`, voir [documents-scan](documents-scan.md), « Corbeille »).
   - Limite sans effet réel : un document fait par un essai avant la sous-étape 06 et déjà dépassé par une session ne
     part qu'à son prochain changement (aucun écran ne créait de document).
-- **Suppression croisée (sous-étape 06 de `feat/document-scanning`, trouvée par la simulation)** : une note supprimée
+- **Suppression croisée (sous-étape 06 de `archive/document-scanning`, trouvée par la simulation)** : une note supprimée
   pour de bon sur un appareil pendant que des versions envoyées par l'autre n'y étaient pas encore lues (elles
   attendaient son éditeur, ou étaient en route). Quand il les lit, l'appareil qui a supprimé fait revenir la note si
   elle a changé, et tient ces versions pour ce que l'autre détient. L'autre appareil ne doit donc pas supprimer sa note
@@ -164,7 +164,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   notes, rien de perdu) dans les scénarios qui finissent. Même constat sur le code d'avant la sous-étape (`49a77072`).
   Sur un vrai réseau les messages cessent de se croiser dès que l'un tarde : jamais vu en essai. Mesure et témoin :
   `SyncSessionSimulationTest.changesInAnyOrderWhenEveryMessageCrosses` (ignoré). À regarder à part.
-- **Progression de la synchro (C1 de 21f de `feat/document-scanning`, format 4)** : les deux apps montrent où en est une
+- **Progression de la synchro (C1 de 21f de `archive/document-scanning`, format 4)** : les deux apps montrent où en est une
   synchro sur **tout** ce que les deux appareils échangent, dans les deux sens, depuis la dernière fois qu'ils étaient à jour :
   notes (et suppressions définitives) et fichiers comptés un par un, puis les octets des fichiers (« 12 sur 48 · 3,2 Mo sur
   40 Mo ») et la barre linéaire d'Ardoise (`SyncAmount`, `SyncSession.amount`, `SyncProgress.amount` ; la barre compte une
@@ -245,7 +245,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     contenu. Un réseau qui lâche se lit ainsi : le téléphone écrit `> attachment 165` puis `> bytes 262144`, le PC ne lit que
     `< attachment 165`, puis plus rien des deux côtés pendant 45 s (« The other device stopped answering », « Échange d'un
     fichier interrompu »). Un défaut du code se verrait aussi par le câble.
-  - **Wi-Fi du laptop, mesure du 2026-12-05** (P12 de `feat/document-scanning`, « la synchro reste bloquée après
+  - **Wi-Fi du laptop, mesure du 2026-12-05** (P12 de `archive/document-scanning`, « la synchro reste bloquée après
     l'appairage ») : c'est l'**envoi du laptop** qui lâche sous charge. `nc` brut laptop → téléphone : 50 Mo pas passés en
     120 s, 75 % de `ping` perdus pendant ; téléphone → laptop : 30 Mo en 1 s, 0 % perdus ; au repos 0 % mais 50 à 100 ms. La
     première synchro d'un appairage (environ 50 Mo de documents dans chaque sens) prend alors 8 min, coupée toutes les minutes ;

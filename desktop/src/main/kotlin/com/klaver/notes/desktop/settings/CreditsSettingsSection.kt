@@ -51,7 +51,7 @@ const val CREDITS_COMPONENT_ROW_TAG = "credits-component-"
 const val CREDITS_TEXT_TAG = "credits-text-"
 
 /**
- * "Credits and licenses" (sous-étape 20b of `feat/document-scanning`; Android: the screen of
+ * "Credits and licenses" (sous-étape 20b of `archive/document-scanning`; Android: the screen of
  * Commons `CreditsActivity`): a row at the end of the settings, which opens the page of the
  * credits, then the full text of a license or what a component asks for. Everything comes from the
  * credits of `:shared` ([Credits], the same as Android and `CONTRIBUTORS.md`), the components of

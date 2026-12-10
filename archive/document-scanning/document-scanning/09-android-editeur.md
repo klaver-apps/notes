@@ -16,7 +16,7 @@ Un éditeur de document sur Android, selon le design. Il a :
 
 1. `CLAUDE.md`, `AGENTS.md` (« Synchronisation » : règles des éditeurs, « UI Framework & Conventions »).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D1, D2, D4, D18, D25, D27, D34, « Règles du chantier ».
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (éditeur, états), `docs/agent/documents-scan.md`
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (éditeur, états), `docs/agent/documents-scan.md`
    (modèle, API de 04, points d'ouverture relevés par 05, éléments de 08).
 4. `presentation/activity/note/EditActivity.kt`, `EditNoteActivity.kt`, `FormattingActionModeCallback.kt`, `NoteActionHandler.kt`,
    `presentation/viewmodel/NoteModel.kt`, `BaseNoteDao.getForEditing`, `NotesBeingEdited`.

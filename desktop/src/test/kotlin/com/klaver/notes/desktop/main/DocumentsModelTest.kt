@@ -30,8 +30,8 @@ import org.junit.Test
 
 /**
  * The documents in the main window, without the interface (sous-étape 17 of
- * `feat/document-scanning`), on the sample notes: the entry of the menu and its count, the list of
- * the documents, the search by the text of their pages, a hidden document listed only among the
+ * `archive/document-scanning`), on the sample notes: the entry of the menu and its count, the list
+ * of the documents, the search by the text of their pages, a hidden document listed only among the
  * hidden notes, "Import…" and Ctrl+N, the zones of a drag of files and what a drop does.
  */
 class DocumentsModelTest {

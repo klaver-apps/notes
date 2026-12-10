@@ -19,7 +19,7 @@ package com.klaver.notes.scancore
 // `ImageRepository.updatePage`), on a Mat decoded from the photo, without Android, so that both
 // apps
 // make the same page from the same photo and the same settings (sous-étapes 11 and 19 of
-// `feat/document-scanning`).
+// `archive/document-scanning`).
 
 import org.fairscan.imageprocessing.ColorMode
 import org.fairscan.imageprocessing.ImageSize

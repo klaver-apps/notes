@@ -39,7 +39,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The bar of the tabs when they don't fit (P7 of 21c, `feat/document-scanning`): the mouse wheel
+ * The bar of the tabs when they don't fit (P7 of 21c, `archive/document-scanning`): the mouse wheel
  * (vertical) and the touchpad (horizontal) over the bar move it; the tab shown (a click in the
  * column, Ctrl+Tab) comes into view; a fade at an edge says there are tabs beyond it.
  */

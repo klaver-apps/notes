@@ -14,8 +14,8 @@ import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showAndFocus
 
 /**
- * "Go to page" (A27 of 21b of `feat/document-scanning`, asked by the user: "enter the number of a
- * page to go there, as the basic PDF viewers"): the page [shown] now ("Page 3 of 12"), its number
+ * "Go to page" (A27 of 21b of `archive/document-scanning`, asked by the user: "enter the number of
+ * a page to go there, as the basic PDF viewers"): the page [shown] now ("Page 3 of 12"), its number
  * in the field, selected; "Go" with a number from 1 to [count] gives it to [onGo] and closes, any
  * other number is refused under the field ("Enter a number from 1 to 12") and the dialog stays. The
  * key "Go" of the keyboard does as the button.

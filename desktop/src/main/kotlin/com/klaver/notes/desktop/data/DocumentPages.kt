@@ -78,8 +78,8 @@ internal constructor(
 
     /**
      * Replaces the processed file and the settings of the image page [from] worked again on this
-     * computer (sous-étape 19 of `feat/document-scanning`: crop, rotation, colour), **only if the
-     * page is still the one that was read** (same processed file, same settings), as
+     * computer (sous-étape 19 of `archive/document-scanning`: crop, rotation, colour), **only if
+     * the page is still the one that was read** (same processed file, same settings), as
      * `DocumentPages.reworkProcessed` of Android: else nothing is written and
      * [PageTextWrite.CHANGED] is returned (changed meanwhile, by the synchronisation for instance:
      * the caller deletes [processed] and starts again from the page as it is now). The former file
@@ -100,13 +100,14 @@ internal constructor(
 
     /**
      * Takes the page [index] (from 0) out of the imported PDF [from] (P9 of 21c of
-     * `feat/document-scanning`, as `DocumentPages.removePdfPage` of Android): the entry names [pdf]
-     * now, the PDF written again without that page and put in the store by the caller, with [text]
-     * as its text (read from [pdf]: `PageTextFile.withoutPage`, `null`: none, to read again). The
-     * only page of a PDF takes the entry with it ([pdf] and [text] unused). Written **only if the
-     * entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken out, a text written, by
-     * the synchronisation for instance: the caller deletes [pdf] and starts again from the entry as
-     * it is now). The former PDF and its text are deleted; the text is indexed for the search.
+     * `archive/document-scanning`, as `DocumentPages.removePdfPage` of Android): the entry names
+     * [pdf] now, the PDF written again without that page and put in the store by the caller, with
+     * [text] as its text (read from [pdf]: `PageTextFile.withoutPage`, `null`: none, to read
+     * again). The only page of a PDF takes the entry with it ([pdf] and [text] unused). Written
+     * **only if the entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken out, a text
+     * written, by the synchronisation for instance: the caller deletes [pdf] and starts again from
+     * the entry as it is now). The former PDF and its text are deleted; the text is indexed for the
+     * search.
      */
     fun removePdfPage(
         noteId: String,

@@ -19,8 +19,8 @@ import org.junit.Test
 
 /**
  * The separators of Ardoise reported from Commons (`c628f3c51`, "Ardoise separators", Q14 of 21e in
- * `feat/document-scanning`): the line under the top bar shows once the content scrolls under it, as
- * `TopAppBarScrollLine` of Commons (the menus and the lines of the groups: images of
+ * `archive/document-scanning`): the line under the top bar shows once the content scrolls under it,
+ * as `TopAppBarScrollLine` of Commons (the menus and the lines of the groups: images of
  * `ArdoiseGallery_*`).
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)

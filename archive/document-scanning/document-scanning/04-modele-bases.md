@@ -20,7 +20,7 @@ Rien ne se perd : les migrations ne détruisent rien et sont testées, base chif
    identifiers »).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D1–D4, D11, D14, D16, D24, D25, D27–D29, D33, D36, « Contexte
    technique », « Règles du chantier », « Risques ».
-3. Ce fichier, puis `docs/agent/documents-scan.md` et `feat/document-scanning/design/design.md` (ce que les écrans montrent d'une page).
+3. Ce fichier, puis `docs/agent/documents-scan.md` et `archive/document-scanning/design/design.md` (ce que les écrans montrent d'une page).
 4. `docs/agent/desktop-donnees.md`, `docs/agent/synchronisation.md` ; au besoin
    `archive/app-linux-synchro/03-android-preparation-synchro.md`, `04-shared-modeles-fusion.md`, `06-desktop-base-donnees.md`.
 5. Android : `data/model/Type.kt`, `BaseNote.kt`, `Converters.kt`, `data/NotesDatabase.kt` (migrations, `version = 15`),

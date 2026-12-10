@@ -38,8 +38,8 @@ import org.apache.pdfbox.rendering.PDFRenderer
 import org.fairscan.imageprocessing.ColorMode
 
 /**
- * The settings of the exports of a document (sous-étape 18 of `feat/document-scanning`, design P5
- * C, D31): the default quality under the key and in the values of Android
+ * The settings of the exports of a document (sous-étape 18 of `archive/document-scanning`, design
+ * P5 C, D31): the default quality under the key and in the values of Android
  * (`NotesPreferences.documentExportQuality`: a file of settings exported by one app is imported by
  * the other), and whether the PC asks for it at each export (its own).
  */
@@ -98,7 +98,7 @@ sealed interface DocumentExportResult {
 }
 
 /**
- * The exports of a document on the computer (sous-étape 18 of `feat/document-scanning`, D9, P5):
+ * The exports of a document on the computer (sous-étape 18 of `archive/document-scanning`, D9, P5):
  * its PDF ([DocumentPdfs], the same as on the phone) to a file chosen by the user or opened with
  * the default application of the desktop, the JPEG of its pages, the image of one page, the PDF
  * beside its export as a text (D29), and the text read from its pages for the viewer.

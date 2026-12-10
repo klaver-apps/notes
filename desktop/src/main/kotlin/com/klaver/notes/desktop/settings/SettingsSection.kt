@@ -16,8 +16,8 @@ enum class SettingsSlot {
     APPEARANCE,
 
     /**
-     * Documents: the default quality of their exports (sous-étape 18 of `feat/document-scanning`;
-     * after the appearance, as the section Documents of Android).
+     * Documents: the default quality of their exports (sous-étape 18 of
+     * `archive/document-scanning`; after the appearance, as the section Documents of Android).
      */
     DOCUMENTS,
 
@@ -42,7 +42,7 @@ enum class SettingsSlot {
     /** Settings: export, import, reset. */
     SETTINGS,
 
-    /** Credits and licenses, at the end (sous-étape 20b of `feat/document-scanning`). */
+    /** Credits and licenses, at the end (sous-étape 20b of `archive/document-scanning`). */
     CREDITS,
 }
 

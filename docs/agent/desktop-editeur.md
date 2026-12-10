@@ -32,7 +32,7 @@ la barre d'outils. L'état et les règles sont dans `NoteEditorState` (testé sa
 mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les
 listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](desktop-editeur-listes.md)).
 
-**Onglet d'un document** (sous-étape 18 de `feat/document-scanning`) : `EditorPane` montre la visionneuse
+**Onglet d'un document** (sous-étape 18 de `archive/document-scanning`) : `EditorPane` montre la visionneuse
 (`editor/document/DocumentViewer.kt`) à la place de `NoteEditor` quand l'onglet a un `EditorTab.viewer` (fait par `EditorTabs`
 pour une note de type `DOCUMENT`) ; l'onglet a l'icône d'une feuille, celle d'un crayon en mode édition. Toujours ouvert en mode
 lecture (pages, zoom, « Modifier les pages », panneau de la note), puis mode édition (bande des pages, page en grand, texte en

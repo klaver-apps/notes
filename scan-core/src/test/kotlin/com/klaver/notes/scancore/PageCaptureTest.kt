@@ -16,9 +16,9 @@ import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 
 /**
- * The page made from a photo of the camera (sous-étape 10 of `feat/document-scanning`), the same on
- * both apps: found on the mask of the segmentation, straightened, turned; the whole photo without a
- * frame; the EXIF orientation of the photo never applied on top of its rotation.
+ * The page made from a photo of the camera (sous-étape 10 of `archive/document-scanning`), the same
+ * on both apps: found on the mask of the segmentation, straightened, turned; the whole photo
+ * without a frame; the EXIF orientation of the photo never applied on top of its rotation.
  */
 class PageCaptureTest {
 

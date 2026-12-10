@@ -13,7 +13,7 @@ import org.fairscan.imageprocessing.Quad
 
 /*
  * The crop of a page, the same on both apps (`scan-core/src/crop/`, compiled by :android and by
- * :desktop over their Compose, sous-étapes 11 and 19 of `feat/document-scanning`): only the photo
+ * :desktop over their Compose, sous-étapes 11 and 19 of `archive/document-scanning`): only the photo
  * itself is the app's (an Android `Bitmap`, an `ImageBitmap` of the computer).
  */
 

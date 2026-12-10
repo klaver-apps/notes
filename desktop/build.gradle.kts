@@ -45,7 +45,7 @@ dependencies {
     // Sauvegardes au format de Notes Android (sous-étape 15) : ZIP protégé par mot de passe (AES),
     // la bibliothèque dont Android se sert
     implementation(libs.zip4j)
-    // Traitement d'images des documents (feat/document-scanning, sous-étape 03), avec OpenCV JVM
+    // Traitement d'images des documents (archive/document-scanning, sous-étape 03), avec OpenCV JVM
     // (jar d'openpnp) ; la bibliothèque native est chargée par OpenCvNative, jamais depuis /tmp
     implementation(project(":scan-core"))
     // PDF des documents (sous-étape 14) : Apache PDFBox 2.0, sous le même code qu'Android
@@ -77,7 +77,8 @@ compose.desktop {
     }
 }
 
-// OpenCV (feat/document-scanning, sous-étape 03) : la bibliothèque native de Linux x86-64 sort du
+// OpenCV (archive/document-scanning, sous-étape 03) : la bibliothèque native de Linux x86-64 sort
+// du
 // jar d'openpnp vers build/native, d'où la chargent run, launcher, captureWindow et les tests
 // (propriété notes.opencv.library, OpenCvNative) ; le paquet la met dans son dossier native/.
 // Jamais nu.pattern.OpenCV.loadLocally(), qui l'extrait dans /tmp à chaque lancement.
@@ -138,7 +139,7 @@ tasks.test {
     val testConfigDir = layout.buildDirectory.dir("tmp/test-config")
     environment("XDG_CONFIG_HOME", testConfigDir.get().asFile.absolutePath)
     // … ni à son dossier personnel : le cache des polices de PDFBox (~/.pdfbox.cache sinon, A8 de
-    // la revue finale de feat/document-scanning)
+    // la revue finale de archive/document-scanning)
     val pdfBoxCacheDir = layout.buildDirectory.dir("tmp/test-cache/pdfbox")
     systemProperty("pdfbox.fontcache", pdfBoxCacheDir.get().asFile.absolutePath)
     doFirst {
@@ -344,7 +345,7 @@ val generateArdoise =
 
 kotlin.sourceSets.named("main") { kotlin.srcDir(files(ardoiseKotlinDir).builtBy(generateArdoise)) }
 
-// PDF d'un document (feat/document-scanning, sous-étape 14) : le même code et les mêmes tests
+// PDF d'un document (archive/document-scanning, sous-étape 14) : le même code et les mêmes tests
 // qu'Android, compilés ici sur Apache PDFBox
 kotlin.sourceSets.named("main") {
     kotlin.srcDir("../scan-core/src/pdfbox/kotlin")
@@ -363,7 +364,7 @@ kotlin.sourceSets.named("test") {
 
 sourceSets.named("test") { resources.srcDir("../scan-core/src/fixtures") }
 
-// Textes de « Crédits et licences » (sous-étape 20b de feat/document-scanning) : licences et
+// Textes de « Crédits et licences » (sous-étape 20b de archive/document-scanning) : licences et
 // mentions de shared/credits/, et la GPL v3 depuis LICENSE.md, dans les ressources sous credits/
 // (les mêmes textes que l'app Android, tâche creditTexts d'android/build.gradle.kts)
 val creditTexts =

@@ -237,7 +237,7 @@ export JAVA_HOME=~/android-studio/jbr
 
 **Reste pour finir 21** (hors de ce passage) :
 - la boucle d'essais du PC, quand l'utilisateur le dira ;
-- `feat/document-scanning/tests-manuels.md`, avec un dossier d'essai du PC neuf et appairé ;
+- `archive/document-scanning/tests-manuels.md`, avec un dossier d'essai du PC neuf et appairé ;
 - les résultats de l'utilisateur ;
 - `checkArdoiseSources`, selon sa décision ;
 - puis 21 à `done`.

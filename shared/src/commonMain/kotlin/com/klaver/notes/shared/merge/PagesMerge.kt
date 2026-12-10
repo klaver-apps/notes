@@ -100,7 +100,7 @@ private fun NotePage.image() = PageImage(processed, settings)
  * - **Its image** ([NotePage.processed] and the [NotePage.settings] that made it, as one thing: the
  *   file is the image of these settings) is the one of the version that worked the page again since
  *   the base. When **both** did, each in its own way, the most recent one is kept (C1 of 21e of
- *   `feat/document-scanning`, the choice of the user): the image of the version changed last
+ *   `archive/document-scanning`, the choice of the user): the image of the version changed last
  *   ([firstIsLater]; working a page again dates the document on both apps), or, changed at the same
  *   moment, the one chosen from the two files only (the names of their files). The other image is
  *   dropped, its files deleted as those of any image replaced. Merged again with either version

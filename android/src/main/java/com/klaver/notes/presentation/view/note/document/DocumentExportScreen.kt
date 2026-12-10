@@ -61,8 +61,8 @@ import com.klaver.notes.shared.model.NotePage
 fun Context.exportSize(bytes: Long): String = Formatter.formatShortFileSize(this, bytes)
 
 /**
- * The screen "Export" of a document (sous-étape 15 of `feat/document-scanning`, design M6 B2), from
- * the icon "share" of the editor: a preview (first page, number of pages, "recognized text
+ * The screen "Export" of a document (sous-étape 15 of `archive/document-scanning`, design M6 B2),
+ * from the icon "share" of the editor: a preview (first page, number of pages, "recognized text
  * included", size), the name of the file, the format (PDF | JPEG images), the quality in a menu on
  * one line (Low, Balanced, High with the size and the use of each, the one of the settings first,
  * M8 A), then "Share", "Save" (the selector of the system) and "Open with another app".

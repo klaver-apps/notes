@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 enum class PickKind {
     IMAGES,
     FILES,
-    /** Images and PDFs, for a document (sous-étape 17 of `feat/document-scanning`). */
+    /** Images and PDFs, for a document (sous-étape 17 of `archive/document-scanning`). */
     DOCUMENTS,
 }
 

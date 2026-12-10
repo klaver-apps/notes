@@ -29,7 +29,7 @@ import org.junit.Test
 
 /**
  * The tab of a document in the main window, without the interface (sous-étape 18 of
- * `feat/document-scanning`): it opens to read with its viewer, keeps the rules of the editor (a
+ * `archive/document-scanning`): it opens to read with its viewer, keeps the rules of the editor (a
  * save merges with pages written meanwhile, a version received is shown at once, the tab of a
  * hidden document closes when the hidden notes lock again), and a note has no viewer.
  */

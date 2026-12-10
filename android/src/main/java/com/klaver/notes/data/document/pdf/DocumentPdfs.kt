@@ -25,7 +25,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
- * The PDF of a document on the phone (sous-étape 14 of `feat/document-scanning`): the writer of
+ * The PDF of a document on the phone (sous-étape 14 of `archive/document-scanning`): the writer of
  * both apps ([DocumentPdfWriter], over pdfbox-android) on the files of the attachments, OpenCV
  * Android for a quality lower than the one kept, and a scratch folder in the cache, emptied after
  * each PDF. The PDF is never kept (D3): the export (15) writes it where it goes (a file shared, a

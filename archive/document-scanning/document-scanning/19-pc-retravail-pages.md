@@ -13,7 +13,7 @@ mêmes réglages, le résultat est le même qu'Android.
 1. `CLAUDE.md` (règles impératives du PC), `AGENTS.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D9, D10, D13, D25, « Règles du chantier » (comportement des deux côtés,
    PC), « Risques » (rendu Android / PC).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (retravail d'une page sur le PC),
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (retravail d'une page sur le PC),
    `docs/agent/documents-scan.md` (module de 03 et versions d'OpenCV, API du PC de 04, fusion des pages de 06, recadrage Android de 11,
    onglet de 18).
 4. FairScan, `app/…/ui/screens/crop/` : `CropScreen`, `CropScreenState`, `QuadOverlay`, `MagnifyingGlass`, `QuadEditingHandler`,

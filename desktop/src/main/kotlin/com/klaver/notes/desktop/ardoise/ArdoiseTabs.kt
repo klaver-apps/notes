@@ -78,7 +78,7 @@ import java.awt.event.MouseWheelEvent
  *
  * [colored] : [containerColor] est la couleur de la note, que l'onglet garde aussi inactif, plus
  * foncée ([inactiveTabColor]), titre en ink pour rester lisible (P11 de 21c,
- * `feat/document-scanning`, demandé par l'utilisateur).
+ * `archive/document-scanning`, demandé par l'utilisateur).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -235,7 +235,7 @@ const val TAB_BAR_FADE_END_TAG = "tab-bar-fade-end"
  * l'onglet actif recouvre. Quand les onglets dépassent, la barre **défile** au lieu de les rétrécir
  * (un titre garde sa largeur jusqu'à tab-max-width) : molette, glissement horizontal du pavé
  * tactile, ou l'onglet actif qui vient se montrer. Un fondu vers surface-tabs au bord gauche ou
- * droit dit qu'il y a des onglets cachés de ce côté (P7 de 21c, `feat/document-scanning`).
+ * droit dit qu'il y a des onglets cachés de ce côté (P7 de 21c, `archive/document-scanning`).
  *
  * Sous X11 (l'app passe par XWayland), le glissement horizontal du pavé tactile arrive en boutons X
  * 6 et 7, qu'AWT ne prend pas pour une molette mais pour les boutons 4 et 5 (`XWindow`, pressés

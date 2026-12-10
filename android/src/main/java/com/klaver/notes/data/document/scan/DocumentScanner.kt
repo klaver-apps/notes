@@ -81,7 +81,7 @@ enum class ReworkResult {
 }
 
 /**
- * The pages taken by the camera (sous-étape 10 of `feat/document-scanning`, decision Q1 of the
+ * The pages taken by the camera (sous-étape 10 of `archive/document-scanning`, decision Q1 of the
  * design): each photo is a page of the document **as soon as it is taken**, its original among the
  * attachments (the JPEG of the camera as it is, D31), without a processed file; the page is then
  * processed in the background, one at a time (segmentation, frame, perspective, enhancement, in
@@ -395,7 +395,7 @@ class DocumentScanner(
 
     /**
      * "Delete" on the page [index] (from 0) of the imported PDF [pageId] (P9 of 21c of
-     * `feat/document-scanning`): that page only. The PDF is written again without it
+     * `archive/document-scanning`): that page only. The PDF is written again without it
      * ([PdfReader.writeWithoutPage], the same as the computer) as a new file, which the entry names
      * instead ([DocumentPages.removePdfPage]); its text loses the text of that page
      * (`PageTextFile.withoutPage`; taken out of the new PDF again when the text of before is not

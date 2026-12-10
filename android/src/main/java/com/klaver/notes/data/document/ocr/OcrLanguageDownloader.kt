@@ -14,7 +14,8 @@
  */
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5), app/…/data/OcrLanguageRepository.kt
-// (downloadLanguage), for Notes (feat/document-scanning, sous-étape 16): a pinned commit instead of
+// (downloadLanguage), for Notes (archive/document-scanning, sous-étape 16): a pinned commit instead
+// of
 // `main`, HTTPS only and no redirection, the size and the SHA-256 of the file checked against
 // OcrLanguageCatalog before it is put in place (instead of "at least 300 kB"), a cancellation that
 // also stops a read that waits on the network, and failures told apart for the screen.

@@ -16,8 +16,8 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * The PDF of a document on the computer (sous-étape 14 of `feat/document-scanning`): the writer of
- * both apps ([DocumentPdfWriter], over Apache PDFBox) on the attachments of the data folder,
+ * The PDF of a document on the computer (sous-étape 14 of `archive/document-scanning`): the writer
+ * of both apps ([DocumentPdfWriter], over Apache PDFBox) on the attachments of the data folder,
  * decrypted as they are read, OpenCV for a quality lower than the one kept ([OpenCvNative]). What
  * PDFBox can't keep in memory goes to a folder of [temp] only, emptied after each PDF: nothing of a
  * document in clear goes elsewhere (`/tmp` included). The PDF is never kept (D3): the caller (18)

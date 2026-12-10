@@ -64,7 +64,7 @@ robolectric = "4.17"
 kotlinxCoroutinesTest = "1.11.0"
 documentfile = "1.1.0"
 
-# --- Documents et scan (feat/document-scanning, sous-étape 02) : dépendances reprises de FairScan v2.4.0 ---
+# --- Documents et scan (archive/document-scanning, sous-étape 02) : dépendances reprises de FairScan v2.4.0 ---
 # Compose, Material 3, lifecycle et activity-compose : ceux de Commons (commonsLibs), compileSdk 36
 # CameraX : 1.6.x exige compileSdk 36 (aar-metadata minCompileSdk=36)
 camerax = "1.6.2"

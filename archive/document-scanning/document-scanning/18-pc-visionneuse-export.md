@@ -17,7 +17,7 @@ Les exports de notes du PC mettent le PDF du document à côté.
 1. `CLAUDE.md` (règles impératives du PC), `AGENTS.md` (« Editor of the Linux app », « Attachments », « Settings », « Backups, imports
    and exports »).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D9, D29, D31, « Règles du chantier » (PC, notes masquées).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (visionneuse, onglet, export ; texte modifiable ou non
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (visionneuse, onglet, export ; texte modifiable ou non
    sur le PC), `docs/agent/documents-scan.md` (API de 04 et 14, clé de la qualité par défaut choisie en 15, point d'ajout du PDF de 05).
 4. `docs/agent/desktop-editeur.md`, `desktop-reglages.md`, `desktop-sauvegardes.md`, `desktop-pieces-jointes.md`.
 5. `desktop/…/desktop/editor/` (`EditorTabs.kt`, `EditorPane.kt`, `NoteEditorState.kt`, `EditorStore.kt`, `ImageViewer.kt`,

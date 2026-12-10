@@ -91,7 +91,7 @@ object SystemFormats {
     /**
      * [value] as the numbers of the session write it, with [fractionDigits] digits after the
      * separator at most ("2,4" in French): the size of a file (sous-étape 18 of
-     * `feat/document-scanning`).
+     * `archive/document-scanning`).
      */
     fun decimal(value: Double, fractionDigits: Int): String =
         NumberFormat.getNumberInstance(numberLocale ?: Locale.getDefault())

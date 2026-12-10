@@ -40,7 +40,7 @@ object SyncFormat {
      *   themselves are those of the version 2.
      * - 4: how much is left to exchange ([SyncChanges.left], [SyncAttachmentRequest.size],
      *   [SyncAttachmentRequest.more], [SyncAttachmentRequest.moreBytes]), for the progress shown on
-     *   both devices (C1 of 21f of `feat/document-scanning`). Information only: an app of the
+     *   both devices (C1 of 21f of `archive/document-scanning`). Information only: an app of the
      *   version 3 ignores them, [READABLE_SINCE] stays 3 and the two apps still synchronise.
      */
     const val VERSION = 4

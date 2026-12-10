@@ -60,7 +60,7 @@ fun isDefaultDataDirectory(
 const val PDFBOX_FONT_CACHE = "pdfbox.fontcache"
 
 /**
- * The cache folder of the app (A8 of the final review of `feat/document-scanning`: the fonts of
+ * The cache folder of the app (A8 of the final review of `archive/document-scanning`: the fonts of
  * PDFBox), never in the home folder itself:
  * - for the default data folder of the user, `$XDG_CACHE_HOME/com.klaver.notes` (by default
  *   `~/.cache/com.klaver.notes`);

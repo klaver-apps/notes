@@ -348,7 +348,7 @@ fun interface AttachmentSource {
  * when this computer has no file of these names; else, and for every note restored as another one,
  * each file gets a new name: two notes never share a file.
  *
- * **Documents** (`feat/document-scanning`, sous-étape 07): a document is restored as a note is,
+ * **Documents** (`archive/document-scanning`, sous-étape 07): a document is restored as a note is,
  * with its pages and their files (the photo, the page made from it, the imported PDF, the file of
  * the text read), which are attachments like the others: same identities, same names of files, same
  * copies. A document this computer knows is never changed: the one of the backup is added as

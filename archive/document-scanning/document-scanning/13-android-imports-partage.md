@@ -12,7 +12,7 @@ gardés tels quels, leur texte extrait pour la recherche. L'app reçoit aussi le
 
 1. `CLAUDE.md`, `AGENTS.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D4, D7, D16, D31, D36, « Règles du chantier » (permissions).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (imports, partage, pages de PDF importé), `docs/agent/documents-scan.md`
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (imports, partage, pages de PDF importé), `docs/agent/documents-scan.md`
    (API de 04, flux de 10–11, OCR en fond de 12).
 4. FairScan : la gestion des imports et des intents dans `app/…/MainActivity.kt` et `MainViewModel.kt`.
 5. `android/src/main/AndroidManifest.xml` (filtres d'intents existants), `utils/IOExtensions.kt`, l'éditeur de 09.

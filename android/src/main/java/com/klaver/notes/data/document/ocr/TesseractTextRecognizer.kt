@@ -14,7 +14,7 @@
  */
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5), app/…/domain/OcrService.kt, for Notes
-// (feat/document-scanning, sous-étape 12): the languages come from OcrLanguages (no DataStore),
+// (archive/document-scanning, sous-étape 12): the languages come from OcrLanguages (no DataStore),
 // the recognition runs on a thread of its own and stops when it is cancelled (TessBaseAPI.stop),
 // the image is decoded here (a page file, or a page of a PDF rendered by PdfRenderer), and the
 // result is the PageTextContent of Notes: the plain text with the words FairScan keeps for the text

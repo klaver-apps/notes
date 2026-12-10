@@ -198,7 +198,8 @@ fun Fragment.showErrorDialog(throwable: Throwable, titleResId: Int, message: Str
 
 /**
  * The editor of the notes of this type: a note, a list, a document (its pages, its title and its
- * text, sous-étape 09 of `feat/document-scanning`). Every screen that opens a note opens this one.
+ * text, sous-étape 09 of `archive/document-scanning`). Every screen that opens a note opens this
+ * one.
  */
 val Type.editor: Class<out EditActivity>
     get() =
@@ -338,7 +339,7 @@ fun Context.viewFile(uri: Uri, mimeType: String) {
 
 /**
  * Shares [note]: its title, its text and its images. A document opens on its screen "Export"
- * instead (sous-étape 15 of `feat/document-scanning`, design M6 B2): its PDF or its pages.
+ * instead (sous-étape 15 of `archive/document-scanning`, design M6 B2): its PDF or its pages.
  */
 fun ContextWrapper.shareNote(note: BaseNote) {
     if (note.type == Type.DOCUMENT) {

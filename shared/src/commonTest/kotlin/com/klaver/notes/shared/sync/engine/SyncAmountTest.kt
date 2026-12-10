@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * C1 of 21f of `feat/document-scanning`: "the sync doesn't give enough information, I just have
+ * C1 of 21f of `archive/document-scanning`: "the sync doesn't give enough information, I just have
  * 'Synchronising... File: 0%'; a global progress bar on the 2 devices would be good". Each device
  * counts what the two exchange both ways (notes, files, bytes), the same on both
  * ([SyncSession.amount]).

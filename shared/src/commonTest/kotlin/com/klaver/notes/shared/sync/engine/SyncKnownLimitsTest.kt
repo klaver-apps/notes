@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  *   notes applied in part (one of its notes was open in an editor when the channel was cut).
  *
  * The phone keeps both marks since its database 16 (`SyncDevice.sentRevision`, `seenRevision`,
- * decision D33 of `feat/document-scanning`): **the limits are closed**, and these are tests of
+ * decision D33 of `archive/document-scanning`): **the limits are closed**, and these are tests of
  * non-regression. Each chain is run with a phone that keeps its marks, which must lose nothing, and
  * with one that doesn't (a phone of before, or one whose row was just migrated and has no mark
  * yet), which shows the loss the marks prevent. The same chains over the real database of the

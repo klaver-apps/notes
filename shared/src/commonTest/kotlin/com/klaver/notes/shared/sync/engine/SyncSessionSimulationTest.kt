@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * in an editor, files. Whatever the order, once they can talk to the end both hold the same notes
  * and the same labels, and no word typed on either is lost; nor a page scanned, nor the image of a
  * page worked again (but for the older one when both devices worked the same page again: C1 of 21e
- * of `feat/document-scanning`), and every file a page names is on both devices.
+ * of `archive/document-scanning`), and every file a page names is on both devices.
  */
 class SyncSessionSimulationTest {
 
@@ -531,14 +531,14 @@ class SyncSessionSimulationTest {
     }
 
     /**
-     * A limit found at the sous-étape 06 of `feat/document-scanning`, and older than it (the same
-     * on the code of before, commit `49a77072`): when **every** message crosses another one, round
-     * after round, a few scenarios never come to rest (about 2 in 1 000: seeds 661, 1143, 1321…
-     * here, 345, 513, 1139… with deletions). The two devices send each other the same note for ever
-     * (`changes`, `ack`, `changes`…), its content not growing; whatever else is checked here holds
-     * in every scenario that ends (the same notes, nothing lost). On a real network the messages
-     * stop crossing as soon as one is late: never seen in a trial. To look at in a step of its own
-     * (the final review of `feat/document-scanning`), with this test as its measure.
+     * A limit found at the sous-étape 06 of `archive/document-scanning`, and older than it (the
+     * same on the code of before, commit `49a77072`): when **every** message crosses another one,
+     * round after round, a few scenarios never come to rest (about 2 in 1 000: seeds 661, 1143,
+     * 1321… here, 345, 513, 1139… with deletions). The two devices send each other the same note
+     * for ever (`changes`, `ack`, `changes`…), its content not growing; whatever else is checked
+     * here holds in every scenario that ends (the same notes, nothing lost). On a real network the
+     * messages stop crossing as soon as one is late: never seen in a trial. To look at in a step of
+     * its own (the final review of `archive/document-scanning`), with this test as its measure.
      */
     @Ignore // Limite relevée (sous-étape 06 des documents) : échanges sans fin si tout se croise
     @Test

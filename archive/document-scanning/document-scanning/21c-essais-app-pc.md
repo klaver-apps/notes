@@ -24,7 +24,7 @@ l'utilisateur après 4 tours d'essai sans convergence. Les statuts et la forme d
 2. La spec : « Suivi des sous-étapes », notes d'orchestration, « Points relevés en route », « Reprise de l'orchestration ».
 3. Ce fichier, puis `21-essais-bout-en-bout.md`, section « Liste de vérifications finale (pour l'utilisateur) » : blocs **PC** (62 à
    96) et « Les deux appareils » (97 à 107).
-4. `feat/document-scanning/design/design.md` et `maquette.html` (écrans P1 à P7).
+4. `archive/document-scanning/design/design.md` et `maquette.html` (écrans P1 à P7).
 5. `docs/agent/documents-scan.md` : sections 17, 18, 19 (commandes `--control` des documents : `document pdf`, `document export`,
    `document rework`, `data search`…).
 
@@ -300,7 +300,7 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrig�
   `WINDOW_WIDTH` 1280 dp, trois colonnes : menu, colonne, éditeur ≈ 628 dp).
 - **Attendu** : la barre d'édition (`EditBar`, `ebar` de la maquette) finit par « Add pages… », « Done » **puis le menu ⋮**
   (`more_vert`), comme en lecture ; le ⋮ y donne « Export as PDF… », « Save the pages as JPEG… » (maquette
-  `feat/document-scanning/design/maquette.html`, ligne 718 : `ebar` termine par `more_vert` ; pour la fenêtre étroite elle ne retire que
+  `archive/document-scanning/design/maquette.html`, ligne 718 : `ebar` termine par `more_vert` ; pour la fenêtre étroite elle ne retire que
   le texte de « Ajouter des pages… » via `compact`).
 - **Observé** : la barre déborde, « Terminé » touche le bord droit et le ⋮ n'est pas affiché ; il l'est dans l'image `_narrow_edit_light`
   (éditeur plus large). En lecture, le ⋮ est là. Vu sur l'image de référence de `DocumentViewerScreenshotTest`

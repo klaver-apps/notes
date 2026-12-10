@@ -17,7 +17,7 @@ package com.klaver.notes.documentcrop
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/
 // CropScreenState.kt`, without `CropInitState` (the crop of Notes reads its photo itself); the
 // index of a corner is that of a handle (`QuadEditingHandler`): a corner (0 to 3) or the middle of
-// an edge (4 to 7), as in the design (M3 B, sous-étape 11 of `feat/document-scanning`).
+// an edge (4 to 7), as in the design (M3 B, sous-étape 11 of `archive/document-scanning`).
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue

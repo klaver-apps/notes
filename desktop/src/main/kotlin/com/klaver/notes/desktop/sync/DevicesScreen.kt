@@ -266,7 +266,7 @@ private fun PairedDevices(
         devices.forEachIndexed { index, device ->
             if (index > 0) ArdoiseListDivider()
             // Apps of versions that can't talk: "Synchronisation stopped" in warning, and a banner
-            // that says which app to update (C4 of 21e of feat/document-scanning, maquette P7)
+            // that says which app to update (C4 of 21e of archive/document-scanning, maquette P7)
             val version = device.problem?.isVersion == true
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ArdoiseListRow(
@@ -288,7 +288,7 @@ private fun PairedDevices(
                 )
             }
             syncingAmount(device)?.let { amount ->
-                // Over all the two devices exchange (C1 of 21f of feat/document-scanning)
+                // Over all the two devices exchange (C1 of 21f of archive/document-scanning)
                 ArdoiseProgressIndicator(
                     label = stringResource(Res.string.sync_progress),
                     linear = true,

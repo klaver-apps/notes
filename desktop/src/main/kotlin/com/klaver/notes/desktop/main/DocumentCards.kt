@@ -9,7 +9,7 @@ import java.sql.SQLException
 
 /**
  * The text read from the pages of the documents, for their cards (design P1, sous-étape 17 of
- * `feat/document-scanning`, as `DocumentCardTexts` of Android): the text of a document without a
+ * `archive/document-scanning`, as `DocumentCardTexts` of Android): the text of a document without a
  * text of its own, shown in grey, and the part of a page a search found. Read in the index of the
  * search (`PageTextIndex`), off the thread of the interface; kept for the next times by the names
  * of the files of the texts (which never change), never for a hidden document.

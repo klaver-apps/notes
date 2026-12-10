@@ -8,7 +8,7 @@ import org.junit.Test
 import org.opencv.imgcodecs.Imgcodecs
 
 /**
- * The pages of reference of the computer (sous-étape 19 of `feat/document-scanning`), which the
+ * The pages of reference of the computer (sous-étape 19 of `archive/document-scanning`), which the
  * phone compares with its own (`PageReworkDeviceTest`): made again here, they are the same to the
  * bit. `NOTES_RECORD_FIXTURES=1` records them again (after a change of `reworkPage` or of the
  * cases), in `scan-core/src/fixtures/rework/`.

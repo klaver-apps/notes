@@ -67,8 +67,8 @@ fun ocrLanguagesSummary(codes: Collection<String>, locale: Locale): String {
 }
 
 /**
- * The screen "Recognition languages" (sous-étape 16 of `feat/document-scanning`, design M7 A, M11):
- * a short description, then three groups. "In the app": French and English, included, never
+ * The screen "Recognition languages" (sous-étape 16 of `archive/document-scanning`, design M7 A,
+ * M11): a short description, then three groups. "In the app": French and English, included, never
  * deleted; "Downloaded": each with its size and a menu ⋮ to delete it; "To download": each with its
  * size and a button to download it, a bar and "Cancel" while it comes, the failure and "Try again"
  * on its row when it failed (and a message at the bottom, [snackbar]). Every language here is read.

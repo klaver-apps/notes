@@ -26,9 +26,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Rework the page" of the computer, without its screen (sous-étape 19 of `feat/document-scanning`,
- * design P3 A): the photo, the frame and its handles, "Detect", "Whole image", the rotation, the
- * colour and its previews, the arrows of the keyboard; what "Apply" would write.
+ * "Rework the page" of the computer, without its screen (sous-étape 19 of
+ * `archive/document-scanning`, design P3 A): the photo, the frame and its handles, "Detect", "Whole
+ * image", the rotation, the colour and its previews, the arrows of the keyboard; what "Apply" would
+ * write.
  */
 class PageReworkStateTest {
     private val data = MainTestData()

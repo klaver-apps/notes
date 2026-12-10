@@ -710,7 +710,7 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * C1 of 21f of `feat/document-scanning`: the screens of the computer (devices, menu, system
+     * C1 of 21f of `archive/document-scanning`: the screens of the computer (devices, menu, system
      * tray) show how far the synchronisation is over all the two devices exchange, not only the
      * file on its way: the note and its file of the phone, with their bytes.
      */
@@ -966,7 +966,7 @@ class SyncSynchronisationTest {
         assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
     }
 
-    // --- Documents (feat/document-scanning, sous-étape 06) ---
+    // --- Documents (archive/document-scanning, sous-étape 06) ---
 
     private fun NotesStorage.image(name: String, content: ByteArray) =
         attachments.add(AttachmentKind.IMAGE, name, content.inputStream())
@@ -1159,9 +1159,9 @@ class SyncSynchronisationTest {
     }
 
     /**
-     * C2 of 21e of `feat/document-scanning` (06.7, the choice of the user): a document in the bin
-     * here that the user changes on the other device (its title, its text, its pages) leaves the
-     * bin; the text read by the OCR of the phone alone doesn't take it out.
+     * C2 of 21e of `archive/document-scanning` (06.7, the choice of the user): a document in the
+     * bin here that the user changes on the other device (its title, its text, its pages) leaves
+     * the bin; the text read by the OCR of the phone alone doesn't take it out.
      */
     @Test
     fun aDocumentInTheBinLeavesItWhenTheUserChangesItOnTheOtherDeviceNotForATextRead() {

@@ -70,13 +70,13 @@
   (`editor/document/TooltipTesting.kt`, survol puis horloge avancée).
   Couleurs d'un thème fixé (ce qui est dessiné sur une page de papier, toujours claire, ou sur une photo) : `ardoisePalette(dark)`
   (jetons du thème clair ou sombre avec l'accent de l'app), jamais une valeur recopiée (badges des documents, 21d de
-  `feat/document-scanning`). Boutons texte à côté d'un bouton plein, en encre (`.dbtn.t` des maquettes) : `ArdoiseInkButtons` ;
+  `archive/document-scanning`). Boutons texte à côté d'un bouton plein, en encre (`.dbtn.t` des maquettes) : `ArdoiseInkButtons` ;
   `ArdoiseDialog(confirmFilled = true)` met le bouton de confirmation en plein et les autres en encre, en petits boutons
   (`neutralIcon` : icône du bouton à part) ; `ArdoiseTextField(readOnly = true)` montre une valeur dans un champ à bord.
   Menu du clic droit dans un texte (couper, copier, coller, tout sélectionner) : `ArdoiseTheme` remplace celui de Compose (gris,
   en anglais) par `ArdoiseContextMenuRepresentation` (`LocalContextMenuRepresentation`, menu compact : lignes `controlSm`, texte
   `subtext`) et ses mots par ceux de l'app (`LocalLocalization`). Test et images : `ArdoiseContextMenuTest`.
-  Séparateurs (« Ardoise separators » de Commons `c628f3c51`, reportés au 21e de `feat/document-scanning`) : un menu
+  Séparateurs (« Ardoise separators » de Commons `c628f3c51`, reportés au 21e de `archive/document-scanning`) : un menu
   (`ArdoiseDropdownMenu`, `ArdoiseMenuPanel`, `ArdoisePopover`, menu du clic droit) a un fin bord `line` (surface-edge en
   contraste élevé, `ardoiseMenuBorder()`) et un trait de toute la largeur entre ses groupes ; `ArdoiseListDivider` est en
   retrait de space-4 des deux côtés, ou, avec une icône de tête, aligné sur le texte jusqu'au bord de fin ;

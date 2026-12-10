@@ -11,7 +11,7 @@ import com.klaver.notes.shared.model.PageSettings
 
 /*
  * A page made again from its photo, the same on both apps (`scan-core/src/crop/`, sous-étapes 11
- * and 19 of `feat/document-scanning`): `reworkPage` of `:scan-core` on the settings of the page.
+ * and 19 of `archive/document-scanning`): `reworkPage` of `:scan-core` on the settings of the page.
  * OpenCV must be loaded by the app first (`OpenCVLoader` on Android, `OpenCvNative` on the PC).
  */
 

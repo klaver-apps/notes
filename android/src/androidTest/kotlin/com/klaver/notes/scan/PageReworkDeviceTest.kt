@@ -32,7 +32,7 @@ import org.opencv.core.MatOfByte
 import org.opencv.imgcodecs.Imgcodecs
 
 /**
- * The same page on the phone as on the computer (sous-étape 19 of `feat/document-scanning`): the
+ * The same page on the phone as on the computer (sous-étape 19 of `archive/document-scanning`): the
  * pages of [PageReworkContract] made here with OpenCV Android 4.12.0, compared with those the
  * computer made with OpenCV 4.9.0 (`scan-core/src/fixtures/rework/`), within the tolerance of the
  * contract. Each difference is logged (`adb logcat -s PageReworkDevice`). Then the frames the

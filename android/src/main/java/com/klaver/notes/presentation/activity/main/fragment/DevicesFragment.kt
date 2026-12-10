@@ -187,7 +187,7 @@ class DevicesFragment : Fragment() {
 
     /**
      * The linear bar of Ardoise under the state of the device, over all the two devices exchange
-     * (C1 of 21f of `feat/document-scanning`).
+     * (C1 of 21f of `archive/document-scanning`).
      */
     private fun showProgress(row: ItemDeviceBinding, amount: SyncAmount) {
         val label = getString(R.string.sync_progress)
@@ -223,9 +223,9 @@ class DevicesFragment : Fragment() {
     }
 
     /**
-     * A device whose app can't talk with this one (C4 of 21e of `feat/document-scanning`, maquette
-     * M11): its row says "Synchronisation stopped" in `warning`, and a banner `warning` under it,
-     * in the same place of the group, says which app to update and that nothing is lost.
+     * A device whose app can't talk with this one (C4 of 21e of `archive/document-scanning`,
+     * maquette M11): its row says "Synchronisation stopped" in `warning`, and a banner `warning`
+     * under it, in the same place of the group, says which app to update and that nothing is lost.
      */
     private fun addUpdateRow(group: LinearLayout, row: PairedDeviceUi, problem: SyncProblem) {
         val context = requireContext()

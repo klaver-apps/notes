@@ -20,7 +20,7 @@ package com.klaver.notes.documentpdf
 // them,
 // the text read by the phone (no OCR here), the imported PDFs merged as they are (D4).
 //
-// ONE SOURCE FOR BOTH APPS (sous-étape 14 of feat/document-scanning): this file is compiled by
+// ONE SOURCE FOR BOTH APPS (sous-étape 14 of archive/document-scanning): this file is compiled by
 // :android over pdfbox-android (com.tom_roush.pdfbox) and by :desktop over Apache PDFBox
 // (org.apache.pdfbox), both 2.0. It names the classes of PDFBox without importing them: each app
 // gives them by type aliases of this package (PdfBoxLibrary.kt, android/… and desktop/…). Never
@@ -75,8 +75,8 @@ interface DocumentPdfFiles {
 
 /**
  * What the PDF is made from beyond its pages. Nothing of it is written in the PDF, which says
- * nothing of itself (no properties, no XMP: P8 of 21c of `feat/document-scanning`): it only makes
- * the identity of the PDF (`/ID`), the same for the same document.
+ * nothing of itself (no properties, no XMP: P8 of 21c of `archive/document-scanning`): it only
+ * makes the identity of the PDF (`/ID`), the same for the same document.
  *
  * @property title the title of the document, empty if it has none
  * @property date when it was made, milliseconds
@@ -156,7 +156,7 @@ class DocumentPdfWriter(
      * Whether the PDF [file] is signed: a signature field that holds a signature, or a signature of
      * its permissions (`/Perms`: certification, rights of the reader), each a `/Sig` dictionary
      * with the `/ByteRange` it signs, **that still covers this file** (A2 of the final review of
-     * `feat/document-scanning`). A signed PDF written again (a page taken out of it, P9 of 21c)
+     * `archive/document-scanning`). A signed PDF written again (a page taken out of it, P9 of 21c)
      * keeps its `/Sig`, but its `/ByteRange` names the bytes of the PDF before: it is not signed
      * any more, and is merged as any other imported PDF. A PDF that can't be read is not (the merge
      * says it can't be read).

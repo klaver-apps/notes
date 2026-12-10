@@ -57,7 +57,7 @@ class DataDirectoryTest {
     }
 
     /**
-     * A8 of the final review of `feat/document-scanning`: the cache of the app (the fonts of
+     * A8 of the final review of `archive/document-scanning`: the cache of the app (the fonts of
      * PDFBox) is in the cache of the desktop for the data of the user, and in the data folder for
      * any other one (a trial leaves nothing out of its folder).
      */

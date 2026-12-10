@@ -6,13 +6,13 @@ PDF. Le scan reprend le code de [FairScan](https://github.com/pynicolas/FairScan
 l'interface est refaite dans une phase de design dédiée.
 
 Spec issue de l'interview du 2026-11-21, découpée en sous-étapes le même jour (`/diviser-taches`). La réalisation se fait avec
-`/orchestrateur feat/document-scanning/document-scanning.md`, dans une nouvelle session. Le détail de chaque partie est dans le dossier
-frère `feat/document-scanning/document-scanning/`, un fichier par sous-étape.
+`/orchestrateur archive/document-scanning/document-scanning.md`, dans une nouvelle session. Le détail de chaque partie est dans le dossier
+frère `archive/document-scanning/document-scanning/`, un fichier par sous-étape.
 
 ## Suivi des sous-étapes
 
 Découpage du 2026-11-21 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur
-feat/document-scanning/document-scanning.md`, dans une nouvelle session ; un sous-agent à la fois, sauf 02 puis 03, qui tournent pendant
+archive/document-scanning/document-scanning.md`, dans une nouvelle session ; un sous-agent à la fois, sauf 02 puis 03, qui tournent pendant
 le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `canceled`.
 
 | Sous-étape                                                                          | Description                                                                                                         | Statut | Commentaire | Modèle            |
@@ -46,7 +46,7 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | [21f Corrections après le test de 21e](document-scanning/21f-corrections-test-21e.md) | retours des tests de 21e : lots A (Android), B (PC, corbeille), C (progression de la synchro) | `done` | lots A, B, C faits, « Tout vérifier » vert, tests de l'utilisateur OK ; en plus : saut de l'en-tête de l'accueil corrigé (`27e162b2`) | `opus` / `high` |
 | [21g Icônes du menu et images d'une note](document-scanning/21g-icones-menu-images.md) | icônes du menu ⋮ de l'accueil (Android), indice des images d'une note (points et « 2 / 5 », deux apps) | `done` | G1 à G4 faits et validés par l'utilisateur (2026-12-09) | `opus` / `medium` |
 | [22 Revue finale](document-scanning/22-revue-finale.md)                             | revue complète sans contexte, rapport `22-rapport-revue.md`                                                         | `done` | [`22-rapport-revue.md`](document-scanning/22-rapport-revue.md) : 0 bloquant, 20 à corriger (11 code et tests, 9 doc), 31 remarques ; e2e non relancés (appairage) | `opus` / `high`   |
-| [22b Corrections de la revue](document-scanning/22b-corrections-revue.md) | 26 points confirmés de la revue : L1 Android, L2 PC et commun, L3 doc, L4 essais de bout en bout | `ongoing` | 16.5 : A ; le reste à corriger ; lancée le 2026-12-09 (L1 et L2), avant la session « Crash de l'onglet documents sur Pixel 9 » | `opus` / `high` |
+| [22b Corrections de la revue](document-scanning/22b-corrections-revue.md) | 26 points confirmés de la revue : L1 Android, L2 PC et commun, L3 doc, L4 essais de bout en bout | `done` | 26 points corrigés (L1 à L4), « Tout vérifier » vert le 2026-12-10, mise à jour réelle 7.11.4 → HEAD vérifiée | `opus` / `high` |
 
 **Tests manuels de l'utilisateur** (2026-12-04, fin de 21) : [`tests-manuels.md`](tests-manuels.md) rassemble tout ce qui reste à faire à la main (29 points : téléphone, PC, les deux appareils, design) et les 17 questions à trancher, avec les commandes d'installation, de lancement et d'effacement. L'utilisateur répond par les numéros qui diffèrent et les lettres des questions ; 21 passe à `done` avec ses résultats, puis 22.
 
@@ -262,7 +262,7 @@ En plus de `CLAUDE.md` et `AGENTS.md` :
   base hors des chemins prévus (`SyncDao`, `NotesWriter`, `AndroidSyncStore`).
 - **Code repris de FairScan** : en-têtes de copyright gardés dans chaque fichier repris, commit de départ noté (D19, D20) ; `ktfmt`
   s'applique aux fichiers repris ; adapté plutôt que réécrit sans raison.
-- **Design** : les sous-étapes d'interface se conforment à `feat/document-scanning/design/design.md` et à `maquette.html` (01).
+- **Design** : les sous-étapes d'interface se conforment à `archive/document-scanning/design/design.md` et à `maquette.html` (01).
 - **Réseau** : le seul accès hors du réseau local est le téléchargement d'une langue OCR, **à la demande** de l'utilisateur, en HTTPS,
   vers des URL fixées (commit de `tessdata_fast` épinglé) avec une empreinte SHA-256 vérifiée. Ce n'est jamais automatique, ni en fond,
   ni au démarrage. `Privacy-Policy.md`, le site et `AGENTS.md` (« only reaches paired devices of the local network ») le disent.
@@ -333,7 +333,7 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 
 ## Reprise de l'orchestration (2026-11-28)
 
-État pour reprendre avec `/orchestrateur feat/document-scanning/document-scanning.md` dans une nouvelle session :
+État pour reprendre avec `/orchestrateur archive/document-scanning/document-scanning.md` dans une nouvelle session :
 
 - **Faites** : 01 à 20 (`done`). **En cours** : 21, deuxième passage fini (commits `4f3106be`, `295302a2`) ; essais automatiques
   faits (`backup-e2e.sh` vert, `sync-e2e.sh --usb` 148/148, D15 passé après la correction de `SyncFormat.decode`). **À faire** : 22.
@@ -355,7 +355,7 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 - **Pour 22** : la revue reprend aussi les « Points relevés en route » ci-dessus et les « Choix à vérifier » de chaque sous-étape,
   à présenter à l'utilisateur.
 - **Demande de l'utilisateur (2026-11-28)** : à la fin, un nouveau document `.md` des **tests manuels qu'il doit faire**
-  (`feat/document-scanning/tests-manuels.md`), autonome et ordonné : la liste « Ce qui reste à l'utilisateur » de 21b (téléphone,
+  (`archive/document-scanning/tests-manuels.md`), autonome et ordonné : la liste « Ce qui reste à l'utilisateur » de 21b (téléphone,
   caméra, scan réel, design), la partie PC de la liste de 21 (points 62 à 96, sauf ce qu'une éventuelle boucle d'agents sur le PC aura
   couvert), la partie « les deux appareils » (97 à 107) non couverte par les scripts, les commandes `! …` pour lancer l'app PC d'essai
   et effacer les dossiers, et la façon de répondre (numéros qui diffèrent). À confier au sous-agent qui finit 21, après 20b.
@@ -373,13 +373,13 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 
 ## Reprise de l'orchestration (2026-12-04, remplace la précédente)
 
-Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, dans une nouvelle session. État au commit `577fc114` :
+Pour reprendre : `/orchestrateur archive/document-scanning/document-scanning.md`, dans une nouvelle session. État au commit `577fc114` :
 
 - **Faites** : 01 à 20, 20b (crédits et licences, copyright « Klaver »), 21b (boucle d'essais Android par les agents : A1 à A21),
   21c (boucle d'essais du PC : P1 à P5, points 62 à 107), 21d (conformité à la maquette : écarts MA et MP corrigés et vérifiés, sauf
   ceux en question). « Tout vérifier » vert au commit `e97d42d6`, sauf `:desktop:checkArdoiseSources` (Q14 ci-dessous).
 - **21 reste `ongoing`** : il attend les tests manuels de l'utilisateur et ses réponses, tout est dans
-  **`feat/document-scanning/tests-manuels.md`** (29 points : téléphone 13, PC 8, les deux appareils 6, design 2 ; 17 questions Q1 à
+  **`archive/document-scanning/tests-manuels.md`** (29 points : téléphone 13, PC 8, les deux appareils 6, design 2 ; 17 questions Q1 à
   Q17). L'utilisateur répond par les numéros de points qui diffèrent et par ses réponses aux questions.
 - **À la réponse de l'utilisateur** :
   1. ajouter ses retours comme anomalies (Android dans 21b, PC dans 21c, numérotées à la suite : A22…, P6…) et ses réponses aux
@@ -417,7 +417,7 @@ Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, d
 
 ## Reprise de l'orchestration (2026-12-10, la plus récente)
 
-Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, dans une nouvelle session. Les règles de la reprise du
+Pour reprendre : `/orchestrateur archive/document-scanning/document-scanning.md`, dans une nouvelle session. Les règles de la reprise du
 2026-12-04 (ci-dessus, « Règles apprises en route ») valent toujours. État :
 
 - **Faites** : 01 à 22 (`done`), dont 21 (liste finale faite par l'utilisateur, neuf passages), 21b à 21g, et la revue 22
@@ -427,7 +427,7 @@ Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, d
   lot **L4** (essais de bout en bout : `sync-e2e.sh` et `backup-e2e.sh --reset-phone` complets, mise à jour réelle depuis la
   version du Pixel 9a sur le Pixel 7, `DocumentReworkInstrumentedTest` rouge) reste à finir, puis « Tout vérifier » vert groupe par
   groupe, 22b à `done`.
-- **Ensuite** : archivage de `feat/document-scanning` dans `archive/` (spec, sous-étapes, `design/`, `tests-manuels.md`,
+- **Ensuite** : archivage de `archive/document-scanning` dans `archive/` (spec, sous-étapes, `design/`, `tests-manuels.md`,
   `choix-a-valider.md`), liens des pages de `docs/agent/` et d'`AGENTS.md` à corriger dans le même commit, et **Q17** : l'adresse du
   code source à remplir dans `Credits.SOURCE_URL` avant de publier.
 - **Décisions de l'utilisateur de la revue** : 16.5 → A (le texte, pas le code : le téléchargement d'une langue continue tant que

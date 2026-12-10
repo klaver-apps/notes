@@ -64,8 +64,8 @@ import org.jetbrains.compose.resources.stringResource
 const val PDF_VIEWER_TAG = "pdf-viewer"
 
 /**
- * A PDF joined to a note, in the viewer of Notes (P10 of 21c of `feat/document-scanning`, asked by
- * the user: it opened in the default app), over the editor as [ImageViewer]: its pages one under
+ * A PDF joined to a note, in the viewer of Notes (P10 of 21c of `archive/document-scanning`, asked
+ * by the user: it opened in the default app), over the editor as [ImageViewer]: its pages one under
  * the other as the reader of a document shows them (the same [Reader]: drawn by PDFBox from the
  * file decrypted in memory, never on the disk; scroll, zoom "− 100 % +", fit to the width), "Page 1
  * of 3" for the page most in view, "Open with the default app" (what a click did before) and "Save

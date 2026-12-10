@@ -15,7 +15,7 @@
 package com.klaver.notes.presentation.view.note.document.crop
 
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/QuadOverlay.kt`,
-// drawn as the design shows it (M3 B of `feat/document-scanning/design/`, sous-étape 11): the
+// drawn as the design shows it (M3 B of `archive/document-scanning/design/`, sous-étape 11): the
 // frame in the accent of Ardoise, white handles at the four corners and in the middle of the edges,
 // the handle held larger.
 

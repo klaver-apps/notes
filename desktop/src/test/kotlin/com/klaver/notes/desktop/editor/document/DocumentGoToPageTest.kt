@@ -32,8 +32,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * P13 of 21c (`feat/document-scanning`, asked by the user: "enter the number of a page to go there,
- * as the basic PDF viewers"): "Page X of N" of the tab of a document is a field. A click (or
+ * P13 of 21c (`archive/document-scanning`, asked by the user: "enter the number of a page to go
+ * there, as the basic PDF viewers"): "Page X of N" of the tab of a document is a field. A click (or
  * Ctrl+G) opens it on the number shown; a number and Enter go to that page, Escape leaves it as it
  * was, a number beyond the pages goes to the last one (0: the first); only as many digits as the
  * number of pages has are typed. In the reading mode the pages scroll to it; in the edition mode it

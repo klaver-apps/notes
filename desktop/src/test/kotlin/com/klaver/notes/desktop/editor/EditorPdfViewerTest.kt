@@ -48,7 +48,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * P10 of 21c (`feat/document-scanning`, asked by the user): a PDF joined to a note opened in the
+ * P10 of 21c (`archive/document-scanning`, asked by the user): a PDF joined to a note opened in the
  * default app; it opens in the viewer of Notes now, over the editor ("Page 1 of 1", its page drawn,
  * "Open with the default app", "Save as…", Escape), and its chip has the icon of the documents. The
  * other files still open with their application.

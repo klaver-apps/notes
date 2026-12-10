@@ -259,9 +259,9 @@ class SyncManagerTest {
     }
 
     /**
-     * C1 of 21f of `feat/document-scanning`: the screen "Devices" shows how far the synchronisation
-     * is over all the two devices exchange (notes and files both ways, bytes), not only the file on
-     * its way.
+     * C1 of 21f of `archive/document-scanning`: the screen "Devices" shows how far the
+     * synchronisation is over all the two devices exchange (notes and files both ways, bytes), not
+     * only the file on its way.
      */
     @Test
     fun `a synchronisation tells how far it is over all it exchanges`() {
@@ -517,11 +517,12 @@ class SyncManagerTest {
             """"database":"computer-database","version":$version,"readableSince":$readableSince}"""
 
     /**
-     * D15 of `feat/document-scanning`: the app of the computer is of before the documents (format
-     * 2). The phone refuses the session and says "update Notes on the other device" on its screen
-     * "Devices"; it says hello all the same, which the computer of before can't read ("since" 3)
-     * and answers by saying it is to update. Nothing is exchanged, and it stays said while the
-     * phone tries again (less and less often). Once the computer is updated, they synchronise.
+     * D15 of `archive/document-scanning`: the app of the computer is of before the documents
+     * (format 2). The phone refuses the session and says "update Notes on the other device" on its
+     * screen "Devices"; it says hello all the same, which the computer of before can't read
+     * ("since" 3) and answers by saying it is to update. Nothing is exchanged, and it stays said
+     * while the phone tries again (less and less often). Once the computer is updated, they
+     * synchronise.
      */
     @Test
     fun `a computer whose app is of before the documents is refused and both are told`() {

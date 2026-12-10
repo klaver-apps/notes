@@ -33,7 +33,7 @@ Les fondations du build Android, sans rien de visible pour l'utilisateur :
   `git worktree add ../Notes-fondations -b feat/documents-fondations`. `settings.gradle.kts` inclut `../commons` par un chemin relatif :
   un worktree placé ailleurs ne trouverait pas Commons. Travailler et compiler là ; 03 continue dans le même worktree. **Ne pas modifier
   le tableau de la spec** : remplir les sections de ce fichier, l'orchestrateur met la ligne à jour sur `main` après la fusion. Ne pas
-  toucher à `feat/document-scanning/design/`. Commons (`../commons`) est commun aux deux arbres, mais 01 ne compile pas : pas de conflit.
+  toucher à `archive/document-scanning/design/`. Commons (`../commons`) est commun aux deux arbres, mais 01 ne compile pas : pas de conflit.
 - **Versions** (au 2026-11-21) :
   - Notes : AGP 9.4.1 ; compileSdk, targetSdk et minSdk 36 viennent de `commonsLibs` (`app-build-*`).
   - Commons : Compose 1.7.6, Material 3 1.4.0, lifecycle 2.10.0, `activity-compose` 1.12.4. Le catalogue de Notes note déjà que

@@ -34,7 +34,7 @@ internal constructor(
 
     /**
      * The viewer of a document (its mode, zoom, page chosen, exports: sous-étape 18 of
-     * `feat/document-scanning`), `null` for a note or a list. A note never becomes a document
+     * `archive/document-scanning`), `null` for a note or a list. A note never becomes a document
      * (D27).
      */
     val viewer: DocumentViewerState? =

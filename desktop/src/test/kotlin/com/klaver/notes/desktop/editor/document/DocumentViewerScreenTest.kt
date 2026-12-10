@@ -62,7 +62,7 @@ import org.junit.Test
 
 /**
  * The tab of a document with the mouse and the keyboard, rendered off screen (sous-étape 18 of
- * `feat/document-scanning`): a card opens it to read, "Edit pages" and "Done", the text typed in
+ * `archive/document-scanning`): a card opens it to read, "Edit pages" and "Done", the text typed in
  * the panel saved, "Open with the default app" and "Export as PDF…" with the fakes of the default
  * application and of the file dialogs (never a real one), Ctrl+E, and the default quality in the
  * settings. The tools of the pages and "Rework the page" (sous-étape 19).
