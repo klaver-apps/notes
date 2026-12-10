@@ -178,6 +178,7 @@ Notes/
 
 ### Don'ts
 - **NO Blocking Main Thread**: Never invoke synchronous database queries, heavy regex, or file operations on the main thread.
+- **NO Fragment With Constructor Arguments**: the system recreates a Fragment left open (a sheet, a dialog) with its constructor without arguments, after a rotation, a change of theme or of the size of the window, or the death of the app: one that needs arguments makes the activity crash. A sheet of an editor extends `EditorActionBottomSheet` and reads what it shows from its editor (`EditorSheetsRecreatedTest`); a sheet whose callbacks can't be found again closes itself when recreated (`ColorBottomSheet`).
 - **NO Raw SQL Injections**: Use Room DAO annotations (`@Query`, `@Insert`, `@Update`, `@Delete`) or properly parameterised `SupportSQLiteQuery`.
 - **NO Hardcoded Strings**: Use string resources (`R.string.*`; `Res.string.*` on the Linux app, generated from the same resources) for all UI-visible text to preserve localization support across 30+ languages.
 - **NO User Data in Trials**: Never run the Linux app on the real data folder, the user's wallet, session bus or autostart folder during tests or trials, and never install its package or polkit action: the user does it. A trial uses a new folder marked with `--trial`; never mark a folder that holds real notes.

@@ -3,7 +3,6 @@ package com.klaver.notes.presentation.view.note.action
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.annotation.ColorInt
 import com.klaver.notes.R
 import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.dp
@@ -14,7 +13,11 @@ import com.klaver.notes.presentation.view.main.DocumentSource
  * and by "Add pages" under its pages: Scan, Images of the gallery, PDF file. Each row goes to
  * [EditDocumentActivity.addPages].
  */
-class AddPagesBottomSheet(@ColorInt color: Int?) : ActionBottomSheet(actions, color) {
+class AddPagesBottomSheet : EditorActionBottomSheet() {
+
+    override fun actions() = rows
+
+    override fun color() = noteColor
 
     override fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup) =
         TextView(requireContext()).apply {
@@ -32,7 +35,7 @@ class AddPagesBottomSheet(@ColorInt color: Int?) : ActionBottomSheet(actions, co
                 true
             }
 
-        private val actions =
+        private val rows =
             listOf(
                 row(
                     R.string.new_document_scan,

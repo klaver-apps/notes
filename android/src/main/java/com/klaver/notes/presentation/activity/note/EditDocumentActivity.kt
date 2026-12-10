@@ -593,7 +593,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     public override fun openAddBottomSheet() {
         if (supportFragmentManager.findFragmentByTag(AddPagesBottomSheet.TAG) != null) return
-        AddPagesBottomSheet(colorInt).show(supportFragmentManager, AddPagesBottomSheet.TAG)
+        AddPagesBottomSheet().show(supportFragmentManager, AddPagesBottomSheet.TAG)
     }
 
     /**

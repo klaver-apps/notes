@@ -291,9 +291,5 @@ class EditorBinWriteTest {
     }
 
     private val EditActivity.handler: NoteActionHandler
-        get() =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(this) as NoteActionHandler
-            }
+        get() = this.actionHandler
 }

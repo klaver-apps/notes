@@ -29,7 +29,6 @@ import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFra
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
-import com.klaver.notes.presentation.activity.note.NoteActionHandler
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
@@ -369,15 +368,8 @@ class KoinGraphTest {
             track(Robolectric.buildActivity(EditNoteActivity::class.java, intent).setup())
         idle()
         val before = controller.get()
-        val actionHandler =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(before) as NoteActionHandler
-            }
-        NoteActionHandler::class.java.getDeclaredMethod("export", ExportMimeType::class.java).let {
-            it.isAccessible = true
-            it.invoke(actionHandler, ExportMimeType.JSON)
-        }
+        val actionHandler = before.actionHandler
+        actionHandler.export(ExportMimeType.JSON)
         val requestCode = shadowOf(before).nextStartedActivityForResult.requestCode
 
         val restored = killAndRestore(controller, EditNoteActivity::class.java, intent)

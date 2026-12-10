@@ -92,11 +92,7 @@ class EditorMoveUndoTest {
                 .setup()
         idle()
         typed?.let { controller.get().findViewById<EditText>(R.id.EnterBody).text.append(it) }
-        val handler =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(controller.get()) as NoteActionHandler
-            }
+        val handler = controller.get().actionHandler
         handler.handleAction(action)
         idle()
         val result = shadowOf(controller.get()).resultIntent

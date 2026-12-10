@@ -104,17 +104,10 @@ class EditorExportFormatTest {
         controller = opened
         idle()
         val activity = opened.get()
-        val actionHandler =
-            EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
-                it.isAccessible = true
-                it.invoke(activity) as NoteActionHandler
-            }
+        val actionHandler = activity.actionHandler
 
         // Menu, Export, JSON: the picker of a document is opened
-        NoteActionHandler::class.java.getDeclaredMethod("export", ExportMimeType::class.java).let {
-            it.isAccessible = true
-            it.invoke(actionHandler, ExportMimeType.JSON)
-        }
+        actionHandler.export(ExportMimeType.JSON)
         val picker = shadowOf(activity).nextStartedActivityForResult
         val document = File(output, "Courses.json").apply { createNewFile() }
         shadowOf(activity)

@@ -234,8 +234,7 @@ class NoteActionHandler(
             EditAction.CHANGE_COLOR -> changeColor()
             EditAction.DUPLICATE -> duplicate()
             EditAction.EXPORT -> {
-                ExportBottomSheet(activity.colorInt, ExportMimeType.entries, ::export)
-                    .show(activity.supportFragmentManager, ExportBottomSheet.TAG)
+                ExportBottomSheet().show(activity.supportFragmentManager, ExportBottomSheet.TAG)
             }
             EditAction.SHARE -> share()
             EditAction.DELETE -> delete()
@@ -369,7 +368,7 @@ class NoteActionHandler(
         else activity.shareNote(noteModel.getBaseNote())
     }
 
-    private fun export(mimeType: ExportMimeType) {
+    internal fun export(mimeType: ExportMimeType) {
         // Read when the picker answers: the file written in this format (BUG-10-06)
         noteModel.selectedExportMimeType = mimeType
         val note = noteModel.getBaseNote()

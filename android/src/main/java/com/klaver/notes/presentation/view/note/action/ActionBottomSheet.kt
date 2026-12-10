@@ -29,11 +29,23 @@ import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.setLightStatusAndNavBar
 
-/** Helper to create [BottomSheetDialogFragment] to display actions. */
+/**
+ * Helper to create [BottomSheetDialogFragment] to display actions.
+ *
+ * The system recreates a sheet left open (rotation, theme, size of the window, death of the app)
+ * with its constructor without arguments: a sheet whose rows or color depend on its activity gives
+ * them with [actions] and [color], read when its view is created, not with this constructor.
+ */
 open class ActionBottomSheet(
-    private val actions: Collection<Action>,
+    private val actions: Collection<Action> = listOf(),
     @ColorInt private val color: Int? = null,
 ) : BottomSheetDialogFragment() {
+
+    /** The rows of the sheet, read when its view is created. */
+    protected open fun actions(): Collection<Action> = actions
+
+    /** Color of the sheet, `null` for the one of the theme. */
+    @ColorInt protected open fun color(): Int? = color
 
     lateinit var layout: LinearLayout
     lateinit var inflater: LayoutInflater
@@ -76,7 +88,7 @@ open class ActionBottomSheet(
         )
         createHeaderView(inflater, layout)?.let { layout.addView(it) }
         val dangerColor = requireContext().getColorFromAttr(androidx.appcompat.R.attr.colorError)
-        actions.forEach { action ->
+        actions().forEach { action ->
             if (action.showDividerAbove) {
                 val divider =
                     View(context).apply {
@@ -117,13 +129,13 @@ open class ActionBottomSheet(
 
         // The sheet itself is painted in onStart(): its rounded top and the area behind the
         // navigation bar take the color too
-        color?.let { layout.setControlsContrastColorForAllViews(it, overwriteBackground = false) }
+        color()?.let { layout.setControlsContrastColorForAllViews(it, overwriteBackground = false) }
         return scrollView
     }
 
     override fun onStart() {
         super.onStart()
-        color?.let { (dialog as? BottomSheetDialog)?.setSheetColor(it) }
+        color()?.let { (dialog as? BottomSheetDialog)?.setSheetColor(it) }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {

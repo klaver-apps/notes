@@ -235,12 +235,7 @@ class EditorFileLifecycleFuzzTest {
                 )
                 .setup()
         idle()
-        val handler =
-            EditActivity::class
-                .java
-                .getDeclaredMethod("getActionHandler")
-                .apply { isAccessible = true }
-                .invoke(controller.get()) as NoteActionHandler
+        val handler = controller.get().actionHandler
         handler.handleAction(EditAction.LABELS)
         idle()
 
