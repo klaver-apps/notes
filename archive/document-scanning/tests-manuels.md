@@ -62,8 +62,8 @@ revérifié par l'utilisateur.
 ## Questions tranchées
 
 Q1 à Q17 et les choix des sous-étapes : décidés par l'utilisateur les 2026-12-06 et 08 (réponses dans
-[21e](document-scanning/21e-corrections-choix.md) et [21f](document-scanning/21f-corrections-test-21e.md)). Reste : Q17, adresse du
-code source à donner avant de publier.
+[21e](document-scanning/21e-corrections-choix.md) et [21f](document-scanning/21f-corrections-test-21e.md)). Q17 réglée : adresse du code source
+`https://github.com/klaver-apps/notes` (`Credits.SOURCE_URL`, ligne « Code source » des crédits).
 
 ## Après les tests
 

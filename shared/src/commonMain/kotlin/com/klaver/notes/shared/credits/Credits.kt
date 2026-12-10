@@ -54,10 +54,10 @@ data class CreditedComponent(
  */
 object Credits {
     /**
-     * The address of the public sources of Notes. Empty while there is none: the screens then show
-     * no "Source code" row. To fill before the app is published (GPL v3 §6).
+     * The address of the public sources of Notes (GPL v3 §6), the one a reader can open. The
+     * screens show a "Source code" row with it; with an empty address they would show none.
      */
-    const val SOURCE_URL = ""
+    const val SOURCE_URL = "https://github.com/klaver-apps/notes"
 
     /** The license of Notes. */
     val license = CreditLicense.GPL_3_0

@@ -2301,8 +2301,8 @@ place de `NoteEditor`.
 
 - **Une seule source** : `shared/src/commonMain/kotlin/com/klaver/notes/shared/credits/Credits.kt` (`Credits.components` :
   nom, auteur, adresse, licences `CreditLicense`, apps `CreditApp`, modules Maven couverts, avis), `Credits.SOURCE_URL`
-  (adresse des sources publiques, **vide** : pas de ligne « Code source » tant qu'elle l'est ; à remplir avant de publier,
-  GPL v3 §6). Les textes sont des fichiers : `shared/credits/licenses/<id>.txt` (une licence, texte de référence) et
+  (adresse des sources publiques, `https://github.com/klaver-apps/notes` : ligne « Code source » des deux écrans, qui
+  disparaît si elle est vide ; GPL v3 §6). Les textes sont des fichiers : `shared/credits/licenses/<id>.txt` (une licence, texte de référence) et
   `shared/credits/notices/<composant>.txt` (le NOTICE d'un composant sous Apache 2.0, ou son fichier de licence avec ses lignes
   de copyright pour une licence BSD, MIT, OFL…). Le texte de la GPL v3 de Notes est `LICENSE.md`, copié par les builds. Les
   builds les mettent sous `credits/` : assets d'Android (tâche `creditTexts`, `android/build.gradle.kts`), ressources du PC

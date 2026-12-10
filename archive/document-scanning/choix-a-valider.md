@@ -32,7 +32,7 @@ d'office.
 | Q14 | **A** : un agent du chantier reporte les séparateurs d'Ardoise sur le PC | B5 de 21e (`checkArdoiseSources` vert) |
 | Q15 | **A** : l'utilisateur lance `backup-e2e.sh --reset-phone` lui-même | fait (vert après P18 de 21c) |
 | Q16 | garder (titre du premier fichier donné) | rien |
-| Q17 | adresse du code source : **à donner avant de publier** | `Credits.SOURCE_URL` reste vide |
+| Q17 | adresse du code source : `https://github.com/klaver-apps/notes` | `Credits.SOURCE_URL` rempli, ligne « Code source » des crédits |
 | 10.2 | « vignette agrandie brève » après chaque photo | A4 de 21e (puis 1,5 s et animation : A2 de 21f) |
 | 10.3 | « Finish » grisé tant qu'il n'y a pas de page | A5 de 21e |
 | 06.1 (21e.C1) | une page retravaillée des deux côtés : **la plus récente seule** (choix 21e.C1 → A : la date du document, d'aujourd'hui) | C1 de 21e |
