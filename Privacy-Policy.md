@@ -32,6 +32,6 @@ By using the Application, you are consenting to this Privacy Policy now and as a
 
 ### Contact Us
 
-If you have any questions regarding privacy while using the Application, or have questions about the practices, please open an issue on the GitHub repository of Notes.
+If you have any questions regarding privacy while using the Application, or have questions about the practices, please open an issue on the [GitHub repository of Notes](https://github.com/klaver-apps/notes).
 
 This privacy policy is effective as of 2024-10-30, updated on 2026-11-17 (synchronisation on the local network and Linux app; contact) on 2026-11-22 (download of a text recognition language, on request) and on 2026-12-10 (the `User-Agent` sent by that download; when it is cancelled)

@@ -20,6 +20,12 @@ class CreditsTest {
     private val texts = File(root, "shared/credits")
 
     @Test
+    fun theSourceCodeHasAPublicAddressThatContributorsAndTheReadmeCanName() {
+        assertEquals("https://github.com/klaver-apps/notes", Credits.SOURCE_URL)
+        assertTrue(Credits.SOURCE_URL.startsWith("https://"))
+    }
+
+    @Test
     fun contributorsListsTheComponentsOfTheCredits() {
         val file = File(root, "CONTRIBUTORS.md")
         val content = file.readText()

@@ -90,7 +90,8 @@ class CreditsScreenTest {
             .containsExactlyElementsOf(Credits.of(CreditApp.ANDROID).map { it.id })
         assertThat(info.components.map { it.id }).doesNotContain("apache-pdfbox", "jbr")
         assertThat(info.license.name).isEqualTo("GNU General Public License v3.0")
-        // No source row while the address of the public sources is empty
+        // The screen shows the "Source code" row (Commons: only for a non-blank address)
+        assertThat(info.sourceUrl).isEqualTo("https://github.com/klaver-apps/notes")
         assertThat(info.sourceUrl).isEqualTo(Credits.SOURCE_URL)
     }
 

@@ -85,7 +85,8 @@ by [OmGodse](https://github.com/OmGodse). It uses a modified version of
 [Fossify Commons](https://github.com/FossifyOrg/Commons). The scan of documents comes from
 [FairScan](https://github.com/pynicolas/FairScan) by Pierre-Yves Nicolas, and the text is read by
 [Tesseract](https://github.com/tesseract-ocr/tesseract). Thanks to them and to all the
-[contributors and translators](CONTRIBUTORS.md), where the other components are listed.
+[contributors and translators](CONTRIBUTORS.md), where the other components are listed. The source code
+is at <https://github.com/klaver-apps/notes>.
 
 Notes is free software, released under the [GNU General Public License v3.0](LICENSE.md), like the
 projects it comes from. Please don't report bugs of Notes to NotallyX: the Linux app, the

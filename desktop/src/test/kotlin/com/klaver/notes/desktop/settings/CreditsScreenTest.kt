@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -93,9 +94,10 @@ class CreditsScreenTest {
                             .isEmpty(),
                     )
                 }
-            // No address of the sources yet: no row
-            assertEquals("", Credits.SOURCE_URL)
-            assertTrue(onAllNodesWithTag(CREDITS_SOURCE_ROW_TAG).fetchSemanticsNodes().isEmpty())
+            // The row of the source code shows the public address of the sources
+            assertEquals("https://github.com/klaver-apps/notes", Credits.SOURCE_URL)
+            onNodeWithTag(CREDITS_SOURCE_ROW_TAG).performScrollTo().assertIsDisplayed()
+            onNodeWithTag(CREDITS_SOURCE_ROW_TAG).assertTextContains(Credits.SOURCE_URL)
         }
 
     @Test
