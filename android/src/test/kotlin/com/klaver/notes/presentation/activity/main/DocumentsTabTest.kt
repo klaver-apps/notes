@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.TransitionDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -359,11 +362,23 @@ class DocumentsTabTest {
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
     }
 
-    /** Whether the cards of the displayed page show [count] images of pages. */
+    /**
+     * Whether the cards of the displayed page show [count] images of pages: a bitmap given by
+     * Glide, or its cross-fade to one. Not any drawable: the empty screen of a tab (fragment_notes)
+     * has an icon of the same id, shown with its vector, that let a capture of the hidden notes be
+     * taken before Glide gave the page (slower in the whole suite).
+     */
     private fun MainActivity.pagesShown(count: Int) =
         descendants(window.decorView).filterIsInstance<ImageView>().count {
-            it.id == R.id.ImageView && it.isShown && it.drawable != null
+            it.id == R.id.ImageView && it.isShown && it.drawable.isPage()
         } >= count
+
+    private fun Drawable?.isPage(): Boolean =
+        when (this) {
+            is BitmapDrawable -> true
+            is TransitionDrawable -> numberOfLayers > 1 && getDrawable(1) is BitmapDrawable
+            else -> false
+        }
 
     private fun MainActivity.segment(id: Int) = findViewById<MaterialButton>(id)
 
