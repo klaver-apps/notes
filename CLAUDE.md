@@ -97,6 +97,9 @@ des documents, JVM pur sur OpenCV, commun aux deux apps, `scan-core/`). Les tâc
 ./gradlew :desktop:verifyRoborazziJvm           # (recordRoborazziJvm : enregistrer)
 ./gradlew :desktop:launcher && desktop/build/launcher/notes-desktop --help
 
+# Images du README (Android et PC, cadre du PC compris) : enregistrer, ou contrôler (docs/agent/documentation-site.md)
+./gradlew updatePublishedScreenshots             # checkPublishedScreenshots : contrôler
+
 # Tout vérifier (Android, :shared, :scan-core, :desktop), environ 13 min. Les tests de :shared passent après ceux des apps
 # (shared/build.gradle.kts) : TransportReview22Test occupe tous les processeurs une demi-minute
 ./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :scan-core:test :desktop:test \

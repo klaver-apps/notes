@@ -579,6 +579,29 @@ afterEvaluate {
     }
 }
 
+// With updatePublishedScreenshots or checkPublishedScreenshots (root build.gradle.kts), the unit
+// tests (and so recordRoborazziDebug, verifyRoborazziDebug) run the README images only
+if (
+    gradle.startParameter.taskNames.any {
+        it.substringAfterLast(':').endsWith("PublishedScreenshots")
+    }
+) {
+    tasks.withType<Test>().configureEach {
+        filter.includeTestsMatching("*.ReadmeScreenshotTests")
+        afterSuite(
+            KotlinClosure2<TestDescriptor, TestResult, Unit>({ suite, result ->
+                if (suite.parent == null && result.failedTestCount > 0) {
+                    logger.error(
+                        "Images publiées (README) pas à jour : lancer ./gradlew " +
+                            "updatePublishedScreenshots, les regarder, puis les committer " +
+                            "(docs/agent/documentation-site.md)."
+                    )
+                }
+            })
+        )
+    }
+}
+
 roborazzi {
     // Directory for reference images
     outputDir.set(file("src/screenshots"))

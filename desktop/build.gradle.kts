@@ -469,6 +469,80 @@ tasks.register("updateArdoiseSources") {
 
 tasks.named("check") { dependsOn(checkArdoiseSources) }
 
+// --- Published screenshots (docs/agent/documentation-site.md) ---
+// The images of README.md are Roborazzi references (ReadmeScreenshotTest here,
+// ReadmeScreenshotTests in :android); those of the computer are framed into docs/readme by
+// scripts/readme-desktop-frames.py, which records their fingerprints in docs/readme/sources.sha256.
+// ./gradlew updatePublishedScreenshots records and frames them all, ./gradlew
+// checkPublishedScreenshots compares them with what the apps draw (root build.gradle.kts).
+val publishedScreenshotsMessage =
+    "Images publiées (README) pas à jour : lancer ./gradlew updatePublishedScreenshots, les " +
+        "regarder, puis les committer (docs/agent/documentation-site.md)."
+val publishedScreenshotsRun =
+    gradle.startParameter.taskNames.any {
+        it.substringAfterLast(':').endsWith("PublishedScreenshots")
+    }
+
+// With updatePublishedScreenshots or checkPublishedScreenshots, the tests (and so
+// recordRoborazziJvm, verifyRoborazziJvm) run the README images only
+if (publishedScreenshotsRun) {
+    tasks.test {
+        filter.includeTestsMatching("*.ReadmeScreenshotTest")
+        val message = publishedScreenshotsMessage
+        afterSuite(
+            KotlinClosure2<TestDescriptor, TestResult, Unit>({ suite, result ->
+                if (suite.parent == null && result.failedTestCount > 0) logger.error(message)
+            })
+        )
+    }
+}
+
+val readmeDir = rootProject.layout.projectDirectory.dir("docs/readme")
+val readmeManifest = readmeDir.file("sources.sha256")
+val readmeReferences = fileTree("src/screenshots") { include("Readme_*.png") }
+
+tasks.register<Exec>("frameReadmeScreenshots") {
+    group = "documentation"
+    description = "Met les images Readme_* du PC dans un cadre de fenêtre, dans docs/readme."
+    mustRunAfter("recordRoborazziJvm", "test")
+    workingDir = rootProject.projectDir
+    commandLine("python3", "-I", "scripts/readme-desktop-frames.py")
+}
+
+val checkReadmeFrames =
+    tasks.register("checkReadmeFrames") {
+        group = "verification"
+        description =
+            "Vérifie que les images du PC de docs/readme sont faites des références Readme_* actuelles."
+        val root = rootProject.projectDir
+        val manifest = readmeManifest.asFile
+        val references = readmeReferences
+        val images = fileTree(readmeDir) { include("*.png") }
+        val message = publishedScreenshotsMessage
+        inputs.files(references, images).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(manifest)
+        outputs.upToDateWhen { true }
+        doLast {
+            val expected = manifest.readLines().filter { it.isNotBlank() }.toSet()
+            val listed = expected.map { it.substringAfter("  ") }.toSet()
+            val actual =
+                ardoiseFingerprints(root, listed.map { File(root, it) }.filter { it.isFile })
+                    .lines()
+                    .filter { it.isNotBlank() }
+                    .toSet()
+            val changed =
+                (expected - actual).map { it.substringAfter("  ") } +
+                    (references.files + images.files)
+                        .map { it.relativeTo(root).invariantSeparatorsPath }
+                        .filter { it !in listed }
+            if (changed.isNotEmpty()) {
+                throw GradleException("${changed.distinct().sorted()} : $message")
+            }
+        }
+    }
+
+tasks.named("check") { dependsOn(checkReadmeFrames) }
+
 // --- Debian package (sous-étape 16) ---
 // ./gradlew :desktop:packageDebian → build/package/notes-desktop_<version>_amd64.deb (built,
 // never installed). Content: /usr/lib/notes-desktop (native launcher, JVM reduced to what the app

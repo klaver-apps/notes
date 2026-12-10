@@ -18,6 +18,7 @@ import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.cre
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Color
 import com.klaver.notes.data.model.Label
+import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toColorString
@@ -48,8 +49,9 @@ import org.robolectric.shadows.ShadowLooper
 
 /**
  * The phone images of `README.md` (android/src/screenshots/ReadmeScreenshotTests), on made-up notes
- * in English: `./gradlew recordRoborazziDebug` records them, `./gradlew verifyRoborazziDebug`
- * compares, so the README follows the interface.
+ * in English: `./gradlew updatePublishedScreenshots` records them, `./gradlew
+ * checkPublishedScreenshots` compares, so the README follows the interface
+ * (docs/agent/documentation-site.md).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -221,10 +223,11 @@ class ReadmeScreenshotTests {
                 items =
                     listOf(
                         createListItem("Oat milk", order = 0),
-                        createListItem("Wholemeal bread", order = 1),
+                        // In progress: a task, a subtask (its task shown in progress)
+                        createListItem("Wholemeal bread", order = 1).started(time - 24 * hour),
                         createListItem("Tomatoes", order = 2),
                         createListItem("Cheese", order = 3),
-                        createListItem("Cheddar", isChild = true, order = 4),
+                        createListItem("Cheddar", isChild = true, order = 4).started(time - hour),
                         createListItem("Coffee", checked = true, order = 5),
                         createListItem("Pasta", checked = true, order = 6),
                         createListItem("Bananas", checked = true, order = 7),
@@ -240,7 +243,7 @@ class ReadmeScreenshotTests {
                 items =
                     listOf(
                         createListItem("Passport", order = 0),
-                        createListItem("Charger", order = 1),
+                        createListItem("Charger", order = 1).started(time - 2 * hour),
                         createListItem("Sunscreen", checked = true, order = 2),
                         createListItem("Tickets", checked = true, order = 3),
                     ),
@@ -261,6 +264,24 @@ class ReadmeScreenshotTests {
                 timestamp = time - 10000,
                 modifiedTimestamp = time - 10000,
             ),
+            // The documents: their count in the tab
+            createBaseNote(
+                type = Type.DOCUMENT,
+                title = "Apartment lease",
+                body = "Signed on October 3.",
+                labels = listOf("Home"),
+                timestamp = time - 11000,
+                modifiedTimestamp = time - 11000,
+            ),
+            createBaseNote(
+                type = Type.DOCUMENT,
+                title = "Insurance policy",
+                body = "Received by post on November 2.",
+                timestamp = time - 12000,
+                modifiedTimestamp = time - 12000,
+            ),
         )
     }
+
+    private fun ListItem.started(at: Long) = apply { startedTimestamp = at }
 }

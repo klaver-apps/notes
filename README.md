@@ -28,6 +28,8 @@ no account, no cloud, no ads.
 
 <img src="docs/readme/desktop_list.png" alt="Editing a checklist on Linux, dark theme"/>
 
+<img src="docs/readme/desktop_documents.png" alt="Your documents on Linux, a scanned lease open, dark theme"/>
+
 ## Features
 
 - **Notes and checklists**: write rich text (bold, italic, strikethrough, links) or tick off items,
