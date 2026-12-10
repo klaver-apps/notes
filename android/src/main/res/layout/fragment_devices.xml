@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Écran « Appareils » (synchronisation) : même page que les réglages, en-têtes SettingsSectionLabelStyle et encarts
-  Widget.Ardoise.SettingsGroup.Divided de Commons. Les lignes (item_device) sont ajoutées par DevicesFragment.
+  "Devices" screen (synchronisation): same page as the settings, SettingsSectionLabelStyle headers and
+  Widget.Ardoise.SettingsGroup.Divided groups of Commons. The rows (item_device) are added by DevicesFragment.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/DevicesScrollView"

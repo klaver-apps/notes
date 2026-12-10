@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ligne de l'écran « Appareils » : un nom et, dessous, un état ou une action (ligne de réglage de Commons),
-     puis la progression d'une synchronisation. -->
+<!-- Row of the "Devices" screen: a name and, below, a state or an action (settings row of Commons),
+     then the progress of a synchronisation. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/SettingsHolderTextViewStyle"
     android:layout_width="match_parent"
@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/DeviceName" />
 
-    <!-- Pendant une synchronisation : la barre linéaire d'Ardoise, sur tout ce qui s'échange (C1 de 21f). -->
+    <!-- During a synchronisation: the linear bar of Ardoise, over everything exchanged (C1 of 21f). -->
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/DeviceProgress"
         android:layout_width="match_parent"

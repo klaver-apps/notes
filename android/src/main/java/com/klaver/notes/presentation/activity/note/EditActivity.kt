@@ -795,9 +795,8 @@ abstract class EditActivity(private val type: Type) :
 
     override fun onResume() {
         super.onResume()
-        // Commons (EdgeToEdgeActivity.onResume) remet les icônes des barres système sur la couleur
-        // de fond de
-        // l'app à chaque retour : elles suivent ici la couleur de la note
+        // Commons (EdgeToEdgeActivity.onResume) puts the icons of the system bars back on the
+        // background colour of the app at each return: here they follow the colour of the note
         if (colorInt != -1) {
             window.setLightStatusAndNavBar(colorInt.isLightColor())
         }
@@ -1530,7 +1529,7 @@ abstract class EditActivity(private val type: Type) :
         binding.Toolbar.apply {
             backgroundTintList = ColorStateList.valueOf(color)
             setControlsContrastColorForAllViews(color)
-            // Symboles Ardoise blancs : teintés comme les autres contrôles de la barre
+            // White Ardoise symbols: tinted as the other controls of the bar
             menu.tintIcons(context, getContrastFontColor(color))
         }
         setCompactHeaderColor(color)
@@ -1623,10 +1622,10 @@ abstract class EditActivity(private val type: Type) :
     }
 
     /**
-     * Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note. Le
-     * jeton est translucide : il est composé sur le fond de la note pour être opaque, sinon les
-     * calques peints l'un sur l'autre (barre du bas et son contenu, palette) n'ont pas la même
-     * teinte.
+     * Note without colour: bars on the Ardoise token `bar`; otherwise, the colour of the note. The
+     * token is translucent: it is composited over the background of the note to be opaque,
+     * otherwise the layers painted one over the other (bottom bar and its content, palette) do not
+     * have the same tint.
      */
     protected val barColor: Int
         get() =

@@ -33,16 +33,16 @@ import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 /**
- * Base des écrans de Notes : socle de Commons ([BaseSimpleActivity] : surcouches Ardoise de
- * contraste et d'accent, recréation quand l'un d'eux change, edge-to-edge, Ctrl+F, permissions),
- * plus le verrou biométrique de Notes, seul capable de protéger la clé de la base chiffrée.
- * `AppLockActivity` de Commons reste inactive.
+ * Base of the screens of Notes: the foundation of Commons ([BaseSimpleActivity]: Ardoise overlays
+ * for contrast and accent, recreation when one of them changes, edge-to-edge, Ctrl+F, permissions),
+ * plus the biometric lock of Notes, the only one able to protect the key of the encrypted database.
+ * `AppLockActivity` of Commons stays inactive.
  */
 abstract class LockedActivity<T : ViewBinding> : BaseSimpleActivity() {
 
     init {
-        // Transition : le thème vient du manifeste (AppTheme de Notes), Commons n'y ajoute que ses
-        // surcouches
+        // Transition: the theme comes from the manifest (AppTheme of Notes), Commons only adds its
+        // overlays to it
         useDynamicTheme = false
     }
 

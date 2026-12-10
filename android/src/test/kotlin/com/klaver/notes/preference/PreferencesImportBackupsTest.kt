@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 
 /**
- * Settings imported from a file (Réglages › Importer) with numbers out of the bounds the settings
+ * Settings imported from a file (Settings › Import) with numbers out of the bounds the settings
  * screen allows, then a periodic backup: the rotation of the backups must keep the new one, and
  * never delete every backup.
  */

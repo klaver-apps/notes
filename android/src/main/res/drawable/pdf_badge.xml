@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Badge « PDF » de la carte d'un document qui contient un PDF importé : teinté en code du danger du thème clair dans les deux thèmes (BaseNoteVH, pdfBadgeColors, MA32 de 21d) -->
+<!-- "PDF" badge of the card of a document that holds an imported PDF: tinted with the danger colour of the light theme in both themes (BaseNoteVH, pdfBadgeColors, MA32 of 21d) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="?attr/colorError" />
     <corners android:radius="@dimen/ardoise_radius_sm" />

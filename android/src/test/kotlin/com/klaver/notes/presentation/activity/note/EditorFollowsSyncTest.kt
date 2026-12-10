@@ -265,7 +265,7 @@ class EditorFollowsSyncTest {
         )
     }
 
-    // --- Sous-étape 28 (relecture) ---
+    // --- Sous-étape 28 (review) ---
 
     /** The date the computer gave the note, and whether the phone still has to send it. */
     private fun assertNotWrittenByThePhone(id: Long, identity: String, date: Long) {

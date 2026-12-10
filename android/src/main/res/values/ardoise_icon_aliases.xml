@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Icônes de Notes : alias vers les symboles Material Symbols Outlined d'Ardoise (ardoise_ic_*), ceux de Commons,
-    et ceux propres aux notes (sticky_note_2, note_stack, keep_public, convert_to_text) dans res/drawable.
-    Les symboles sont blancs, teintés à l'usage (app:tint, drawableTint, iconTint ou en code).
+    Icons of Notes: aliases to the Material Symbols Outlined symbols of Ardoise (ardoise_ic_*), those of Commons,
+    and those specific to the notes (sticky_note_2, note_stack, keep_public, convert_to_text) in res/drawable.
+    The symbols are white, tinted where used (app:tint, drawableTint, iconTint or in code).
 -->
 <resources>
     <item name="add" type="drawable">@drawable/ardoise_ic_add</item>

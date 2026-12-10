@@ -466,7 +466,7 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 22, anomalie 2 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
+     * Review 22, anomaly 2 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
      * sous-étape
      * 23. The editor in its real order (`EditActivity.onCreate`): the note is read while the screen
      *     is made (`NoteModel.prefetch`), the editor is shown later (`NoteModel.setState`). The
@@ -507,7 +507,7 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 24, remark 5: the same, when the editor reads the note in `setState` alone, without
+     * Review 24, remark 5: the same, when the editor reads the note in `setState` alone, without
      * `prefetch`: the screen made again (rotation, theme, process restored: `EditActivity` only
      * reads ahead the first time) and the screen of the reminders. No test told a note held too
      * late there. The change of the computer arrives right after the editor read the note, before
@@ -679,7 +679,7 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 24, remark 6 (`archive/app-linux-synchro/25-evaluation.md`), corrected by the
+     * Review 24, remark 6 (`archive/app-linux-synchro/25-evaluation.md`), corrected by the
      * sous-étape 25. A box checked in the widget of a list read the list, then wrote it whole,
      * outside of any transaction and without holding the note: a version received in between (the
      * job of the synchronisation runs while the app is closed) was written over, and the item added
@@ -754,7 +754,7 @@ class AndroidSyncStoreTest {
     private var noteId = 0L
 
     /**
-     * Sous-étape 23 (revue 22, remarque 12): rows of the tracking without their note (never
+     * Sous-étape 23 (review 22, remark 12): rows of the tracking without their note (never
      * expected, the tracking is repaired when the synchronisation starts) filled a whole page of
      * changes: the store said "more notes changed" and gave none, and the session failed for ever
      * (`notes.last()` of an empty list).

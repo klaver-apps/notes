@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ardoise : Material Symbols Outlined « sticky_note_2 » (graisse 400, grade 0, FILL 0, taille optique 24, grille 960, Apache 2.0). Blanc, teinté à l'usage. -->
+<!-- Ardoise: Material Symbols Outlined "sticky_note_2" (weight 400, grade 0, FILL 0, optical size 24, grid 960, Apache 2.0). White, tinted where used. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="@dimen/ardoise_icon"
     android:height="@dimen/ardoise_icon"

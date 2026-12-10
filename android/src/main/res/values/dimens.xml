@@ -5,7 +5,7 @@
     <fraction name="alpha_secondary">0.65</fraction>
     <!-- Bottom space kept free below lists so that the FAB never hides the last item -->
     <dimen name="fab_clearance">88dp</dimen>
-    <!-- Icônes des métadonnées des cartes (rappel, pièces jointes) : plus petites que ardoise_icon_small -->
+    <!-- Icons of the metadata of the cards (reminder, attachments): smaller than ardoise_icon_small -->
     <dimen name="notes_meta_icon">16dp</dimen>
     <!-- Indent of a subtask, under its task -->
     <dimen name="list_item_indent">32dp</dimen>

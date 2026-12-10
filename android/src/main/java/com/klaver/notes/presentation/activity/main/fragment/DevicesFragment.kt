@@ -223,9 +223,9 @@ class DevicesFragment : Fragment() {
     }
 
     /**
-     * A device whose app can't talk with this one (C4 of 21e of `archive/document-scanning`,
-     * maquette M11): its row says "Synchronisation stopped" in `warning`, and a banner `warning`
-     * under it, in the same place of the group, says which app to update and that nothing is lost.
+     * A device whose app can't talk with this one (C4 of 21e of `archive/document-scanning`, mockup
+     * M11): its row says "Synchronisation stopped" in `warning`, and a banner `warning` under it,
+     * in the same place of the group, says which app to update and that nothing is lost.
      */
     private fun addUpdateRow(group: LinearLayout, row: PairedDeviceUi, problem: SyncProblem) {
         val context = requireContext()

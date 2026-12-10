@@ -12,7 +12,7 @@
     <string name="always_show_search_bar">Always show search bar expanded</string>
     <string name="always_show_search_bar_hint">By enabling this, the search bar will always be shown in the layout instead of using a search icon in the top bar</string>
     <string name="app_name" translatable="false">Notes</string>
-    <!-- Grand titre de l'écran principal : le nom de l'app, sans le suffixe de la version bêta -->
+    <!-- Large title of the main screen: the name of the app, without the suffix of the beta version -->
     <string name="app_title" translatable="false">Notes</string>
     <string name="archive">Archive</string>
     <string name="archived">Archived</string>
@@ -562,7 +562,7 @@
     <!-- Documents (archive/document-scanning, sous-étape 16): languages of the text recognition -->
     <string name="ocr_languages">Text recognition languages</string>
     <string name="ocr_languages_title">Recognition languages</string>
-    <!-- Crédits et licences (sous-étape 20b ; aussi l'app PC) -->
+    <!-- Credits and licenses (sous-étape 20b; also the Linux app) -->
     <string name="credits_copyright">Copyright © 2026 Klaver\nCopyright © 2020–2026 the authors of NotallyX and Notally</string>
     <string name="credits_origin">Notes is a fork of NotallyX by Crustack, itself based on Notally by OmGodse. Its documents come from FairScan by Pierre-Yves Nicolas.</string>
     <string name="ocr_languages_intro">Text is recognized on the phone, offline. Other languages are downloaded on request.</string>
@@ -738,7 +738,7 @@
         <item quantity="one">Moved %1$d note to the bin</item>
         <item quantity="other">Moved %1$d notes to the bin</item>
     </plurals>
-    <!-- Synchronisation entre appareils : écran « Appareils » (appairage) -->
+    <!-- Synchronisation between devices: "Devices" screen (pairing) -->
     <string name="sync_section">Synchronisation</string>
     <string name="sync_devices">Devices</string>
     <string name="sync_paired_devices">Paired devices</string>
@@ -782,14 +782,14 @@
     <string name="sync_never_synced">Never synchronised</string>
     <string name="sync_update_this_device">Update Notes on this device to synchronise</string>
     <string name="sync_update_other_device">Update Notes on the other device to synchronise</string>
-    <!-- Refus « mettez à jour » (C4 de 21e de archive/document-scanning, maquettes M11 et P7) : état et bandeau, des deux apps -->
+    <!-- "Update" refusal (C4 of 21e of archive/document-scanning, mockups M11 and P7): state and banner, of both apps -->
     <string name="sync_stopped">Synchronisation stopped</string>
     <string name="sync_update_notes_on_this_phone">Update Notes on this phone</string>
     <string name="sync_update_notes_on">Update Notes on %1$s</string>
     <string name="sync_update_older_app">%1$s uses an older version of Notes. Nothing is lost: the synchronisation will resume after the update.</string>
     <string name="sync_update_newer_app">%1$s uses a newer version of Notes. Nothing is lost: the synchronisation will resume after the update.</string>
     <string name="sync_failed">Synchronisation interrupted, it will be tried again</string>
-    <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Synchronisation: "Devices" screen of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="sync_this_computer">This computer</string>
     <string name="sync_visible_as">Visible on the local network as “%1$s”</string>
     <string name="sync_not_discoverable">Not announced on the local network. On the phone, add this computer by its address.</string>
@@ -802,7 +802,7 @@
     <string name="sync_pairing_request">“%1$s” asks to be paired</string>
     <string name="sync_refuse">Refuse</string>
     <string name="sync_pairing_done">Pairing done</string>
-    <!-- Écran principal de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Main screen of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_move_up">Move up</string>
     <string name="desktop_move_down">Move down</string>
     <string name="desktop_view_mode">View</string>
@@ -812,7 +812,7 @@
         <item quantity="one">%1$d open tab</item>
         <item quantity="other">%1$d open tabs</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 17), strings generated for the computer, unused on the phone -->
     <string name="desktop_import_documents">Import…</string>
     <string name="desktop_import_documents_title">Import images and PDFs</string>
     <string name="desktop_empty_documents_message">Import images or PDFs, or drop them here. The papers scanned with the phone arrive here through the synchronisation.</string>
@@ -827,7 +827,7 @@
         <item quantity="one">%1$d page added to “%2$s”</item>
         <item quantity="other">%1$d pages added to “%2$s”</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 18) : visionneuse, export ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 18): viewer, export; unused on the phone -->
     <string name="desktop_edit_pages">Edit pages</string>
     <string name="desktop_add_pages">Add pages…</string>
     <string name="desktop_zoom_in">Zoom in</string>
@@ -859,7 +859,7 @@
     <string name="desktop_default_export_quality_summary">For “Export as PDF” and “Open with the default app”</string>
     <string name="desktop_ask_export_quality">Ask for the quality at each export</string>
     <string name="desktop_ask_export_quality_summary">Otherwise, the default quality is used without a question</string>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 19) : retravail des pages ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 19): rework of the pages; unused on the phone -->
     <string name="desktop_rework_page">Rework the page…</string>
     <string name="desktop_rework_title">Rework page %1$d</string>
     <string name="desktop_rework_original">· original photo</string>
@@ -873,7 +873,7 @@
     <string name="desktop_page_being_reworked">Page %1$d being made again</string>
     <string name="desktop_key_delete">Delete</string>
     <string name="desktop_key_enter">Enter</string>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, 21d) : écarts à la maquette ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, 21d): gaps with the mockup; unused on the phone -->
     <string name="desktop_pdf_pages">%1$s (%2$s)</string>
     <plurals name="desktop_scanned_pages_count">
         <item quantity="one">%1$d scanned page</item>
@@ -882,7 +882,7 @@
     <string name="desktop_and">%1$s and %2$s</string>
     <string name="desktop_hide_text">Hide the text</string>
     <string name="desktop_show_text">Show the text</string>
-    <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Editor of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>
     <string name="desktop_key_shift">Shift</string>
@@ -890,7 +890,7 @@
     <string name="desktop_attach">Attach…</string>
     <string name="desktop_cut">Cut</string>
     <string name="desktop_paste">Paste</string>
-    <!-- Pièces jointes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Attachments of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_open_file">Open</string>
     <string name="desktop_file_saved">Saved: %1$s</string>
     <string name="desktop_no_microphone">No microphone can be used. Check that one is plugged in and allowed.</string>
@@ -899,7 +899,7 @@
     <string name="desktop_drop_to_attach">Drop to attach to the note</string>
     <string name="desktop_cant_play_audio">This recording can\'t be played</string>
     <string name="desktop_audio_needs_ffmpeg">Install ffmpeg to play this recording</string>
-    <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Hidden notes and lock of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_empty_hidden_notes_message">Notes, lists and documents you hide appear here. They open with the password of your session.</string>
     <string name="desktop_lock_screen_title">Notes is locked</string>
     <string name="desktop_lock_screen_message">Unlock it with the password of your session.</string>
@@ -919,7 +919,7 @@
     <string name="desktop_polkit_missing">Hidden notes and the app lock open with the password of your session, which polkit asks for. polkit is not installed on this computer.</string>
     <string name="desktop_no_auth_agent">No authentication agent runs in your session: the password can\'t be asked.</string>
     <string name="desktop_auth_failed">The password of your session can\'t be asked. See the log of Notes.</string>
-    <!-- Réglages de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Settings of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_language_session">Language of the session</string>
     <string name="desktop_data_folder">Data folder</string>
     <string name="desktop_data_folder_footer">The notes and attachments of this computer (encrypted), and its settings.</string>
@@ -927,7 +927,7 @@
     <string name="desktop_data_key_wallet">Kept by the wallet of the desktop (KDE Wallet).</string>
     <string name="desktop_data_key_file">Kept in a file of the data folder (master.key).</string>
     <string name="desktop_data_key_moved">Moved from its file to the wallet of the desktop (KDE Wallet): without this wallet, the data of this computer can no longer be read.</string>
-    <!-- Bureau de l'app PC (desktop) : barre système, fond, démarrage avec la session, paquet. Chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Desktop of the Linux app (desktop): system tray, background, startup with the session, package. Strings generated for the computer, unused on the phone -->
     <string name="desktop_app_comment">Notes and lists, synchronised with your phone</string>
     <string name="desktop_tray_open">Open Notes</string>
     <string name="desktop_tray_quit">Quit Notes</string>
@@ -944,7 +944,7 @@
     <string name="desktop_autostart_summary">Notes starts in the system tray when you log in</string>
     <string name="desktop_autostart_unavailable">Available once Notes is installed from its package</string>
     <string name="desktop_autostart_failed">The start with the session can\'t be changed. See the log of Notes.</string>
-    <!-- Sauvegardes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Backups of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_backups_folder_not_set">Not set</string>
     <string name="desktop_backup_saved">Backup saved: %1$s</string>
     <string name="desktop_backup_failed">The backup could not be written. See the log of Notes.</string>
@@ -954,7 +954,7 @@
     <string name="desktop_export_failed">The notes could not be exported.</string>
     <string name="desktop_import_folder">Import a folder</string>
 
-    <!-- Rappels de l'app PC (sous-étape 17) -->
+    <!-- Reminders of the Linux app (sous-étape 17) -->
     <string name="desktop_reminder_late">Missed reminder: %1$s</string>
     <string name="desktop_hidden_note_notification">Click to show it with the password of your session</string>
     <string name="desktop_reminders_notify">Notify on this computer</string>

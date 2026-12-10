@@ -60,13 +60,13 @@
         android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment"
         android:label="@string/settings" />
 
-    <!-- Appareils avec lesquels le téléphone se synchronise (appairage), ouvert depuis les réglages -->
+    <!-- Devices the phone syncs with (pairing), opened from the settings -->
     <fragment
         android:id="@+id/Devices"
         android:name="com.klaver.notes.presentation.activity.main.fragment.DevicesFragment"
         android:label="@string/sync_devices" />
 
-    <!-- Langues de la reconnaissance du texte des documents (sous-étape 16), ouvert depuis les réglages -->
+    <!-- Languages of the text recognition of the documents (sous-étape 16), opened from the settings -->
     <fragment
         android:id="@+id/OcrLanguages"
         android:name="com.klaver.notes.presentation.activity.main.fragment.settings.OcrLanguagesFragment"
@@ -91,9 +91,8 @@
     </fragment>
 
     <!--
-        Notes masquées : leur vue d'ensemble (onglets Notes / Listes), puis leurs notes archivées
-        et supprimées (puces). Ouvertes une fois déverrouillées avec le verrouillage d'écran du
-        téléphone, voir HiddenNotes.
+        Hidden notes: their overview (Notes / Lists tabs), then their archived and deleted notes
+        (chips). Opened once unlocked with the screen lock of the phone, see HiddenNotes.
     -->
     <fragment
         android:id="@+id/Hidden"

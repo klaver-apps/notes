@@ -137,7 +137,7 @@ class WidgetFactory(
             }
         return view.apply {
             val (_, controlsColor) = app.extractWidgetColors(list.color, preferences)
-            // minSdk 36 : case à cocher interactive des widgets (API 31+)
+            // minSdk 36: interactive checkbox of the widgets (API 31+)
             setListItemTextView(item, R.id.CheckBox, controlsColor)
             setCompoundButtonChecked(R.id.CheckBox, item.checked)
             val checkIntent = getWidgetCheckedChangeIntent(list.id, index)

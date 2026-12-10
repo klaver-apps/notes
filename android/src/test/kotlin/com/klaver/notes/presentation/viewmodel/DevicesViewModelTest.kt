@@ -326,7 +326,7 @@ class DevicesViewModelTest {
     }
 
     /**
-     * Revue 22, anomalie 7 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
+     * Review 22, anomaly 7 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
      * sous-étape
      * 23. The computer forgets the phone while a channel of the phone is open (the usual case: the
      *     synchronisation keeps one open while Notes is on screen): the phone is told on that
@@ -387,7 +387,7 @@ class DevicesViewModelTest {
          */
         const val TIMEOUT_MILLIS = 60_000L
 
-        /** Revue 22 : a message that is not told is not waited for a whole minute. */
+        /** Review 22 : a message that is not told is not waited for a whole minute. */
         const val TOLD_WITHIN_MILLIS = 5_000L
     }
 }

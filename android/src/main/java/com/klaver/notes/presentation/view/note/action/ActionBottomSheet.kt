@@ -140,7 +140,7 @@ open class ActionBottomSheet(
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog =
-            // Thème de feuille de Commons (bottomSheetDialogTheme d'AppTheme.Ardoise)
+            // Sheet theme of Commons (bottomSheetDialogTheme of AppTheme.Ardoise)
             BottomSheetDialog(requireContext()).apply {
                 window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             }

@@ -176,15 +176,13 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Robolectric en SDK 36 (minSdk de Commons) lit les descripteurs de fichiers internes du
-        // JDK
+        // Robolectric on SDK 36 (minSdk of Commons) reads the internal file descriptors of the JDK
         unitTests.all {
-            // Un éditeur ouvert sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ
-            // 9 Mo, voir docs/agent/documents-scan.md, sous-étape 10) : la suite dépassait le tas
-            // de 512 Mo par défaut de Gradle, puis 1 Go avec les tests de conformité à la maquette
-            // (21d : OutOfMemoryError de RestoreImportKilledTest). Les pages pas dessinées des
-            // images de
-            // la suite complète venaient du répartiteur de Compose bloqué (ComposeUiDispatcherTest)
+            // An editor opened under Robolectric stays in memory until the end of the JVM (about
+            // 9 MB, see docs/agent/documents-scan.md, sous-étape 10): the suite exceeded Gradle's
+            // default 512 MB heap, then 1 GB with the tests of conformity to the mockup (21d:
+            // OutOfMemoryError of RestoreImportKilledTest). The pages not drawn in the images of
+            // the full suite came from the blocked Compose dispatcher (ComposeUiDispatcherTest)
             it.maxHeapSize = "1536m"
             // The modules of the APK, for CreditsModulesTest (each one is in the credits)
             it.jvmArgumentProviders.add(runtimeModules("debugRuntimeClasspath"))
@@ -588,7 +586,7 @@ roborazzi {
 }
 
 dependencies {
-    // Code commun avec l'app Linux (module Kotlin Multiplatform)
+    // Code shared with the Linux app (Kotlin Multiplatform module)
     implementation(project(":shared"))
     implementation(libs.klaver.commons)
     implementation(libs.androidx.documentfile)
@@ -677,5 +675,5 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
 }
 
-// Garde-fous du suivi de Commons (BuildConfig.COMMONS_REV, checkCommonsClean, tagCommons)
+// Safeguards of the tracking of Commons (BuildConfig.COMMONS_REV, checkCommonsClean, tagCommons)
 apply(from = "../../commons/gradle/klaver-app.gradle")
