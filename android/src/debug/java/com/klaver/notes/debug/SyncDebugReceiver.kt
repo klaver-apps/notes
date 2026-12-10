@@ -111,12 +111,12 @@ import org.koin.core.component.inject
  * `edit-end` (`id`: the note is held, as by an editor with changes not saved yet), `open` (`id`:
  * opens the note in its editor, as a touch on its card; Notes must be on screen), `sync`
  * (synchronises once, as the periodic job does), `job` (has WorkManager run the job of the
- * synchronisation now), `dump` (everything, as JSON), `status`, `pair` (`host`, optional `port`:
- * pairs with the computer there, accepted on this side), `unpair` (forgets every paired device, or
- * only the device `id`), `backup-export` (`file`: "Back up now" to this file of
- * `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a backup" from
- * this file of `files/sync-debug/`, optional `password`, `duplicates` = false to restore the notes
- * the phone has already).
+ * synchronisation now), `dump` (everything, as JSON), `note` (`id`: that note only, as `dump` gives
+ * it, `null` when unknown), `status`, `pair` (`host`, optional `port`: pairs with the computer
+ * there, accepted on this side), `unpair` (forgets every paired device, or only the device `id`),
+ * `backup-export` (`file`: "Back up now" to this file of `files/sync-debug/`, optional `password`)
+ * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
+ * `password`, `duplicates` = false to restore the notes the phone has already).
  *
  * Documents (`feat/document-scanning`), written through `DocumentPages` as the screens of the
  * documents will: `document` (a document: `title`, `body`, `pages` = how many pages, 1 by default;
@@ -752,6 +752,25 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                 }
                             }
                         ),
+                    )
+                }
+            // One note, as `dump` gives it, without the rest: a dump of every note and of the
+            // hashes
+            // of their files took 6 s on the Pixel 7 of test (48 notes, 26 documents), longer than
+            // what a check of the synchronisation waits (22b, L4)
+            "note" ->
+                buildJsonObject {
+                    put("ok", true)
+                    val id = text("id") ?: error("id missing")
+                    val stored = sync.getNoteBySyncId(id)
+                    put(
+                        "note",
+                        stored?.let {
+                            SyncFormat.json.encodeToJsonElement(
+                                com.klaver.notes.shared.model.Note.serializer(),
+                                it.toNote(),
+                            )
+                        } ?: JsonNull,
                     )
                 }
             "dump" ->
