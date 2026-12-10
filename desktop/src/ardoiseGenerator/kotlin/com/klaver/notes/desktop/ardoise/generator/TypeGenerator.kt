@@ -12,6 +12,8 @@ class TypeGenerator(
     private val sources: ArdoiseSources,
     private val packageName: String,
     private val resPackage: String,
+    /** Other resource folders searched for the font files, after the one of [sources]. */
+    private val extraRes: List<File> = emptyList(),
 ) {
     private class Style(val name: String, val parent: String?, val items: Map<String, String>)
 
@@ -174,9 +176,11 @@ class TypeGenerator(
                 attributes["android:font"]?.removePrefix("@font/")
                     ?: throw GenerationException("Police sans fichier ($fontXml)")
             val fontFile =
-                File(sources.resDir, "font").listFiles().orEmpty().firstOrNull {
-                    it.nameWithoutExtension == fontName && it.extension in setOf("ttf", "otf")
-                } ?: throw GenerationException("Fichier de police introuvable : $fontName")
+                (listOf(sources.resDir) + extraRes)
+                    .flatMap { File(it, "font").listFiles().orEmpty().toList() }
+                    .firstOrNull {
+                        it.nameWithoutExtension == fontName && it.extension in setOf("ttf", "otf")
+                    } ?: throw GenerationException("Fichier de police introuvable : $fontName")
             if (fontFile !in fontFiles) fontFiles += fontFile
             file.import("$resPackage.$fontName")
             val weight = attributes["android:fontWeight"] ?: "400"

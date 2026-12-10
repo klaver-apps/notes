@@ -25,12 +25,16 @@ class ArdoiseGenerator(private val options: Options) {
         val resourcesOut: File,
         val packageName: String,
         val resPackage: String,
+        /**
+         * Resource folders of other Commons modules (`:credits`: Figtree, strings of the credits).
+         */
+        val extraRes: List<File> = emptyList(),
     )
 
     /** Generates everything; returns a readable report. */
     fun run(): String {
         val sources = ArdoiseSources(options.commonsRes)
-        val type = TypeGenerator(sources, options.packageName, options.resPackage)
+        val type = TypeGenerator(sources, options.packageName, options.resPackage, options.extraRes)
         val icons = IconsGenerator(sources, options.notesRes, options.packageName)
         val files =
             listOf(
@@ -63,7 +67,13 @@ class ArdoiseGenerator(private val options: Options) {
         files.forEach { it.writeTo(options.kotlinOut) }
         val fontDir = File(options.resourcesOut, "font").apply { mkdirs() }
         type.fontFiles.forEach { it.copyTo(File(fontDir, it.name), overwrite = true) }
-        val strings = StringsGenerator(options.notesRes, options.commonsRes, options.scanDirs)
+        val strings =
+            StringsGenerator(
+                options.notesRes,
+                options.commonsRes,
+                options.scanDirs,
+                options.extraRes,
+            )
         strings.generate(options.resourcesOut)
         val languages = strings.languagesFile(options.packageName)
         languages.writeTo(options.kotlinOut)
@@ -113,6 +123,7 @@ fun main(args: Array<String>) {
             resourcesOut = File(single("resources-out")),
             packageName = single("package"),
             resPackage = single("res-package"),
+            extraRes = values["extra-res"].orEmpty().map(::File),
         )
     try {
         print(ArdoiseGenerator(options).run())
