@@ -2,7 +2,7 @@
 
 > Sous-étape [25](25-evaluation-revue-3.md) de [app-linux-synchro](../app-linux-synchro.md). Évaluation par `fable` / `high` du
 > [rapport de la 24](24-rapport-revue.md) (opus), **avant toute modification du code** : chaque point est rejoué sur le code de
-> `e1dae450`, puis jugé. Les corrections décidées sont listées à la fin ; elles sont faites ensuite, dans la même sous-étape.
+> `712ea204`, puis jugé. Les corrections décidées sont listées à la fin ; elles sont faites ensuite, dans la même sous-étape.
 
 ## Méthode
 

@@ -162,7 +162,7 @@ Exclusions ») ; `document export MD` : `Contrat d'assurance.md` et `.pdf` (4 pa
 PDF importé dessinées, panneau de la note, zoom « 44% », bouton d'édition. Aucun vrai dialogue, aucune application ouverte,
 aucune capture du système.
 
-**Fin** : statut `done`. Commits sur `main`, non poussés : `3067df8b` (intermédiaire : code, tests, images, documentation),
+**Fin** : statut `done`. Commits sur `main`, non poussés : `b7d9597e` (intermédiaire : code, tests, images, documentation),
 puis le commit de fin (attente du test de l'onglet, notes, statut). Le seul rouge vu en route,
 `DocumentTabTest.aVersionReceivedIsShownAtOnce` dans la suite complète (vert seul trois fois), a son attente portée à 30 s avec
 un message qui dit l'état ; la suite complète `:desktop:test` est ensuite verte (1064 tests), puis `:desktop:verifyRoborazziJvm

@@ -18,7 +18,7 @@ l'app lancée n'a été nécessaire), lues avec le code ; couleurs relevées au 
 
 Classés par gravité décroissante (visible, puis discret).
 
-### MP1 · P2 É (aussi P6 É) · visible · vérifié (corrigé 47fc5587) : le menu ⋮ a disparu de la barre du mode édition dans la fenêtre par défaut
+### MP1 · P2 É (aussi P6 É) · visible · vérifié (corrigé 637d7c50) : le menu ⋮ a disparu de la barre du mode édition dans la fenêtre par défaut
 
 - **Maquette** : barre du mode édition = annuler, rétablir | 4 outils + corbeille | « Ajouter des pages… », « Terminé », **⋮** (P2, P6).
 - **App** : à 1280 dp avec le menu et la colonne, l'éditeur ne fait que 628 dp ; les boutons (40 dp), les deux séparateurs et
@@ -28,11 +28,11 @@ Classés par gravité décroissante (visible, puis discret).
 - **Images** : `desktop/src/screenshots/DocumentViewer_edit_tools_light.png`, `…_edit_light.png`, `…_edit_dark.png` ;
   maquette `$SP/mq/light-p2-v1-f0.png` ; assemblage `$SP/cmp/p2e-bar.png`, `$SP/cmp/edit-right.png`.
 - **Code** : `DocumentViewer.kt` : `EditBar` / `PageTools` (`ArdoiseToolbar`), tailles ci-dessous (MP12).
-- **Correction** : P1 de 21c (`47fc5587`, `DocumentViewerScreenTest.theMenuIsInTheBarOfTheEditionMode…`). Vérifié par le tour de
+- **Correction** : P1 de 21c (`637d7c50`, `DocumentViewerScreenTest.theMenuIsInTheBarOfTheEditionMode…`). Vérifié par le tour de
   correction 2 de 21c sur `DocumentViewer_edit_tools_light.png` : outils, « Ajouter des pages… », « Terminé », ⋮ entier.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light` (⋮ à x = 1252, entier) et `_narrow_edit_light` ; `DocumentViewerScreenTest` (9) vert.
 
-### MP2 · P2 É, P3 A · visible · vérifié (corrigé 779b3b40) : couleur des boutons texte de la barre (« Ajouter des pages… », « Annuler »)
+### MP2 · P2 É, P3 A · visible · vérifié (corrigé c0888458) : couleur des boutons texte de la barre (« Ajouter des pages… », « Annuler »)
 
 - **Maquette** : `.dbtn.t` (transparent), texte et icône en **encre** (`--ink` = `#111114` en clair, blanc cassé en sombre) :
   « + Ajouter des pages… » (P2 É, P6 É, P7 PDF) et « Annuler » (P3 A). Seul « Terminé » / « Appliquer » est en accent.
@@ -41,11 +41,11 @@ Classés par gravité décroissante (visible, puis discret).
 - **Images** : `DocumentViewer_edit_tools_light.png`, `…_edit_dark.png`, `…_rework_light.png` (« Annuler ») ; maquette
   `$SP/mq/light-p2-v1-f0.png`, `…-p3-v0-f0.png` ; `$SP/cmp/p2e-bar.png`.
 - **Code** : `DocumentViewer.kt` `EditBar` (`ArdoiseButtonVariant.Plain`), `PageReworkView.kt` (barre « Annuler »).
-- **Correction** : A20 de 21b (`779b3b40`, `InkText`, `DocumentButtonColorsTest`), fait après la comparaison. Vérifié par le tour
+- **Correction** : A20 de 21b (`c0888458`, `InkText`, `DocumentButtonColorsTest`), fait après la comparaison. Vérifié par le tour
   de correction 2 de 21c sur `DocumentViewer_edit_tools_light.png` et `DocumentViewer_rework_light.png` : textes en encre.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light/_dark` et `_rework_light` : « Ajouter des pages… », « Annuler » en encre, seul « Terminé » / « Appliquer » en accent ; `DocumentButtonColorsTest` (2) vert.
 
-### MP3 · P5 B · visible · vérifié (corrigé 4ea92c62) : boutons du dialogue « Exporter en PDF »
+### MP3 · P5 B · visible · vérifié (corrigé 2f9bd506) : boutons du dialogue « Exporter en PDF »
 
 - **Maquette** : à gauche « Ouvrir avec l'app par défaut » en bouton texte **encre avec l'icône `open_in_new`** ; à droite « Annuler » texte
   encre, puis **« Exporter… » bouton plein accent** (`#007a55`, texte blanc ; menthe en sombre).
@@ -65,7 +65,7 @@ Classés par gravité décroissante (visible, puis discret).
   (décision, plus bas). Test : `DocumentMockupTest.theExportDialogHasTheButtonsAndTheFieldOfTheDesign`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_export_light` face à `light-p5-v1-f0` : « Exporter… » plein, « Annuler » et « Ouvrir avec l'app par défaut » (icône) en encre, champ à bord, dialogue de 520 dp ; `DocumentMockupTest` vert. Le libellé « Nom du fichier » au-dessus du champ et le sélecteur rempli gris restent des décisions.
 
-### MP4 · P1 (grille) · visible · vérifié (corrigé 294131d9) : badge du nombre de pages presque transparent en thème clair
+### MP4 · P1 (grille) · visible · vérifié (corrigé d1ac147e) : badge du nombre de pages presque transparent en thème clair
 
 - **Maquette** : `.cnt` = noir à 64 % (`#000000a3`), texte blanc, rayon 6 : sur la page, `#5b5b5a`, lisible, dans les deux thèmes.
 - **App** : le badge est dessiné avec `ArdoiseTheme.colors.scrim` (le voile des dialogues, opacité 0,32) : en **clair** `#adadad` sur une
@@ -79,7 +79,7 @@ Classés par gravité décroissante (visible, puis discret).
   à reposer à l'utilisateur) : les deux apps diffèrent tant qu'il n'a pas répondu.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `Documents_grid_light` et `grid_dark`, fenêtre réelle `grid-light` : badge sombre `#595959` sur la page, chiffre blanc lisible dans les deux thèmes ; `DocumentCardsMockupTest` (4) vert.
 
-### MP5 · P1 (grille), P2 É (bande) · visible · vérifié (corrigé 294131d9, 4ea92c62) : badge « PDF » en thème sombre
+### MP5 · P1 (grille), P2 É (bande) · visible · vérifié (corrigé d1ac147e, 2f9bd506) : badge « PDF » en thème sombre
 
 - **Maquette** : fond rouge `#b3261e` et texte blanc, **dans les deux thèmes** (`.pdfb`, `.ptag`).
 - **App** : `danger` / `onDanger` : clair `#c0261d` + blanc (écart négligeable) ; **sombre `#ff8a80` (saumon) + texte sombre**, sur la
@@ -87,12 +87,12 @@ Classés par gravité décroissante (visible, puis discret).
 - **Images** : `Documents_grid_dark.png`, `Documents_list_dark.png`, `DocumentViewer_edit_dark.png` ; maquette `$SP/mq/dark-p1-v0-f0.png`.
 - **Code** : `NoteCard.kt` `PdfBadge` ; étiquette de `StripPage` dans `DocumentViewer.kt`.
 - **Correction** : `danger` / `onDanger` du thème clair dans les deux thèmes (`ardoisePalette(dark = false)`), la page étant
-  toujours claire : carte (`294131d9`) et bande (`4ea92c62`). Tests : `DocumentCardsMockupTest.thePdfBadgeOfTheCardIsRedInTheDarkTheme`,
+  toujours claire : carte (`d1ac147e`) et bande (`2f9bd506`). Tests : `DocumentCardsMockupTest.thePdfBadgeOfTheCardIsRedInTheDarkTheme`,
   `DocumentMockupTest.thePdfTagOfTheStripIsRedInTheDarkTheme`. Android a le même saumon en sombre (`pdf_badge`, `colorError`),
   non relevé par la comparaison d'Android.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : « PDF » rouge sur la carte (`Documents_grid_dark`), la ligne (grise, MP6) et la bande (`DocumentViewer_edit_dark`) ; fenêtre réelle `contrat-dark`.
 
-### MP6 · P1 (liste C) · visible · vérifié (corrigé 294131d9) : « PDF » de la ligne est un badge rouge plein
+### MP6 · P1 (liste C) · visible · vérifié (corrigé d1ac147e) : « PDF » de la ligne est un badge rouge plein
 
 - **Maquette** : à droite de la ligne, « 12 pages » puis une **puce grise** (`.pill`/`--hover`, texte `ink-2`) « PDF » ; le rouge n'est que
   sur la carte de la grille.
@@ -105,7 +105,7 @@ Classés par gravité décroissante (visible, puis discret).
   taille des cartes moins 4 (12 sp) en encre à 72 %. Test : `DocumentCardsMockupTest.theRowSaysPdfInAGreyTagUnderASmallText`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `Documents_list_light/dark` et fenêtre réelle `list-light/dark` : « PDF » en étiquette grise à droite sous « 4 pages », titre et texte plus petits que la carte.
 
-### MP7 · P2 L · visible · vérifié (corrigé 4ea92c62) : pas de numéro de page sous chaque page en lecture
+### MP7 · P2 L · visible · vérifié (corrigé 2f9bd506) : pas de numéro de page sous chaque page en lecture
 
 - **Maquette** : chaque page de la visionneuse porte son numéro (« 1 », « 2 »…) centré en bas, dans la page (`.pn`).
 - **App** : aucun numéro (le numéro n'est qu'une description d'accessibilité) ; seule la bande du mode édition a des numéros.
@@ -117,7 +117,7 @@ Classés par gravité décroissante (visible, puis discret).
 - **Retiré** à la demande de l'utilisateur (P14 de 21c, 2026-12-05 : « ne pas mettre le numéro de page sur la page, il est déjà
   affiché ») : plus de numéro sur les pages ; test `DocumentMockupTest.noNumberIsDrawnOnThePages` à la place.
 
-### MP8 · P2 L, P6 L, P7 · visible · vérifié (corrigé 4ea92c62) : « Texte reconnu des pages » n'est pas collé en bas du panneau
+### MP8 · P2 L, P6 L, P7 · visible · vérifié (corrigé 2f9bd506) : « Texte reconnu des pages » n'est pas collé en bas du panneau
 
 - **Maquette** : la ligne est **au pied du panneau** (`margin-top:auto`), sous un filet, quelle que soit la longueur du texte.
 - **App** : la ligne suit immédiatement le texte du document (y = 312 sur un texte vide) ; le panneau reste vide dessous.
@@ -127,7 +127,7 @@ Classés par gravité décroissante (visible, puis discret).
   `DocumentMockupTest.theRecognizedTextIsAtTheFootOfThePanel`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : fenêtre réelle `bail-light` : « Texte reconnu des pages » au pied du panneau sous un filet, texte du document vide ou non.
 
-### MP9 · P2 É · visible · vérifié (corrigé 4ea92c62) : ligne « N pages · modifié… » à droite au lieu de suivre les étiquettes
+### MP9 · P2 É · visible · vérifié (corrigé 2f9bd506) : ligne « N pages · modifié… » à droite au lieu de suivre les étiquettes
 
 - **Maquette** : sous le titre, une ligne : puces (« Maison », « + Étiquette ») **puis, juste après, « 4 pages · modifié aujourd'hui à
   09:12 »** (12,5 px, `ink-2`), à gauche.
@@ -139,7 +139,7 @@ Classés par gravité décroissante (visible, puis discret).
   (aussi dans le panneau de lecture). Test : `DocumentMockupTest.theDatesFollowTheLabelsInTheEditionMode`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light` : « 2 pages · modifié à 07:00 » à droite de « + Libellé », en minuscule.
 
-### MP10 · P2 É · visible · vérifié (corrigé 4ea92c62) : zone de texte du bas trop haute, sans chevron de repli, soulignement des onglets coupé
+### MP10 · P2 É · visible · vérifié (corrigé 2f9bd506) : zone de texte du bas trop haute, sans chevron de repli, soulignement des onglets coupé
 
 - **Maquette** : zone d'environ **84 px** (onglets « Texte du document » / « Texte reconnu · page N », 2 lignes de texte) ; **chevron
   `keyboard_arrow_down` à droite** de la ligne des onglets ; soulignement **droit de 2 px** sous l'onglet choisi.
@@ -153,7 +153,7 @@ Classés par gravité décroissante (visible, puis discret).
   `DocumentMockupTest.theZoneOfTextIsLowFoldsAndItsTabIsUnderlinedStraight`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light`, `_edit_dark`, `_narrow_edit_light` : zone basse de 92 dp, chevron à droite, soulignement droit sous l'onglet choisi.
 
-### MP11 · P7 (document vide) · visible · vérifié (corrigé 4ea92c62) : le document vide a la disposition de la lecture
+### MP11 · P7 (document vide) · visible · vérifié (corrigé 2f9bd506) : le document vide a la disposition de la lecture
 
 - **Maquette** : document vide = **sans panneau de droite** : sous la barre, titre « Titre » en grisé, ligne « + Étiquette · 0 page », puis
   la zone en pointillés (316 × 214 px, icône `upload`, « Aucune page », « Glissez ici des images ou des PDF, ou », bouton plein
@@ -169,7 +169,7 @@ Classés par gravité décroissante (visible, puis discret).
   « ouvrir avec » sans page (rien à ouvrir) : gardé. Test : `DocumentMockupTest.anEmptyDocumentHasNoPanelAndItsZoneInTheMiddleOfTheTab`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_empty_light` et fenêtre réelle `vide-dark` : pas de panneau, titre, « + Libellé · 0 pages », zone en pointillés au milieu de l'onglet, phrase de synchro dessous, pas d'icône « ouvrir avec ».
 
-### MP12 · P2 É, P3 A · discret · vérifié (corrigé 4ea92c62) : icônes de pivotement et tailles des contrôles de la barre
+### MP12 · P2 É, P3 A · discret · vérifié (corrigé 2f9bd506) : icônes de pivotement et tailles des contrôles de la barre
 
 - **Icônes** : la maquette utilise `rotate_ccw` / `rotate_cw` (carré tourné avec flèche, 90°) pour la barre, le menu du clic droit et les
   boutons « Gauche » / « Droite » de P3 ; l'app a `RotateLeft` / `RotateRight` (flèche circulaire).
@@ -182,14 +182,14 @@ Classés par gravité décroissante (visible, puis discret).
   `ZoomControl`, `ArdoiseToolbarSeparator()` final de `PageTools`.
 - **Correction** (tour de correction 2 de 21c) : zoom de 32 dp de haut (boutons de 28, `.zoom .dib`), test
   `DocumentMockupTest.theZoomIsAsLowAsTheDesign`. Le reste : les icônes de pivotement suivent les alias d'Android
-  (`rotate_left` / `rotate_right` → `rotate_90_degrees_ccw` / `cw`), changés pour MA8 par le tour de correction d'Android (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`) ; les images du mode édition et du retravail de `4ea92c62` les montrent déjà :
+  (`rotate_left` / `rotate_right` → `rotate_90_degrees_ccw` / `cw`), changés pour MA8 par le tour de correction d'Android (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`) ; les images du mode édition et du retravail de `2f9bd506` les montrent déjà :
   `NotesIcons.RotateLeft/RotateRight` du PC les prennent par le générateur, sans code du PC ; les boutons d'icône font
   `controlSm` (32 dp, le jeton d'Ardoise ; la maquette dit 34, la comparaison lisait 40) ; « Terminé », « Ajouter des pages… » et
-  le second séparateur : P1 de 21c (`47fc5587`) ; « Importer… » de la colonne (40 dp) est le bouton de colonne de tous les
+  le second séparateur : P1 de 21c (`637d7c50`) ; « Importer… » de la colonne (40 dp) est le bouton de colonne de tous les
   écrans (« Nouvelle note »), hors des documents : gardé ; `−` et `+` du zoom sont les icônes d'Ardoise : gardés.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light` et `_rework_light` : icônes de pivotement en carré tourné (alias d'Android pas encore committé : les images le montrent déjà, `verifyRoborazziJvm` vert), zoom de 32 dp ; boutons de la barre en 32 dp. Reste un seul écart de taille, nouveau : MP23 (barre du retravail).
 
-### MP13 · P3 A · visible · vérifié (corrigé 4ea92c62) : panneau « Retravailler la page » (étiquettes, boutons, fond)
+### MP13 · P3 A · visible · vérifié (corrigé 2f9bd506) : panneau « Retravailler la page » (étiquettes, boutons, fond)
 
 - **Maquette** : titres de section **en capitales** (`.cap`, 11,5 px, gras, espacés : « CADRE », « ROTATION », « COULEUR », « RÉSULTAT ») ;
   « Détecter » et « Image entière » **côte à côte**, boutons **à bord** de 32 px (transparents, texte encre) ; « Gauche » et « Droite » de même ;
@@ -206,7 +206,7 @@ Classés par gravité décroissante (visible, puis discret).
   `DocumentMockupTest.theReworkPanelHasCapitalsSmallButtonsSideBySideAndItsStage`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_rework_light/dark` : légendes en capitales, « Détecter » / « Image entière » et « Gauche » / « Droite » côte à côte, scène sombre. Les boutons restent pleins gris (contour : question MA2 d'Android, pas du PC). Barre du haut : voir MP23.
 
-### MP14 · P2 L, P2 É · discret · vérifié (corrigé 4ea92c62) : coins et ombre des pages, miniatures de la bande
+### MP14 · P2 L, P2 É · discret · vérifié (corrigé 2f9bd506) : coins et ombre des pages, miniatures de la bande
 
 - **Maquette** : pages et miniatures à **coins carrés** (rayon 1 px), filet de 1 px ; miniatures de **76 px** (bande de 104 px, marges de
   14) ; sélection : contour accent de 2,5 px **décalé de 3 px** de la page ; en-tête de groupe « PDF » / « SCANNÉES » en capitales grasses
@@ -222,7 +222,7 @@ Classés par gravité décroissante (visible, puis discret).
   `iconXs`). Tests : `DocumentMockupTest.thePagesHaveSquareCorners`, `theThumbnailsAre76WideUnderCapitalCaptions`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light` et `_edit_dark` : pages à coins carrés, miniatures de 76 dp, choisie entourée d'un trait d'accent décalé, en-tête « PDF » et étiquettes rouges de la bande.
 
-### MP15 · P7 PDF · discret · vérifié (corrigé 4ea92c62) : ligne de détail d'un document contenant un PDF
+### MP15 · P7 PDF · discret · vérifié (corrigé 2f9bd506) : ligne de détail d'un document contenant un PDF
 
 - **Maquette** : « 13 pages · contrat-assurance.pdf (12 pages) et 1 page scannée » sous le titre, en mode édition.
 - **App** : « 4 pages · Modifié le 2 nov. 2026 » : le nom du PDF et la répartition n'apparaissent nulle part dans la visionneuse.
@@ -288,7 +288,7 @@ Classés par gravité décroissante (visible, puis discret).
 - **Images** : `Documents_list_light.png`, `…_list_dark.png` ; maquette `$SP/mq/light-p1-v0-f1.png`.
 - **Code** : `ColumnHeader.kt` `maxContentWidth`.
 
-### MP22 · P5 C · visible · vérifié (corrigé 294131d9) : disposition de la section « Documents » des paramètres
+### MP22 · P5 C · visible · vérifié (corrigé d1ac147e) : disposition de la section « Documents » des paramètres
 
 - **Maquette** : « Qualité d'export par défaut » : le titre, le sous-titre (« Pour « Exporter en PDF » et « Ouvrir avec l'app par défaut » ») à
   gauche et **le sélecteur à segments à droite, sur la même ligne** (≈ 216 px, à bord) ; l'interrupteur « Demander la qualité à chaque export » à droite
@@ -303,24 +303,24 @@ Classés par gravité décroissante (visible, puis discret).
   (décision, plus haut). Test : `DocumentCardsMockupTest.theDefaultQualityIsAtTheRightOfItsTitle`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `Settings_light` et fenêtre réelle `settings-light/dark` : sélecteur Basse | Équilibrée | Haute à droite du titre, sur sa ligne (sous-titre sur deux lignes) ; `DocumentCardsMockupTest` vert.
 
-### MP23 · P3 A · discret · vérifié (corrigé 16f154de) : « Annuler » et « Appliquer » de la barre du retravail sont de grands boutons
+### MP23 · P3 A · discret · vérifié (corrigé 41d26374) : « Annuler » et « Appliquer » de la barre du retravail sont de grands boutons
 
 - **Maquette** : `reworkBar` : « Annuler » (`.dbtn.t.s`, texte encre) et « Appliquer » (`.dbtn.f.s`, plein accent, icône ✓) sont de
   **petits boutons de 32 px** (13 px de texte), comme « Ajouter des pages… » et « Terminé » de la barre du mode édition.
 - **App** : `ReworkBar` (`PageReworkView.kt`) donne `compact = true` mais pas `size = ArdoiseButtonSize.Small` : les deux boutons font
-  **40 dp** (texte 14 sp) ; « Appliquer » est plus haut et plus large que « Terminé » de la barre précédente (32 dp, `47fc5587`).
+  **40 dp** (texte 14 sp) ; « Appliquer » est plus haut et plus large que « Terminé » de la barre précédente (32 dp, `637d7c50`).
   Les boutons du panneau de droite du même écran ont, eux, la petite taille (MP13).
 - **Images** : `DocumentViewer_rework_light.png`, `…_rework_dark.png` (« Appliquer » de y = 47 à 87) ; maquette
   `$SP/mq/light-p3-v0-f0.png` (de y = 83 à 117 avec l'ombre).
 - **Code** : `PageReworkView.kt` `ReworkBar` (lignes `ArdoiseButton(... Plain, compact = true)` et `ArdoiseButton(... Check ...)`).
 - **Correction** : à faire par un tour de correction de 21c (`size = ArdoiseButtonSize.Small` sur les deux, test dans
   `DocumentMockupTest` qui mesure la hauteur, images du retravail réenregistrées).
-- **Corrigé** (tour de correction 3 de 21c, `16f154de`, P3 de 21c) : « Annuler » et « Appliquer » en `ArdoiseButtonSize.Small`
+- **Corrigé** (tour de correction 3 de 21c, `41d26374`, P3 de 21c) : « Annuler » et « Appliquer » en `ArdoiseButtonSize.Small`
   (32 dp). Test rouge avant (40 dp), vert après : `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall`. Images
   `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light` réenregistrées.
 - **Vérifié** (tour d'essai 3 de 21c, 2026-12-04) : `DocumentViewer_rework_light/dark` relues et mesurées au pixel : « Appliquer » de y = 51 à 82 (32 px), comme « Terminé » de `DocumentViewer_edit_tools_light` (même mesure) ; `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` vert dans la série des 173 tests des documents.
 
-### MP24 · composant (barre linéaire) · discret · vérifié (corrigé e1c31915) : barre de progression avec l'écart et le point d'arrêt de Material
+### MP24 · composant (barre linéaire) · discret · vérifié (corrigé e0a2ee8d) : barre de progression avec l'écart et le point d'arrêt de Material
 
 - **Relevé** par l'orchestrateur après MA19 de [`21d-ecarts-android.md`](21d-ecarts-android.md) (même composant, corrigé dans Commons
   `d5c30fab8` : « la barre du PC a le même défaut, à reporter par l'agent du PC »).
@@ -330,7 +330,7 @@ Classés par gravité décroissante (visible, puis discret).
   de Material 3 ses valeurs par défaut : un écart de 4 dp entre la barre et la piste et un point d'accent (« stop indicator ») au bout de
   la piste. Aucun écran des documents du PC ne montre cette barre aujourd'hui (la lecture du texte des pages est sur Android) : seule la
   galerie (`ArdoiseGallery_Feedback_light/dark`) la dessine, mais tout écran qui la prendrait aurait l'écart.
-- **Corrigé** (tour de correction 4 de 21c, e1c31915, P5 de 21c) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre
+- **Corrigé** (tour de correction 4 de 21c, e0a2ee8d, P5 de 21c) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre
   déterminée, `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs inchangées (`accent`, `surfaceHigh` d'Ardoise du PC).
   Test rouge avant (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
   `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (milieu de la barre à 45 %, clair et sombre). Chaque partie
@@ -424,7 +424,7 @@ Clair et sombre quand l'image sombre existe ; « sans image » = comparé par le
 ## Tour de correction 2 de 21c (2026-12-04)
 
 - Corrigés, chacun avec son test rouge d'abord (`DocumentMockupTest`, `main.DocumentCardsMockupTest`) : MP3 à MP15 et MP22
-  (`294131d9`, `4ea92c62`). Vérifiés sur les images : MP1 (`47fc5587`), MP2 (`779b3b40`). MP17 : conforme à une décision.
+  (`d1ac147e`, `2f9bd506`). Vérifiés sur les images : MP1 (`637d7c50`), MP2 (`c0888458`). MP17 : conforme à une décision.
   Restent : MP16 (question 5, même sujet que MA21 d'Android), MP18 à MP21 (questions 1 à 4).
 - Images Roborazzi réenregistrées : `DocumentViewer_*`, `Documents_*`, `Settings_light/dark`, `Settings_language_light`,
   `Lock_settings_light/dark`. Un tour d'essai suivant relit ces écarts sur les nouvelles images (passer à `vérifié`).

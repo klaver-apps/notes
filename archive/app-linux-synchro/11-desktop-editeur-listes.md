@@ -163,7 +163,7 @@ d'écriture) ; le glisser part de la poignée (zone jusqu'à 12dp après elle, c
 - **18 (bout en bout)** : scénarios à ajouter : liste modifiée sur le PC (cocher, sous-tâche, glisser) puis ouverte sur le
   téléphone dans les deux réglages de tri, et l'inverse ; les éléments n'ont pas d'identité (04), un élément glissé sur un
   appareil et réécrit sur l'autre est reconnu par son texte.
-- Le portage suit le `ListManager` d'Android au commit `a17a6e08` : une correction future d'un côté se reporte de l'autre, avec
+- Le portage suit le `ListManager` d'Android au commit `429723f0` : une correction future d'un côté se reporte de l'autre, avec
   le test porté.
 
 ### Vérifications (JBR, `export JAVA_HOME=~/android-studio/jbr`)

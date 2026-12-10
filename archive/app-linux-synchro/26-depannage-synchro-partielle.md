@@ -80,7 +80,7 @@ test vert, suite complète.
 
 ### Statut (2026-11-14)
 
-`done`. Commits, non poussés : `b05d4a85` « fix(synchro): les notes migrées d'une base 13 partent toutes, une révision par note
+`done`. Commits, non poussés : `f7a8cd30` « fix(synchro): les notes migrées d'une base 13 partent toutes, une révision par note
 (26) » (code et tests), puis « docs: sous-étape 26 (cause, correction, réparation du vrai téléphone) » (celui qui contient ce
 fichier).
 
@@ -131,7 +131,7 @@ l'identité de sa base est bien celle que le téléphone garde. Rien n'y a été
 2. L'ancienne app n'a pas de récepteur de debug : sa base a été reprise (`run-as`), remplie par `sqlite3` de **62 notes** au format
    de la version 13 (31 notes et 31 listes « Essai26 … », dont 4 archivées, 6 à la corbeille, 1 masquée, 1 étiquette), puis remise.
    L'ancienne app l'ouvre sans erreur (base toujours en version 13, 62 notes).
-3. `adb install -r` du build de `main` (ce6a1b49) : base 15, **62 notes à la révision 1**.
+3. `adb install -r` du build de `main` (49547bed) : base 15, **62 notes à la révision 1**.
 4. Appairage par le câble (`adb reverse`, port 47300) avec une app PC d'essai (`--headless --trial`, dossier neuf) : **le PC reçoit
    50 notes sur 62, « à jour » des deux côtés** ; un seul message `changes` ; sur le téléphone `acknowledgedRevision` 1, 50 bases.
    Le défaut du vrai téléphone, avec la même signature.

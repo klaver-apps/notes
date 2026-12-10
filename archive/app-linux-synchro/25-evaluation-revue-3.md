@@ -67,8 +67,8 @@ FolderSync / Syncthing** hérités de NotallyX (app et site) ; **correction de `
 
 ### Évaluation (tâches 1 à 3)
 
-Fichier : [25-evaluation.md](25-evaluation.md), commité **avant toute modification du code** (`6b0dbf4d`, sur le code de
-`e1dae450`).
+Fichier : [25-evaluation.md](25-evaluation.md), commité **avant toute modification du code** (`029ef934`, sur le code de
+`712ea204`).
 
 - **Tous les points du rapport sont confirmés**, aucun écarté, aucun incertain. Les quatre preuves de l'annexe du rapport ont été
   rejouées et échouent avec les messages annoncés ; le retrait du `hold(id)` de `setState` laisse bien tout vert.
@@ -86,16 +86,16 @@ ajoutée sans le comportement, le temps de voir le test échouer.
 
 | # | Point | Correction | Test : rouge avant → vert après | Commit |
 | --- | --- | --- | --- | --- |
-| C8 | Remarque 8.2 | Chaque appareil juge avec la révision dite dans son `hello` (`SyncSession.toldRevision`) | `SyncReview24Test.aDeviceJudgesWithTheRevisionItToldInItsHello` : rouge (« The devices don't hold the same notes », les deux appareils à jour) → vert ; moteur 39 tests verts | `d98d3f8f` |
-| C2 | Anomalie 2 et remarque 8.4 | Liste du PC illisible : refus `Refusal.UNAVAILABLE` (canaux `CONNECT` et `FORGET`), `PairedDeviceStore.canBeRead()` ; même réponse quand un oubli ne peut pas être écrit ; journal du PC ; l'écran « Appareils » du PC dit que la liste est illisible | `TransportReview24Test` (3 tests, dont la preuve du rapport) : rouge (« expected UNAVAILABLE but was UNPAIRED », « Nothing happened in 10 s ») → vert ; `SyncManagerTest` « a computer that can't read its paired devices now… » : rouge avec l'ancienne réponse → vert ; `SyncServiceTest.aListOfDevicesThatCanNotBeRead…` : rouge → vert ; image `Devices_unreadable_light` | `5ba424fd` |
-| C6 | Remarque 6 | `WidgetProvider.checkItem` : lecture, calcul et écriture dans une transaction | `AndroidSyncStoreTest` « an item checked in a widget while the list is received loses nothing » : rouge avant, et de nouveau rouge transaction retirée (« Confiture » perdu des deux côtés) → vert | `f2992a77` |
-| C5 | Remarque 5 | Test du chemin `setState` seul, éditeur joué pas à pas | « a note received while its editor made again reads it is not written over » : rouge sans le `hold(id)` de `setState` (« Trois » perdu) → vert avec | `ee66bb50` |
-| C7 | Remarque 8.1 | `Cache` retiré (code mort) | Aucun test rouge possible (code jamais exécuté) ; tests de l'éditeur verts | `f4e3f1b7` |
-| C3 | Remarque 3 | L'oubli est gardé (`SyncManager.forgottenBy`, d'un lancement à l'autre) jusqu'à ce qu'un écran l'ait dit (`tellForgottenBy`, sur tout écran) | `SyncManagerTest` « a computer that forgot the phone while no screen was there is told once a screen is » : rouge (« expected [Computer] but was [] ») → vert | `d7c9ea75` |
-| C9 | Remarque 8.5 | `exportRawDatabase` exporte la base telle quelle quand elle ne peut pas être préparée | `BackupWithoutDeviceStateTest` « the export of the screen of errors copies a damaged database as it is » : rouge (`SQLITE_CORRUPT`) → vert | `ffa77543` |
-| C10 | Décision de l'utilisateur | Phrase sur les apps de synchronisation de fichiers retirée de `data_in_public_message` (29 langues), `settings.mdx`, `backups.mdx` | Textes : pas de test | `91bfe741` |
-| C1 | Anomalie 1, décision de l'utilisateur | Limites connues documentées (site, `CLAUDE.md`, `AGENTS.md`) ; `SyncKnownLimitsTest` (les deux cas et leurs témoins) ; simulations avec le téléphone tel qu'il est | Pas de test rouge (limite documentée) ; 120 000 scénarios de copies du PC lancés une fois sans échec | `d645ae1e` |
-| C4 | Remarque 4 | Les tests de `:shared` passent après ceux des apps (`mustRunAfter`) | Constat sur une suite réelle : tests d'Android finis à 00:26:15, du PC à 00:16:40, puis `:shared:jvmTest` (00:27:28) et `testAndroidHostTest` (00:28:41) | `ca886bce` |
+| C8 | Remarque 8.2 | Chaque appareil juge avec la révision dite dans son `hello` (`SyncSession.toldRevision`) | `SyncReview24Test.aDeviceJudgesWithTheRevisionItToldInItsHello` : rouge (« The devices don't hold the same notes », les deux appareils à jour) → vert ; moteur 39 tests verts | `469283f8` |
+| C2 | Anomalie 2 et remarque 8.4 | Liste du PC illisible : refus `Refusal.UNAVAILABLE` (canaux `CONNECT` et `FORGET`), `PairedDeviceStore.canBeRead()` ; même réponse quand un oubli ne peut pas être écrit ; journal du PC ; l'écran « Appareils » du PC dit que la liste est illisible | `TransportReview24Test` (3 tests, dont la preuve du rapport) : rouge (« expected UNAVAILABLE but was UNPAIRED », « Nothing happened in 10 s ») → vert ; `SyncManagerTest` « a computer that can't read its paired devices now… » : rouge avec l'ancienne réponse → vert ; `SyncServiceTest.aListOfDevicesThatCanNotBeRead…` : rouge → vert ; image `Devices_unreadable_light` | `bc81d1e2` |
+| C6 | Remarque 6 | `WidgetProvider.checkItem` : lecture, calcul et écriture dans une transaction | `AndroidSyncStoreTest` « an item checked in a widget while the list is received loses nothing » : rouge avant, et de nouveau rouge transaction retirée (« Confiture » perdu des deux côtés) → vert | `027f3322` |
+| C5 | Remarque 5 | Test du chemin `setState` seul, éditeur joué pas à pas | « a note received while its editor made again reads it is not written over » : rouge sans le `hold(id)` de `setState` (« Trois » perdu) → vert avec | `10d975d6` |
+| C7 | Remarque 8.1 | `Cache` retiré (code mort) | Aucun test rouge possible (code jamais exécuté) ; tests de l'éditeur verts | `2c8027b9` |
+| C3 | Remarque 3 | L'oubli est gardé (`SyncManager.forgottenBy`, d'un lancement à l'autre) jusqu'à ce qu'un écran l'ait dit (`tellForgottenBy`, sur tout écran) | `SyncManagerTest` « a computer that forgot the phone while no screen was there is told once a screen is » : rouge (« expected [Computer] but was [] ») → vert | `9d1c5af3` |
+| C9 | Remarque 8.5 | `exportRawDatabase` exporte la base telle quelle quand elle ne peut pas être préparée | `BackupWithoutDeviceStateTest` « the export of the screen of errors copies a damaged database as it is » : rouge (`SQLITE_CORRUPT`) → vert | `97b00a09` |
+| C10 | Décision de l'utilisateur | Phrase sur les apps de synchronisation de fichiers retirée de `data_in_public_message` (29 langues), `settings.mdx`, `backups.mdx` | Textes : pas de test | `2ef83d70` |
+| C1 | Anomalie 1, décision de l'utilisateur | Limites connues documentées (site, `CLAUDE.md`, `AGENTS.md`) ; `SyncKnownLimitsTest` (les deux cas et leurs témoins) ; simulations avec le téléphone tel qu'il est | Pas de test rouge (limite documentée) ; 120 000 scénarios de copies du PC lancés une fois sans échec | `0897d9dd` |
+| C4 | Remarque 4 | Les tests de `:shared` passent après ceux des apps (`mustRunAfter`) | Constat sur une suite réelle : tests d'Android finis à 00:26:15, du PC à 00:16:40, puis `:shared:jvmTest` (00:27:28) et `testAndroidHostTest` (00:28:41) | `e6d7053d` |
 
 Sans correction, comme annoncé dans l'évaluation : remarque 7 (`VACUUM`, coût mesuré négligeable) et remarque 8.3 (théorique,
 issue sûre).
@@ -111,8 +111,8 @@ n'est couvert par aucun test unitaire ; `tellForgottenBy` et `forgottenBy` le so
   avant. La différence est trop petite pour le seuil de 5 % des images : elle n'est apparue que parce que le texte retiré par C10
   a fait échouer l'image. Une vérification du texte a été ajoutée à `ScreenshotTests.settings` : **rouge dans la tâche complète**
   (« Got: view.getText() was "laptop" », 814 autres tests verts) ; `DevicesScreenTest` oublie maintenant en fin de test ce qu'il
-  a appairé : **verte** (815 tests). Commit `4ba66c22`.
-  - **Ce défaut est antérieur à cette sous-étape**, vérifié et non supposé : le code de `e1dae450`, avec la seule vérification
+  a appairé : **verte** (815 tests). Commit `4875ed22`.
+  - **Ce défaut est antérieur à cette sous-étape**, vérifié et non supposé : le code de `712ea204`, avec la seule vérification
     ajoutée, dans un worktree frère créé pour cela puis retiré (`../Notes-25fuite`), donne 810 tests, 1 échec, le même (« Got:
     view.getText() was "laptop" »). Les suites « vertes deux fois » des sous-étapes précédentes le contenaient donc, sous le seuil.
   - Le chemin exact entre les deux tests (dossier de fichiers partagé ou instance gardée par Koin) **n'est pas établi** : mon
@@ -128,7 +128,7 @@ n'est couvert par aucun test unitaire ; `tellForgottenBy` et `forgottenBy` le so
 
 ### Vérifications finales (tâche 5)
 
-Sur le code de `4ba66c22` (dernier commit de code ; seuls ce fichier et le tableau de la spec changent ensuite).
+Sur le code de `4875ed22` (dernier commit de code ; seuls ce fichier et le tableau de la spec changent ensuite).
 
 - **Suite complète, verte deux fois de suite** : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug
   :shared:allTests :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue`, résultats de tests effacés avant chaque
@@ -168,7 +168,7 @@ Sur le code de `4ba66c22` (dernier commit de code ; seuls ce fichier et le table
 
 ### Statut
 
-`done` : évaluation commitée avant le code (`6b0dbf4d`), corrections de `d98d3f8f` à `4ba66c22`, rien n'est poussé.
+`done` : évaluation commitée avant le code (`029ef934`), corrections de `469283f8` à `4875ed22`, rien n'est poussé.
 
 ## Questions pour l'utilisateur
 

@@ -1,15 +1,15 @@
 # Rapport de relecture : note ouverte actualisée (27), simulations, défaut de « simultane »
 
 > Sous-étape [28](28-relecture-note-ouverte.md) de [app-linux-synchro](../app-linux-synchro.md). Relecture par `fable` / `high` du
-> code et des commits de la [27](27-note-ouverte-actualisee.md) (`df4950df` à `a705c33a`), sans le contexte de son auteur.
-> La première version de ce rapport (`5f2776cb`) est commitée **avant** les corrections ; D7, D8 et la fin (« Simulations sur
+> code et des commits de la [27](27-note-ouverte-actualisee.md) (`081d3bf9` à `972c9dca`), sans le contexte de son auteur.
+> La première version de ce rapport (`aba77465`) est commitée **avant** les corrections ; D7, D8 et la fin (« Simulations sur
 > le Pixel 7 », « Corrections ») ont été ajoutés ensuite.
 
 ## En-tête
 
 | | |
 | --- | --- |
-| Commit relu | `5423180f` (`main`) ; code de l'app identique à `a705c33a` (fin de la 27) |
+| Commit relu | `4f23c516` (`main`) ; code de l'app identique à `972c9dca` (fin de la 27) |
 | Date | 2026-11-14 |
 | Méthode | Lecture ligne à ligne des commits de la 27 et du code qu'ils touchent, puis du moteur (`SyncSession`), des deux stores et de la fusion là où la 27 s'appuie dessus. Pour chaque doute : un test ou une simulation qui échoue sur le code actuel. Simulations réelles sur le Pixel 7 (`$PIXEL7_SERIAL`) avec une app PC d'essai, par le câble (port 47300). Le code est jugé, pas le rapport de la 27. |
 
@@ -189,7 +189,7 @@ les voir échouer. Ils deviennent des tests de non-régression avec les correcti
 | Point | Verdict | Preuve |
 | --- | --- | --- |
 | Un enregistrement d'Android écrase-t-il une version écrite depuis sa lecture ? | Non : `NoteModel.write` relit la note dans sa transaction et fusionne avec la version dont l'éditeur vient (`from`) | Lecture ; `AndroidSyncStoreTest` « a save of the editor never writes over… » (27) ; simulation `EditorFollowsSyncTest` « lines written on both devices… » (24 scénarios : aucune perte) |
-| Deux enregistrements qui se chevauchent se fusionnent-ils entre eux ? | Non : `lastWritten` donne au second la note du premier pour base (`38d77e1a`) | Lecture ; `NoteModelConcurrentSaveFuzzTest`, `NoteModelLifecycleFuzzTest` verts |
+| Deux enregistrements qui se chevauchent se fusionnent-ils entre eux ? | Non : `lastWritten` donne au second la note du premier pour base (`5ef8249a`) | Lecture ; `NoteModelConcurrentSaveFuzzTest`, `NoteModelLifecycleFuzzTest` verts |
 | L'éditeur d'Android fusionne-t-il avec une base fausse (`originalNote`) ? | Non : la base n'avance que quand l'éditeur a montré la version (`rebased`, comparaison d'instance), et deux `showStoredChange` concurrents ne s'appliquent pas deux fois | Lecture |
 | La note tenue pendant l'ouverture (preuve de la 23) | Tenue avant la lecture, rendue à la fin du chargement seulement | Lecture ; `AndroidSyncStoreTest` (23) vert |
 | Une note seulement ouverte est-elle réenregistrée (écho, date changée) ? | Non, pour une note et pour une liste (cochés, sous-tâches) ; hors D5 | `EditorFollowsSyncTest` « a note / a list that only shows what the computer changed is not saved by the phone » (ajoutés, verts) : date et origine inchangées |
@@ -257,7 +257,7 @@ ne suit plus à cette charge (voir les remarques).
 Première série de la simulation des éditeurs (build corrigé de D1 à D6) : 16 passages, **1 échec** (passage 10 : « c10x1t10y1 »,
 deux lignes collées, rien de perdu) : c'est D7, corrigé ensuite.
 
-### Après les corrections (build de `f621f4ee`, installé sur le Pixel 7)
+### Après les corrections (build de `0162072e`, installé sur le Pixel 7)
 
 | Série | Ce qui est fait | Passages | Pertes | Doubles |
 | --- | --- | --- | --- | --- |

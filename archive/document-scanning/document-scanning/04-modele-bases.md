@@ -233,7 +233,7 @@ index, recherche, corbeille, `DocumentPages` ; PC : schéma 4, `NotesWriter`, re
 
 **Statut proposé** : `done` — commentaire : « type `DOCUMENT`, `NotePage` commun, Room 16 (pages, index, repères), schéma PC 4,
 `DocumentPages` ; limites de synchro fermées ; `Migration14EncryptedTest` rouge avant comme après (voir fichier) ». Commits
-`35a64d93` (code) puis le commit de fin (sauvegardes de référence, documentation), sur `main`, non poussés. Commons inchangé.
+`5fd13e98` (code) puis le commit de fin (sauvegardes de référence, documentation), sur `main`, non poussés. Commons inchangé.
 
 **Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) :
 
@@ -261,7 +261,7 @@ index, recherche, corbeille, `DocumentPages` ; PC : schéma 4, `NotesWriter`, re
 - **`Migration14EncryptedTest` (instrumenté) échoue, et échouait déjà avant cette sous-étape.** Il attend que toutes les notes
   migrées aient la révision 1 (`identities.all { it.revision == 1L … }`), ce qui n'est plus vrai depuis la sous-étape 26 de
   l'app Linux (`SyncTracking.spread` donne une révision à chaque note). Vérifié en le lançant sur le code d'avant (commit
-  `972746ef`) : même échec, même ligne. Je lui ai seulement ajouté `Migration16`, sans quoi il n'ouvrait plus la base. À
+  `4c816d29`) : même échec, même ligne. Je lui ai seulement ajouté `Migration16`, sans quoi il n'ouvrait plus la base. À
   corriger à part (ses assertions de révision sont à reprendre) : hors périmètre.
 - **Site** : `npm run build` dans `documentation/` ne tourne pas sur cette machine (`spawn yarn ENOENT`, avant toute page) : la
   page `pairing-and-sync.mdx` modifiée n'a pas pu être vérifiée par le build. Le changement est du texte et un encadré

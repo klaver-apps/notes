@@ -106,14 +106,14 @@ export JAVA_HOME=~/android-studio/jbr
 ./gradlew :desktop:cleanTest :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue
 ```
 
-- **`:shared` et `:scan-core`** (sur `901d037e`) : BUILD SUCCESSFUL en 4 min 11 s. `:shared` : 343 tests JVM et 338 Android, 4
+- **`:shared` et `:scan-core`** (sur `cb27bece`) : BUILD SUCCESSFUL en 4 min 11 s. `:shared` : 343 tests JVM et 338 Android, 4
   ignorés chacun ; `:scan-core` : 78 tests, 1 ignoré ; aucun échec.
-- **PC** (sur `901d037e`) : 1 195 tests, aucun échec, images Roborazzi vérifiées, `ktfmtCheck…` verts. **`:desktop:checkArdoiseSources`
+- **PC** (sur `cb27bece`) : 1 195 tests, aucun échec, images Roborazzi vérifiées, `ktfmtCheck…` verts. **`:desktop:checkArdoiseSources`
   seul rouge**, comme prévu (« Ardoise a changé dans Commons ») : `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseList.kt`,
   `ArdoiseTheme.kt`, `ardoise_components.xml`, `ardoise_themes.xml` (séparateurs `c628f3c51`, `2be9c188d`), et maintenant aussi
   `ArdoiseButton.kt` et `ArdoiseFeedback.kt` (`d5c30fab8`, que le PC suit déjà : P1, P5). Non corrigé : décision de l'utilisateur
   (Q14 de `tests-manuels.md`).
-- **Android : rouge sur `901d037e`, cause trouvée et corrigée (`e97d42d6`), puis vert.**
+- **Android : rouge sur `cb27bece`, cause trouvée et corrigée (`57ca42e1`), puis vert.**
   - Premier lancement : 1 284 tests, **22 en échec**, tous des écrans des documents en Compose : images de
     `DocumentEditorScreenshotTest` (12) et `DocumentImportScreenshotTest` (4) avec les pages jamais dessinées (icône d'attente),
     `CameraScreenScreenshotTest` (« The frame of the page is not drawn after 60 frames »), `CameraScreenTest`
@@ -138,10 +138,10 @@ export JAVA_HOME=~/android-studio/jbr
     images claire et sombre étaient identiques), l'éditeur au lieu de l'écran Export (`DocumentExportScreenTest`, 2), langue en
     échec sans le message du bas (`OcrLanguagesScreenTest`, 2). Réenregistrées classe par classe, lues : conformes à M3, M6, MA20.
   - **Ensuite : BUILD SUCCESSFUL en 15 min 19 s**, 1 285 tests, aucun échec, images vérifiées, `ktfmtCheck` vert (sur le code
-    de `e97d42d6` avant son seul reformatage par le hook : commentaires).
+    de `57ca42e1` avant son seul reformatage par le hook : commentaires).
   - Documenté : `docs/agent/documents-scan.md` (« Environnement des tests Robolectric » ; l'ancienne explication « pages pas
     dessinées faute de mémoire » corrigée), commentaire du tas dans `android/build.gradle.kts` (gardé à 1,5 Go).
-  - À retenir pour 22 : les images des documents enregistrées par une suite complète avant `e97d42d6` peuvent montrer un état
+  - À retenir pour 22 : les images des documents enregistrées par une suite complète avant `57ca42e1` peuvent montrer un état
     pas fini ; celles qui restaient fausses sont tombées ici, les autres passent dans les deux sens. Une nouvelle classe de test
     qui montre un écran en Compose appelle aussi `unstickComposeUiDispatchers()`.
 
@@ -184,7 +184,7 @@ déverrouillé.
   qu'envoyer la diffusion qui ferme l'`EmptyActivity`. C'est cette activité vide que son propre `moveToState(CREATED)` pose
   par-dessus l'activité. Après un vrai Home, il n'y a rien à fermer, et l'éditeur reste en arrière-plan. Le journal n'a montré
   aucun démarrage pendant les 45 s d'attente.
-- **Correction** (`bb10dfba`) : la tâche de l'éditeur revient devant par `ActivityManager.moveTaskToFront`, comme depuis
+- **Correction** (`9d192624`) : la tâche de l'éditeur revient devant par `ActivityManager.moveTaskToFront`, comme depuis
   « Récents ». La permission `REORDER_TASKS` est prise au shell le temps de l'appel (`adoptShellPermissionIdentity`). Le test
   attend ensuite `RESUMED`. Le geste Home est gardé.
 - **Ensuite : vert**, la méthode seule 7 fois, puis la classe (3 tests) 9 fois. Photo du Pixel 7 posé : 4080 × 3072, rotation
@@ -208,7 +208,7 @@ déverrouillé.
   sans doute le nettoyage de `/tmp` par âge. Il faudra donc un dossier d'essai neuf pour la liste de l'utilisateur (PC et
   « les deux appareils »), puis l'appairer de nouveau.
 
-**3. « Tout vérifier » (avec `:scan-core:test`), sur `bb10dfba` : vert, sauf `:desktop:checkArdoiseSources` (extérieur).**
+**3. « Tout vérifier » (avec `:scan-core:test`), sur `9d192624` : vert, sauf `:desktop:checkArdoiseSources` (extérieur).**
 
 `./gradlew --stop` d'abord. Deux démons Gradle d'autres sessions tournaient encore, avec 8 Go libres : je n'y ai pas touché, et
 j'ai découpé la commande en trois. Tests forcés par les tâches `clean…Test` :
@@ -232,7 +232,7 @@ export JAVA_HOME=~/android-studio/jbr
 - Les lignes `java.lang.instrument ASSERTION FAILED` du journal viennent de l'agent de test des JVM, comme au premier passage.
 
 **État laissé** :
-- Pixel 7 : 34 notes, aucun appareil appairé, app debug et APK de test de `bb10dfba` installés, animations à `1.0`.
+- Pixel 7 : 34 notes, aucun appareil appairé, app debug et APK de test de `9d192624` installés, animations à `1.0`.
 - `/tmp/notes-essai-21` : vide, non effacé.
 
 **Reste pour finir 21** (hors de ce passage) :
@@ -303,7 +303,7 @@ un réseau sain.** À la fin, le téléphone a ses 4 documents et n'a plus d'app
 **D15, ancienne app PC qui refuse : défaut trouvé, puis corrigé, et l'essai passe.** Fait par le câble (`d15.sh`, `adb reverse`
 sur 47231, `--no-discovery`), à cause du Wi-Fi.
 
-- **Premier essai, sur le code de `58ae378c`** : appairage réussi.
+- **Premier essai, sur le code de `34350adf`** : appairage réussi.
   - L'ancienne app PC refuse bien : `problem = UPDATE_THIS_APP`, journal « Synchronisation impossible avec « Pixel 7 » :
     UPDATE_THIS_APP ».
   - Rien ne passe : les notes du téléphone ne sont pas sur le PC, celle du PC n'est pas sur le téléphone.
@@ -312,7 +312,7 @@ sur 47231, `--no-discovery`), à cause du Wi-Fi.
 - **Cause** : une app n'écrit aucune valeur par défaut (`encodeDefaults = false`). Or les valeurs par défaut de
   `SyncHello.version` et `readableSince` sont `SyncFormat.VERSION` et `READABLE_SINCE`, c'est-à-dire le format de l'app qui
   écrit.
-  - L'app au format 2 (`49a77072`, vérifié dans son code) laisse donc les deux de côté : son `hello` ne dit sa version que par
+  - L'app au format 2 (`fe8069fd`, vérifié dans son code) laisse donc les deux de côté : son `hello` ne dit sa version que par
     `"format":2,"since":1`.
   - La nouvelle app lisait à la place ses propres valeurs par défaut, 3 et 3, et `SyncFormat.compatible` disait oui.
   - Les tests de 06 ne le voyaient pas : leur `hello` de l'app d'avant (`helloOfVersion`, et le texte de
@@ -378,7 +378,7 @@ en 51 s : tout était à jour depuis 20, qui n'a pas changé de code. Je l'ai do
   :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue
 ```
 
-Résultat : **BUILD SUCCESSFUL en 22 min 26 s**, sur `58ae378c`, d'une traite, sans manquer de mémoire. Aucun échec :
+Résultat : **BUILD SUCCESSFUL en 22 min 26 s**, sur `34350adf`, d'une traite, sans manquer de mémoire. Aucun échec :
 Android 1222 tests, PC 1143, `:shared` 334 (JVM) et 334 (Android), 4 ignorés chacun, `:scan-core` 73, 1 ignoré. Les lignes
 `java.lang.instrument ASSERTION FAILED` du journal viennent de l'agent de test des JVM, pas d'un test.
 
@@ -427,7 +427,7 @@ l'utilisateur ne donneraient de résultat fiable.
   dans la vraie base : « Essai revue » (0 page) et « Essai OCR » (1 page) sont restées après le passage. C'est sans effet sous
   `connectedDebugAndroidTest`, qui efface les données, mais ces tests ne rangent pas derrière eux (à relire en 22).
 
-**Ancienne app PC (D15)** : worktree détaché `../Notes-ancienne` sur `49a77072`, le commit d'avant 06, au format d'échange 2
+**Ancienne app PC (D15)** : worktree détaché `../Notes-ancienne` sur `fe8069fd`, le commit d'avant 06, au format d'échange 2
 (`SyncFormat.VERSION = 2`, `READABLE_SINCE = 1`) et au schéma 4 du PC, comme la nouvelle. `./gradlew :desktop:launcher` y passe
 avec le Commons d'aujourd'hui (pas besoin d'un worktree de Commons). L'app démarre sans fenêtre sur un dossier d'essai neuf
 (vérifié, puis effacé). L'essai lui-même attend le téléphone. Il est écrit dans
@@ -831,7 +831,7 @@ le Wi-Fi du laptop. L'app Notes installée sur le PC doit rester fermée.
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
 
-1. **Ancienne app de D15 : `49a77072`** (le commit juste avant 06, format 2), plutôt qu'une version d'avant tout le chantier :
+1. **Ancienne app de D15 : `fe8069fd`** (le commit juste avant 06, format 2), plutôt qu'une version d'avant tout le chantier :
    c'est la dernière app qui ne connaît pas le format 3. Elle a déjà le schéma 4 du PC, donc le passage à la nouvelle app sur le
    même dossier est la vraie mise à jour. Une app d'avant 04 demanderait une migration du schéma en plus, déjà testée à part. À
    changer dans `d15.sh` (`OLD`) et le worktree.

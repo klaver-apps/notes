@@ -25,7 +25,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   supporter les anciennes versions de l'app pour les migrations de base** : simplifier ou retirer ce test de migration ancienne (le
   dire dans le commit) ; la migration de la version installée (15 → 16) reste testée.
   **Minimum à supporter (utilisateur, 2026-12-09)** : la version installée sur le Pixel 9a, Notes 7.11.4 debug (`versionCode`
-  71140, installée le 2026-11-21, build du commit `053640c5`), base **version 15** : la mise à jour 15 → 16 doit garder toutes ses
+  71140, installée le 2026-11-21, build du commit `ecbf2d4d`), base **version 15** : la mise à jour 15 → 16 doit garder toutes ses
   données (notes, listes, images, fichiers, labels, notes masquées, rappels, réglages, appairage), base chiffrée comprise.
 - **Anciennes bases d'Android (utilisateur, 2026-12-09)** : « on peut retirer le support des anciennes bases avant celle du Pixel 9a ;
   aucun autre téléphone n'a une version plus ancienne » → retirer les migrations Room d'Android **avant la version 15** et leurs
@@ -64,7 +64,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   script oublie son PC d'essai), Wi-Fi puis câble si le réseau perd des paquets ; tout `ok`, ou anomalie écrite.
 
 - **Mise à jour réelle depuis la version du Pixel 9a** : sur le **Pixel 7** (jamais le 9a, qui a les vraies notes), installer le build
-  de `053640c5` (worktree à côté du dépôt, `installDebug`), y créer un jeu de données varié (notes, listes avec sous-tâches, images,
+  de `ecbf2d4d` (worktree à côté du dépôt, `installDebug`), y créer un jeu de données varié (notes, listes avec sous-tâches, images,
   fichiers, enregistrement audio, labels, couleurs, rappels, notes masquées, archive, corbeille, réglages, base chiffrée si l'option
   existe), puis installer `HEAD` par-dessus (`installDebug`, sans désinstaller) et vérifier que tout est là et que l'app s'ouvre sans
   erreur. Pour repartir de zéro et remettre ensuite le Pixel 7 dans son état, passer par le même chemin que `backup-e2e.sh
@@ -134,24 +134,24 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 ### L2 · PC et commun
 
-- **A2** (`cf49ef7c`) : `isSigned` (`scan-core/src/pdfbox/…/DocumentPdfWriter.kt`, même source pour les deux apps) ne se
+- **A2** (`327759ba`) : `isSigned` (`scan-core/src/pdfbox/…/DocumentPdfWriter.kt`, même source pour les deux apps) ne se
   contente plus d'un `/Sig` avec `/ByteRange` : la signature doit encore couvrir le fichier (`/ByteRange` bien formé, son trou
   est exactement son `/Contents` en hexadécimal `<…>`, la fin de ce qu'elle signe tombe sur le `%%EOF` d'une révision). Un
   PDF signé réécrit sans une page (P9) n'est donc plus « signé » : fusionné seul, sans `/Info` ni XMP. Test du contrat (deux
   apps) `aSignedPdfThatLostAPageIsMergedAsAnyOther` : rouge avant (« signed: copied byte for byte »), vert après ; le PDF signé
   intact reste copié à l'octet (`aDocumentThatIsOneSignedImportedPdfIsThatPdfByteForByte`).
-- **A5** (`552e9330`) : `desktop_empty_hidden_notes_message` cite les documents (EN, FR), `hidden-notes.mdx` nomme l'onglet
+- **A5** (`8ccc69a4`) : `desktop_empty_hidden_notes_message` cite les documents (EN, FR), `hidden-notes.mdx` nomme l'onglet
   **Documents**. Test `HiddenNotesScreenTest.theEmptyHiddenNotesSayThatDocumentsCanBeHiddenToo` rouge avant (texte introuvable),
   vert après. Aucune image Roborazzi ne montrait ce message (`verifyRoborazziJvm` vert).
-- **A8** (`63ce660f`) : `usePdfBoxFontCache(resolveCacheDirectory(dataDir))` au démarrage (`Main.kt`) : `pdfbox.fontcache`
+- **A8** (`27c0ba1a`) : `usePdfBoxFontCache(resolveCacheDirectory(dataDir))` au démarrage (`Main.kt`) : `pdfbox.fontcache`
   vers `$XDG_CACHE_HOME/com.klaver.notes` (`~/.cache/com.klaver.notes`) pour le dossier par défaut, `<dossier de
   données>/cache` pour tout autre (essais compris) ; les tests du PC vers `desktop/build/tmp/test-cache/pdfbox`
   (`desktop/build.gradle.kts`). `PdfBoxFontCacheTest` rouge avant (propriété absente), vert après. L'ancien
   `~/.pdfbox.cache` (475 Ko, 2026-11-22, chemins de polices seulement) est laissé : l'utilisateur peut le supprimer.
-- **A10** (`552e9330`) : la barre « Ajout des fichiers » est `ArdoiseProgressIndicator(linear = true)`, texte
+- **A10** (`8ccc69a4`) : la barre « Ajout des fichiers » est `ArdoiseProgressIndicator(linear = true)`, texte
   `desktop_adding_files_progress` (`%1$s · %2$d/%3$d`, le mot `adding_files` de chaque langue gardé). `ImportProgressTest`
   rouge avant (pas de barre d'Ardoise), vert après ; images `ImportProgress_light/dark`.
-- **Écritures du modèle du PC** (`6234a673`) : épingle, couleur, étiquettes de la sélection, déplacement, suppression
+- **Écritures du modèle du PC** (`681637b1`) : épingle, couleur, étiquettes de la sélection, déplacement, suppression
   définitive, corbeille vidée, masquer / afficher, suppression et ordre des étiquettes passent par `PendingWrites.launch` ; ce
   que la fenêtre attend (rappels, « Annuler », import d'un document, pages retravaillées de `DocumentViewerState`) par
   `PendingWrites.await` (la fenêtre annulée cesse d'attendre, l'écriture continue et est attendue à l'arrêt).
@@ -207,14 +207,14 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 ### L4 · Essais de bout en bout (2026-12-10)
 
-- **`DocumentReworkInstrumentedTest.theReviewAndTheCropOfAPageScanned`** (`48be7608`) : défaut du test, pas de l'app. Vu par
+- **`DocumentReworkInstrumentedTest.theReviewAndTheCropOfAPageScanned`** (`bc78b7dd`) : défaut du test, pas de l'app. Vu par
   une trace dans le test : quand la page tournée est en base, `DocumentScanner` la tient encore « en cours de traitement »
   (`reworkInOrder` la rend après l'écriture), et `EditDocumentActivity.crop` refuse à raison une page en cours (toast) : le
   recadrage ne s'ouvrait jamais. Le test attend maintenant la page montrée par l'éditeur, égale à celle de la base et plus en
   cours, avant chaque recadrage. Rouge avant, vert après : la classe 3 fois de suite par `am instrument` sur le Pixel 7 (OK,
   2 tests ; c'est une classe `AndroidJUnit4` simple, pas `UiTestBase`) ; le document « Essai revue » supprimé à chaque fois.
 - **Mise à jour réelle 7.11.4 → `HEAD`** (Pixel 7 seulement) : données du Pixel 7 sauvegardées d'abord (dump, 48 notes, et
-  sauvegarde de l'app par le récepteur de debug, 60 Mo), `pm clear`, build de `053640c5` dans `../Notes-7114` (worktree
+  sauvegarde de l'app par le récepteur de debug, 60 Mo), `pm clear`, build de `ecbf2d4d` dans `../Notes-7114` (worktree
   détaché ; il a fallu `-x :android:installLocalGitHooks`, le `.git` d'un worktree étant un fichier ; Commons actuel
   `ca3bcad9e` compile tel quel, base version 15), installé par `adb install -r` (même `versionCode` 71140 : rien d'autre à
   faire, ni `-d` ni désinstallation). Jeu de données fait dans cette app (récepteur de debug de l'époque, couleurs et réglages
@@ -229,13 +229,13 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   présent ; **l'appairage est gardé et la synchro repart seule** : 8 notes, 3 étiquettes, 4 fichiers sur le PC d'essai, les
   deux « à jour ». **Base chiffrée non essayée** : l'option demande un code de verrouillage du téléphone, le Pixel 7 de test
   n'en a pas (balayage) ; couverte par `Migration16EncryptedTest` (vert sur le Pixel 7 en L1). Le worktree est supprimé.
-- **Défaut trouvé en remettant le Pixel 7** (`2ed9d66b`) : ses notes revenaient toutes, mais ses **étiquettes dans un autre
+- **Défaut trouvé en remettant le Pixel 7** (`40c5f23b`) : ses notes revenaient toutes, mais ses **étiquettes dans un autre
   ordre**. `readBaseNotes` lisait la table `Label` de la sauvegarde dans l'ordre de ses lignes, et la restauration les
   renumérote dans l'ordre lu : l'ordre était perdu. Lues maintenant de l'ordre le plus bas au plus haut. Le PC triait déjà
   (`BackupArchive`). `RestoreKeepsLabelOrderTest` rouge avant (`expected [Travail, Idées, Courses] but was [Idées, Travail,
   Courses]`), vert après ; tests des sauvegardes d'Android verts.
 - **`sync-e2e.sh` complet** : Wi-Fi d'abord (`ping` 0 % au repos), **139 ok, 3 échecs** ; puis par le câble
-  (`NOTES_E2E_PORT=47231 --usb`) **155 ok, 2 échecs**. Deux défauts **du script**, pas de l'app (`c6220d9a`) :
+  (`NOTES_E2E_PORT=47231 --usb`) **155 ok, 2 échecs**. Deux défauts **du script**, pas de l'app (`61b686a9`) :
   - « alarme posée sur le téléphone pour ce rappel » échouait des deux façons alors que l'alarme était là (`logcat` :
     `scheduleReminder`, `dumpsys alarm` : son `origWhen`) : `phone_alarm` envoyait `dumpsys` dans `grep -q`, et avec
     `pipefail` l'arrêt de `grep -q` au premier résultat faisait échouer la commande (141, reproduit dans un script) ;
