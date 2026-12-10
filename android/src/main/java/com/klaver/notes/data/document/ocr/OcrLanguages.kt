@@ -14,7 +14,7 @@
  */
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5), app/…/data/OcrLanguageRepository.kt, for Notes
-// (feat/document-scanning, sous-étapes 12 and 16): no DataStore and no choice of the languages
+// (archive/document-scanning, sous-étapes 12 and 16): no DataStore and no choice of the languages
 // (design M7 A: every language here is read), the languages embedded in the APK (D12: French and
 // English, assets/tessdata/, D30) copied once out of the APK, since Tesseract reads files; the
 // download itself is in OcrLanguageDownloader.

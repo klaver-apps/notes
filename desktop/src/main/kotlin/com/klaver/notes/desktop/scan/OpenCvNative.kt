@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * The native library of OpenCV, which the image processing of the documents (`:scan-core`) needs
- * (feat/document-scanning, sous-étape 03).
+ * (archive/document-scanning, sous-étape 03).
  *
  * It is loaded from a file given by the system property [LIBRARY_PROPERTY], never extracted from
  * the jar into the temporary folder as `nu.pattern.OpenCV.loadLocally()` does: the package gives

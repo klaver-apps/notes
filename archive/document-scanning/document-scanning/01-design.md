@@ -8,7 +8,7 @@ Avant d'écrire une ligne d'interface, avoir un design de chaque écran des docu
 mobile (Android) et pour l'app PC (Linux)**. Les maquettes couvrent les deux apps : chaque écran et chaque état de l'une et de l'autre,
 pas seulement ceux du téléphone. On y arrive par un artefact HTML qui montre plusieurs designs de chaque écran, et des itérations avec
 l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et PC) et la page des choix sont dans
-`feat/document-scanning/design/` : toutes les sous-étapes d'interface, Android (08–16) et PC (17–19), s'y conformeront.
+`archive/document-scanning/design/` : toutes les sous-étapes d'interface, Android (08–16) et PC (17–19), s'y conformeront.
 
 ## À lire avant de commencer
 
@@ -44,7 +44,7 @@ l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et 
   en Views : le design de la carte doit pouvoir se faire avec `BaseNoteVH`.
 - Exemples de contenu inventés seulement (aucune donnée réelle de l'utilisateur). Aucune capture de l'écran du PC ni du téléphone.
 - **Parallélisme (D37)** : pendant ces itérations, 02 puis 03 tournent dans un worktree à côté du dépôt. Ne toucher ni au build ni au
-  code (`android/`, `desktop/`, `shared/`, `../commons`) : seulement `feat/document-scanning/design/` et ce fichier.
+  code (`android/`, `desktop/`, `shared/`, `../commons`) : seulement `archive/document-scanning/design/` et ce fichier.
 - Publication : par l'outil Artifact (artefact privé par défaut), republié à la même URL à chaque itération (même chemin de fichier).
   Si cet outil manque au sous-agent, il écrit le fichier HTML et le dit dans son rapport : l'orchestrateur le publie.
 
@@ -85,9 +85,9 @@ l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et 
 4. Publier, puis s'arrêter (voir « Actions de l'utilisateur »). À chaque reprise, l'orchestrateur transmet les remarques : faire une
    nouvelle version, publiée à la même URL, jusqu'à la validation.
 5. Après la validation, écrire et committer deux fichiers :
-   - `feat/document-scanning/design/maquette.html` : le design retenu, écran par écran, en clair et en sombre, en deux parties (app
+   - `archive/document-scanning/design/maquette.html` : le design retenu, écran par écran, en clair et en sombre, en deux parties (app
      mobile, app PC) ;
-   - `feat/document-scanning/design/design.md` : pour l'app mobile puis pour l'app PC, écran par écran, ce qui est retenu, ce qui a été
+   - `archive/document-scanning/design/design.md` : pour l'app mobile puis pour l'app PC, écran par écran, ce qui est retenu, ce qui a été
      écarté et pourquoi. Il donne aussi les réponses aux points de la tâche 3 et le lien de l'artefact.
 
 ## Hors périmètre
@@ -97,7 +97,7 @@ Tout code (`android/`, `desktop/`, `shared/`, `../commons`) ; le build (02, 03).
 ## Conditions de succès
 
 - L'utilisateur a validé le design ; ses mots sont rapportés dans « Notes du sous-agent ».
-- `feat/document-scanning/design/maquette.html` et `design.md` existent, avec une partie **app mobile** et une partie **app PC**. Ils
+- `archive/document-scanning/design/maquette.html` et `design.md` existent, avec une partie **app mobile** et une partie **app PC**. Ils
   couvrent chaque écran et chaque état listé dans la tâche 2 pour les deux apps, et les points de la tâche 3. `design.md` donne le lien
   de l'artefact.
 - L'utilisateur a validé explicitement les designs du PC, pas seulement ceux du mobile.
@@ -111,7 +111,7 @@ ou quoi changer, et les points de la tâche 3. L'orchestrateur la présente à l
 ## Fin de la sous-étape
 
 - Mettre à jour : sa ligne du tableau de la spec (statut, commentaire bref), les sections ci-dessous.
-- Committer seulement ses fichiers (`feat/document-scanning/design/`, ce fichier, sa ligne du tableau) : `docs: design des documents et
+- Committer seulement ses fichiers (`archive/document-scanning/design/`, ce fichier, sa ligne du tableau) : `docs: design des documents et
   du scan`, message en français, lignes d'attribution demandées par l'environnement. Ne jamais pousser.
 - Rapport final en trois points : 1. mission terminée (oui / non / en partie, ce qui a été validé) ; 2. documentation faite ; 3. on peut
   passer à la suite (oui / non, et pourquoi).
@@ -122,7 +122,7 @@ ou quoi changer, et les points de la tâche 3. L'orchestrateur la présente à l
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
 **Version 1 (2026-11-21)** : artefact publié, <https://claude.ai/artifact/LuDyV3pujAD6VTJK5tKzJG>, depuis
-`feat/document-scanning/design/maquette.html` (republier ce même chemin à chaque version, pour garder l'URL). En attente des choix de
+`archive/document-scanning/design/maquette.html` (republier ce même chemin à chaque version, pour garder l'URL). En attente des choix de
 l'utilisateur ; rien n'est committé tant que le design n'est pas validé.
 
 - Lu : `CLAUDE.md`, `AGENTS.md`, la spec, les écrans de FairScan (`camera/`, `crop/`, `document/`, `export/`, `settings/`,
@@ -248,10 +248,10 @@ Ce qui a changé :
 **Validation (2026-11-21)**. Les mots de l'utilisateur : « Dialogue d'export, qualité en segments : je valide / je valide les choix a
 trancher, l'agent devra télécharger la maquette dans le repo ».
 
-- J'ai relu l'artefact publié (version 5) : `feat/document-scanning/design/maquette.html` en est bien la source, au même octet près.
+- J'ai relu l'artefact publié (version 5) : `archive/document-scanning/design/maquette.html` en est bien la source, au même octet près.
 - J'ai figé la maquette : tous les écrans sont ouverts, sans couleur de modification ni repli. Le titre dit « Design validé », la
   section des choix mineurs dit « validés ». Je l'ai republiée à la même URL (version 6, « Version finale »).
-- `feat/document-scanning/design/design.md` décrit le design retenu, écran par écran, pour l'app mobile puis l'app PC, avec ce qui a
+- `archive/document-scanning/design/design.md` décrit le design retenu, écran par écran, pour l'app mobile puis l'app PC, avec ce qui a
   été écarté et pourquoi, les décisions Q1–Q6 et R1–R3, les choix mineurs validés et le lien de l'artefact. C'est la référence des
   sous-étapes 08 à 19, qui ne voient pas ces échanges.
 - Pour la suite :

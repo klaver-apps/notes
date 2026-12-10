@@ -74,11 +74,12 @@ enum class ReworkResult {
 }
 
 /**
- * The pages of a document worked again on the computer (sous-étape 19 of `feat/document-scanning`,
- * design P2 É and P3 A, D10, D25): rotation, colour mode, crop on the photo of the page, "Detect",
- * order and deletion. A page is always made again **from its photo**, never from its processed
- * file, by the same code as the phone ([reworkPhoto], `reworkPage` of `:scan-core`, high quality):
- * the same settings give the same page on both apps (`PageReworkContract`).
+ * The pages of a document worked again on the computer (sous-étape 19 of
+ * `archive/document-scanning`, design P2 É and P3 A, D10, D25): rotation, colour mode, crop on the
+ * photo of the page, "Detect", order and deletion. A page is always made again **from its photo**,
+ * never from its processed file, by the same code as the phone ([reworkPhoto], `reworkPage` of
+ * `:scan-core`, high quality): the same settings give the same page on both apps
+ * (`PageReworkContract`).
  *
  * A page worked again gets a new processed file (a file is never changed) and keeps its text: the
  * search still finds it, and it is "to read again" by itself (its fingerprint changed,
@@ -210,7 +211,7 @@ class DocumentReworks(
 
     /**
      * "Delete" on the page [index] (from 0) of the imported PDF [pageId] (P9 of 21c of
-     * `feat/document-scanning`): that page only. The PDF is written again without it
+     * `archive/document-scanning`): that page only. The PDF is written again without it
      * ([PdfPageRemoval], the same as the phone) as a new file, which the entry names instead; its
      * text loses the text of that page (`PageTextFile.withoutPage`; taken out of the new PDF again
      * when the text of before is not here). The only page of a PDF takes the entry with it. An

@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * [bytes] without what the image says of itself beyond its pixels, for an image that leaves the app
- * (a page in a PDF, the JPEG of a page, "Save the image…"; P8 of 21c, `feat/document-scanning`):
+ * (a page in a PDF, the JPEG of a page, "Save the image…"; P8 of 21c, `archive/document-scanning`):
  * the place, the camera and the date of a photo, the application that made it. The files kept by
  * the app are never changed: only what goes out.
  * - **JPEG**: keeps the frame, its tables and its scans, JFIF (`APP0`), the ICC profile (`APP2`

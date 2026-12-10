@@ -28,7 +28,7 @@ import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 
 /**
- * The pages of a document drawn for its viewer (sous-étape 18 of `feat/document-scanning`): an
+ * The pages of a document drawn for its viewer (sous-étape 18 of `archive/document-scanning`): an
  * image page decrypted ([AttachmentStore]) and made the width asked, turned as the app shows it; a
  * page of an imported PDF drawn by PDFBox from its decrypted bytes, in memory only. Off the thread
  * of the interface, one at a time (PDFBox draws one page at a time).

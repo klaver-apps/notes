@@ -25,7 +25,7 @@ import org.opencv.imgproc.Imgproc
 /*
  * What the scan asks of the native libraries (LiteRT, OpenCV: arm64 only, never under Robolectric),
  * behind interfaces that the tests on the JVM replace with fakes (sous-étape 10 of
- * feat/document-scanning).
+ * archive/document-scanning).
  */
 
 /** The segmentation of an image: where the document is ([ImageSegmentationService]). */

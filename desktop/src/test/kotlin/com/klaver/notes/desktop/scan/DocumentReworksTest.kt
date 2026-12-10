@@ -28,9 +28,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pages of a document worked again on the computer (sous-étape 19 of `feat/document-scanning`,
- * D10, D25): from their photo, by the same code as the phone, written only if the page did not
- * change meanwhile; their text kept and to read again by the phone.
+ * The pages of a document worked again on the computer (sous-étape 19 of
+ * `archive/document-scanning`, D10, D25): from their photo, by the same code as the phone, written
+ * only if the page did not change meanwhile; their text kept and to read again by the phone.
  */
 class DocumentReworksTest {
     private val data = MainTestData()

@@ -20,7 +20,7 @@ part sur le réseau.
 1. `CLAUDE.md`, `AGENTS.md` (la phrase « only reaches paired devices of the local network » sera à compléter).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D12, D18, « Règles du chantier » (**Réseau**), D17 (langues hors des
    sauvegardes, voir 07).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (réglage des langues, erreurs), `docs/agent/documents-scan.md` (interface
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (réglage des langues, erreurs), `docs/agent/documents-scan.md` (interface
    des langues de 12).
 4. FairScan :
    - `app/…/data/OcrLanguageRepository.kt` (téléchargement depuis `raw.githubusercontent.com/tesseract-ocr/tessdata_fast`),

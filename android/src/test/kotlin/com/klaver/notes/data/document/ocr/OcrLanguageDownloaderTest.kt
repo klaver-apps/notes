@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * The download of a language (sous-étape 16, D12, rule "Réseau" of `feat/document-scanning`):
+ * The download of a language (sous-étape 16, D12, rule "Réseau" of `archive/document-scanning`):
  * against a server of the test on the loopback, never the network. The file is kept only when its
  * size and its SHA-256 are those of the table; a cut, a wrong file or a cancellation leave nothing;
  * a download starts again from the beginning; HTTPS only.

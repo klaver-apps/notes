@@ -49,7 +49,7 @@ data class TextReading(val done: Int, val total: Int)
 
 /**
  * Reads the text of the pages of the documents on the phone (OCR, sous-étape 12 of
- * `feat/document-scanning`, D11, D25, D36): every page whose text is to read ("OCR to do again":
+ * `archive/document-scanning`, D11, D25, D36): every page whose text is to read ("OCR to do again":
  * `NotePage.needsText`) is read, one at a time, by Tesseract ([TextRecognizer]), and its text is
  * written with the place of each word ([DocumentPages.writeReadText]).
  *

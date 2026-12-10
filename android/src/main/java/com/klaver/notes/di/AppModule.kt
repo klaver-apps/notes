@@ -113,9 +113,9 @@ val viewModelModule = module {
 }
 
 /**
- * The scan of the documents (feat/document-scanning, sous-étape 10): the segmentation (LiteRT), the
- * pages taken and processed in the background, the camera of the phone, the reading of their text
- * (12). The tests replace the natives (LiteRT, OpenCV, CameraX, Tesseract) with fakes.
+ * The scan of the documents (archive/document-scanning, sous-étape 10): the segmentation (LiteRT),
+ * the pages taken and processed in the background, the camera of the phone, the reading of their
+ * text (12). The tests replace the natives (LiteRT, OpenCV, CameraX, Tesseract) with fakes.
  */
 val scanModule = module {
     single { ImageSegmentationService(androidContext()) } bind PageSegmenter::class

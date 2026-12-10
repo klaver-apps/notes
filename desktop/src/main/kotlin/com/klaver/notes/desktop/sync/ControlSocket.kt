@@ -362,7 +362,7 @@ class ControlSocket(
     }
 
     /**
-     * The exports of a document in the trials (sous-étape 18 of `feat/document-scanning`): what
+     * The exports of a document in the trials (sous-étape 18 of `archive/document-scanning`): what
      * "Export as PDF…" and "Export…" of its tab do, to a file or a folder given.
      */
     private fun document(storage: NotesStorage, temp: PrivateTemp, command: String): String {
@@ -426,7 +426,7 @@ class ControlSocket(
 
     /**
      * A page worked again as "Rework the page" of the tab does it (sous-étape 19 of
-     * `feat/document-scanning`): from its photo, by the same code as the phone. [changes],
+     * `archive/document-scanning`): from its photo, by the same code as the phone. [changes],
      * separated by spaces: `left`, `right` (a quarter of a turn), `color=auto|color|gray|bw`,
      * `frame=detect|whole|<x1>,<y1>,<x2>,<y2>,<x3>,<y3>,<x4>,<y4>` (from 0 to 1, before rotation).
      * Answers the result and the page as it is then.

@@ -42,9 +42,9 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * "Credits and licenses" (sous-étape 20b of `feat/document-scanning`): the screen of Commons filled
- * with the credits of `:shared` ([notesCredits]), its texts in the assets, its images light and
- * dark, and the row of the settings that opens it.
+ * "Credits and licenses" (sous-étape 20b of `archive/document-scanning`): the screen of Commons
+ * filled with the credits of `:shared` ([notesCredits]), its texts in the assets, its images light
+ * and dark, and the row of the settings that opens it.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

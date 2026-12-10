@@ -258,7 +258,7 @@ class HiddenNotesScreenTest {
         }
 
     /**
-     * A5 of the final review of `feat/document-scanning`: the empty tabs of the hidden notes say
+     * A5 of the final review of `archive/document-scanning`: the empty tabs of the hidden notes say
      * that documents can be hidden too (the text of Android cites them), the tab of the documents
      * first.
      */

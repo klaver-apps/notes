@@ -328,12 +328,12 @@ abstract class DocumentPdfWriterContract {
     }
 
     /**
-     * C3 of 21e of `feat/document-scanning` (14.4, the choice of the user): a document that is one
-     * imported PDF that is **signed** is exported as it is, byte for byte, whatever the quality:
-     * its signature stays valid and what it says of itself stays (it is the PDF signed). The same
-     * bytes on both apps. `signed.pdf`: `contract.pdf` with an incremental update that signs it
-     * (`/Sig`, `/ByteRange`, `adbe.pkcs7.detached`, a self-signed certificate made for the test;
-     * `pdfsig` says "Signature is Valid", "Total document signed").
+     * C3 of 21e of `archive/document-scanning` (14.4, the choice of the user): a document that is
+     * one imported PDF that is **signed** is exported as it is, byte for byte, whatever the
+     * quality: its signature stays valid and what it says of itself stays (it is the PDF signed).
+     * The same bytes on both apps. `signed.pdf`: `contract.pdf` with an incremental update that
+     * signs it (`/Sig`, `/ByteRange`, `adbe.pkcs7.detached`, a self-signed certificate made for the
+     * test; `pdfsig` says "Signature is Valid", "Total document signed").
      */
     @Test
     fun aDocumentThatIsOneSignedImportedPdfIsThatPdfByteForByte() {
@@ -362,11 +362,12 @@ abstract class DocumentPdfWriterContract {
     }
 
     /**
-     * A2 of the final review of `feat/document-scanning`: a signed PDF that lost a page ("Delete"
-     * on a page, P9 of 21c: the PDF written again without it) keeps its `/Sig`, but its signature
-     * no longer covers the file (its `/ByteRange` names the bytes of the PDF before). It is not
-     * signed any more: exported as any other imported PDF, merged alone, without what it says of
-     * itself (P8), never copied byte for byte with a broken signature. The same bytes on both apps.
+     * A2 of the final review of `archive/document-scanning`: a signed PDF that lost a page
+     * ("Delete" on a page, P9 of 21c: the PDF written again without it) keeps its `/Sig`, but its
+     * signature no longer covers the file (its `/ByteRange` names the bytes of the PDF before). It
+     * is not signed any more: exported as any other imported PDF, merged alone, without what it
+     * says of itself (P8), never copied byte for byte with a broken signature. The same bytes on
+     * both apps.
      */
     @Test
     fun aSignedPdfThatLostAPageIsMergedAsAnyOther() {

@@ -45,11 +45,11 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowToast
 
 /**
- * Anomaly A7 of sous-étape 21b (`feat/document-scanning`): the PDF of a document with a page that
- * can't be read (an imported PDF damaged), exported by the menu of its editor (⋮, Export…, PDF) or
- * by the selection of the list (Export, PDF), said "Something went wrong" and left an empty file in
- * the folder chosen. As the screen "Export" of the document: the user is told that a page could not
- * be read, and nothing is left.
+ * Anomaly A7 of sous-étape 21b (`archive/document-scanning`): the PDF of a document with a page
+ * that can't be read (an imported PDF damaged), exported by the menu of its editor (⋮, Export…,
+ * PDF) or by the selection of the list (Export, PDF), said "Something went wrong" and left an empty
+ * file in the folder chosen. As the screen "Export" of the document: the user is told that a page
+ * could not be read, and nothing is left.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])

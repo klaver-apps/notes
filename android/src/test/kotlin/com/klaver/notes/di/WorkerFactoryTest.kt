@@ -71,7 +71,7 @@ class WorkerFactoryTest {
                 CleanupMissingAttachmentsWorker::class.java.name to
                     CleanupMissingAttachmentsWorker::class.java,
                 SyncWorker::class.java.name to SyncWorker::class.java,
-                // The reading of the text of the pages (feat/document-scanning, sous-étape 12)
+                // The reading of the text of the pages (archive/document-scanning, sous-étape 12)
                 PageTextWorker::class.java.name to PageTextWorker::class.java,
                 "$LEGACY.utils.AutoRemoveDeletedNotesWorker" to
                     AutoRemoveDeletedNotesWorker::class.java,

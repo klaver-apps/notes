@@ -47,7 +47,7 @@
 
 -keep class * implements java.io.Serializable
 
-# Documents and scan (feat/document-scanning), rules of FairScan:
+# Documents and scan (archive/document-scanning), rules of FairScan:
 # pdfbox-android, its optional JPEG 2000 codec and Bouncy Castle (excluded from the dependencies)
 -dontwarn com.gemalto.jp2.JP2Decoder
 -dontwarn com.gemalto.jp2.JP2Encoder

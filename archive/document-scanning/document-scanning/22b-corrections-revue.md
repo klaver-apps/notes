@@ -75,7 +75,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 
 ## Fin
 
-« Tout vérifier » vert (orchestrateur, groupe par groupe), puis archivage de `feat/document-scanning` et URL de publication (Q17).
+« Tout vérifier » vert (orchestrateur, groupe par groupe), puis archivage de `archive/document-scanning` et URL de publication (Q17).
 
 ## Notes du sous-agent
 

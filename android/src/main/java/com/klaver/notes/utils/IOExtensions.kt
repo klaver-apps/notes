@@ -804,7 +804,7 @@ fun ContextWrapper.deleteOrphanTemporaryFiles(
             minOf(startedBefore, System.currentTimeMillis() - CACHE_LEFTOVER_AGE_MS)
         )
     // The copies of documents shared or opened by an export (sous-étape 15 of
-    // feat/document-scanning), and the working folders of their PDFs, left by the app stopped:
+    // archive/document-scanning), and the working folders of their PDFs, left by the app stopped:
     // none of them is used by this process yet
     listOf(DocumentExports.sharedFolder(this), File(cacheDir, PDF_SCRATCH_FOLDER))
         .flatMap { it.listFiles()?.toList() ?: emptyList() }

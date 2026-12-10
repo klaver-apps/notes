@@ -15,10 +15,10 @@ import org.opencv.imgcodecs.Imgcodecs
 import org.opencv.imgproc.Imgproc
 
 /**
- * "Detect" of the crop on the computer (sous-étape 19 of `feat/document-scanning`, D10): the page
- * found on a photo by classical OpenCV, without the segmentation model of the phone. On the photos
- * of reference of FairScan, the frame is the one the phone finds with its model (measured on the
- * Pixel 7 by `DocumentReworkInstrumentedTest`), to a few hundredths of the photo.
+ * "Detect" of the crop on the computer (sous-étape 19 of `archive/document-scanning`, D10): the
+ * page found on a photo by classical OpenCV, without the segmentation model of the phone. On the
+ * photos of reference of FairScan, the frame is the one the phone finds with its model (measured on
+ * the Pixel 7 by `DocumentReworkInstrumentedTest`), to a few hundredths of the photo.
  */
 class PageDetectionTest {
 

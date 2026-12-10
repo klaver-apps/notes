@@ -13,7 +13,7 @@ disposition, ordre et place des boutons, couleurs (fond, icône, texte : blanc, 
 
 ## Comment comparer (agents de comparaison, lecture seule)
 
-- **Maquette** : `feat/document-scanning/design/maquette.html` et `design.md`. Rendre la maquette en images avec chromium headless (dans
+- **Maquette** : `archive/document-scanning/design/maquette.html` et `design.md`. Rendre la maquette en images avec chromium headless (dans
   le scratchpad), section par section, et lire son CSS pour les valeurs exactes (couleurs, tailles). Les tokens d'Ardoise sont dans
   Commons (`commons/…/compose/theme`) et dans l'Ardoise du PC.
 - **App** : les images Roborazzi du dépôt (`android/src/screenshots/`, `desktop/src/screenshots/`) d'abord ; pour un écran ou un état

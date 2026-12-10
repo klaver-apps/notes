@@ -10,7 +10,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * "Delete" on a page of an imported PDF (P9 of 21c of `feat/document-scanning`): the PDF written
+ * "Delete" on a page of an imported PDF (P9 of 21c of `archive/document-scanning`): the PDF written
  * again without that page ([PdfPageRemoval]), the same tests on both apps, as
  * [DocumentPdfWriterContract] (`scan-core/src/pdfboxTest/`, compiled by :android over
  * pdfbox-android and by :desktop over Apache PDFBox; each app runs it by a class of its own).

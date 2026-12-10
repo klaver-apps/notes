@@ -43,8 +43,8 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
 /**
- * The text of the pages read by Tesseract for real (sous-étape 12 of `feat/document-scanning`, D11,
- * D12): pages drawn here with a known text, in French and in English, read with the languages
+ * The text of the pages read by Tesseract for real (sous-étape 12 of `archive/document-scanning`,
+ * D11, D12): pages drawn here with a known text, in French and in English, read with the languages
  * embedded in the APK; the place of each word; a page of a PDF; a reading stopped; and a page of a
  * document read by the app by itself, then found by the search. Pixel 7 only (arm64).
  */

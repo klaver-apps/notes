@@ -16,7 +16,7 @@ import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 
 /*
- * "Detect" of the crop on the computer (sous-étape 19 of `feat/document-scanning`, D10): the page
+ * "Detect" of the crop on the computer (sous-étape 19 of `archive/document-scanning`, D10): the page
  * found on a photo by classical OpenCV alone, without the segmentation model of the phone (LiteRT
  * is not on the computer). Notes' own code, not FairScan's.
  *

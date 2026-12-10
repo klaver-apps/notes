@@ -17,7 +17,7 @@ import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 
 /**
- * The same page on both apps (sous-étape 19 of `feat/document-scanning`, risk "Rendu identique
+ * The same page on both apps (sous-étape 19 of `archive/document-scanning`, risk "Rendu identique
  * Android / PC" of the spec): pages made from the photos of reference of FairScan with given
  * settings (crop, rotation, colour mode), by `reworkPage` of `:scan-core`, over OpenCV 4.9.0 on the
  * computer (the jar of openpnp, the tests of `:scan-core`) and 4.12.0 on the phone (OpenCV Android,

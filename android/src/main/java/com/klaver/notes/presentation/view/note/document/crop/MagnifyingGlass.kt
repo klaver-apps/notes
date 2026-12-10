@@ -15,7 +15,7 @@
 package com.klaver.notes.presentation.view.note.document.crop
 
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/
-// MagnifyingGlass.kt`. The loupe of the design (M3 B of `feat/document-scanning/design/`,
+// MagnifyingGlass.kt`. The loupe of the design (M3 B of `archive/document-scanning/design/`,
 // sous-étape
 // 11) stays still in the corner opposite to the finger (`computeLoupeCenter` of FairScan put it
 // above the finger), with a reticle on the point held; white border, frame in the accent.

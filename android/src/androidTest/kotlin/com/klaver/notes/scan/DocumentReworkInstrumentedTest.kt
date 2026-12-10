@@ -40,7 +40,7 @@ import org.koin.core.context.GlobalContext
 import org.opencv.core.Mat
 
 /**
- * A page worked again from its photo on the phone (sous-étape 11 of `feat/document-scanning`):
+ * A page worked again from its photo on the phone (sous-étape 11 of `archive/document-scanning`):
  * rotation, colour mode, crop and "Detect", with what the tests on the JVM replace (OpenCV Android,
  * the segmentation of LiteRT), on the photos of reference of FairScan; then the review and the crop
  * of the editor, driven by their functions (no camera: a photo of reference is added as the camera

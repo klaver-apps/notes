@@ -122,7 +122,7 @@ class EditActivityViewModel(
 
     /**
      * Exports the document [note] in a text format to the folder [folderUri], its PDF beside its
-     * file (D29, sous-étape 15 of `feat/document-scanning`).
+     * file (D29, sous-étape 15 of `archive/document-scanning`).
      */
     fun exportNoteToFolder(folderUri: Uri, note: BaseNote, snackbarView: View) {
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->

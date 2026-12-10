@@ -90,7 +90,7 @@ enum class SyncProblem {
  * @property upToDate with [connected]: both devices have everything of each other
  * @property amount with [connected]: how far the synchronisation is over all the two devices
  *   exchange (notes, files, bytes, both ways), `null` when nothing is on its way (C1 of 21f of
- *   `feat/document-scanning`: a long file on a slow network shows that it moves)
+ *   `archive/document-scanning`: a long file on a slow network shows that it moves)
  * @property lastSync when they last had (milliseconds), `null` if never
  */
 data class DeviceSyncStatus(

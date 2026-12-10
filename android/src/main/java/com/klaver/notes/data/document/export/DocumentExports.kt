@@ -160,9 +160,9 @@ internal fun ScanQuality.pdfPageSide(): Int = sqrt(maxPixels(ColorMode.COLOR) * 
 private const val A4_RATIO = 297.0 / 210.0
 
 /**
- * The exports of a document on the phone (sous-étape 15 of `feat/document-scanning`, D8): its PDF
- * ([DocumentPdfs], the same on both apps) or the JPEG of its pages ([PageJpegs]), at a quality of
- * the export (D31), to share, to open with another app, to save by the selector of the system.
+ * The exports of a document on the phone (sous-étape 15 of `archive/document-scanning`, D8): its
+ * PDF ([DocumentPdfs], the same on both apps) or the JPEG of its pages ([PageJpegs]), at a quality
+ * of the export (D31), to share, to open with another app, to save by the selector of the system.
  *
  * The files shared or opened are copies in the cache ([SHARED_FOLDER], served by the FileProvider
  * of the app, under the name of the export): kept while the screen of the export is open (the other

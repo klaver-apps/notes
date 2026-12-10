@@ -69,7 +69,7 @@ data class DocumentImportResult(
 
 /**
  * The imports of images and PDFs into the documents of the computer (sous-étape 17 of
- * `feat/document-scanning`), the rules of the imports of Android (13):
+ * `archive/document-scanning`), the rules of the imports of Android (13):
  * - an image is kept as it is in the attachments (JPEG, PNG, WebP; another format the computer
  *   decodes is written as a JPEG), upright by the orientation of its EXIF (counted from its pixels,
  *   as a photo of the camera), and processed by the module of both apps ([processCapture]) with the

@@ -60,7 +60,7 @@ class SampleDataTest {
         assertTrue(all.any { it.title.isEmpty() })
         assertTrue(all.any { it.reminders.any { reminder -> reminder.repetition != null } })
         assertTrue(all.any { it.body.lines().size >= 40 })
-        // The documents (sous-étape 17 of feat/document-scanning): image pages with their text,
+        // The documents (sous-étape 17 of archive/document-scanning): image pages with their text,
         // an imported PDF and a page after it, a hidden one; their files are all here and the
         // text of their pages is searched
         val documents = all.filter { it.type == NoteType.DOCUMENT }

@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * what the other device holds. So the device that sent them must not delete its note on the word of
  * that deletion, even when the note is, by then, back to what both held: it used to, and one device
  * ended with the note and the other one without it, both saying they were up to date (found by
- * `SyncSessionSimulationTest` once it held documents, sous-étape 06 of `feat/document-scanning`:
+ * `SyncSessionSimulationTest` once it held documents, sous-étape 06 of `archive/document-scanning`:
  * seed 3062 of `changesAndDeletionsInAnyOrder`; nothing in it is about documents).
  */
 class SyncDeletionCrossedTest {

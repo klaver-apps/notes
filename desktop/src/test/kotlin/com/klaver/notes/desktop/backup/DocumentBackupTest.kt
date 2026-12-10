@@ -30,7 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The documents in the backups of this computer (`feat/document-scanning`, sous-étape 07): a
+ * The documents in the backups of this computer (`archive/document-scanning`, sous-étape 07): a
  * document goes whole into a backup (the photos, the pages made from them, their settings, the
  * imported PDF, the text read) and comes back whole; a restore adds, and never changes a document
  * this computer has.

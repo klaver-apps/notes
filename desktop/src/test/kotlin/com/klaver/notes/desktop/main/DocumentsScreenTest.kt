@@ -21,8 +21,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The documents in the window (sous-étape 17 of `feat/document-scanning`), rendered off screen: the
- * entry of the menu and its count, the column ("Documents", "Import…", its search), the card
+ * The documents in the window (sous-étape 17 of `archive/document-scanning`), rendered off screen:
+ * the entry of the menu and its count, the column ("Documents", "Import…", its search), the card
  * (pages, "PDF", the text read in grey), "Import…" with a fake file dialog (never a real one).
  */
 @OptIn(ExperimentalTestApi::class)

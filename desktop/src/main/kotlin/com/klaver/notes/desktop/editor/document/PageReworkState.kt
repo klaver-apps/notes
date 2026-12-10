@@ -22,11 +22,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * "Rework the page" of the tab of a document (sous-étape 19 of `feat/document-scanning`, design P3
- * A): the photo of the page with its frame ([frame], the same as the crop of the phone: handles at
- * the corners and in the middle of the edges, rotation), "Detect" (classical OpenCV, D10), "Whole
- * image", the colour mode with a preview of each, and the result. Nothing is written before "Apply"
- * ([settings], then `DocumentViewerState.applyRework`).
+ * "Rework the page" of the tab of a document (sous-étape 19 of `archive/document-scanning`, design
+ * P3 A): the photo of the page with its frame ([frame], the same as the crop of the phone: handles
+ * at the corners and in the middle of the edges, rotation), "Detect" (classical OpenCV, D10),
+ * "Whole image", the colour mode with a preview of each, and the result. Nothing is written before
+ * "Apply" ([settings], then `DocumentViewerState.applyRework`).
  *
  * Its functions are called on the thread of the interface; the photo is read and the previews made
  * in [scope], off it ([DocumentReworks]).

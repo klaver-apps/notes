@@ -12,7 +12,7 @@ La recherche trouve les documents par leur texte, OCR compris, et l'écran des n
 
 1. `CLAUDE.md`, `AGENTS.md` (« UI Framework & Conventions »).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D1, D5, D18, D36, « Règles du chantier » (notes masquées, design).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (sélecteur, carte, états), `docs/agent/documents-scan.md`
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (sélecteur, carte, états), `docs/agent/documents-scan.md`
    (modèle, API, requêtes de 04, notes de 05).
 4. `android/src/main/res/layout/overview_tabs.xml`, `presentation/activity/main/MainActivity.kt` et les fragments de la vue d'ensemble,
    `BaseNoteVH`, `BaseNoteAdapter` et leurs layouts, `NotesPreferences` (`overviewTab`, `hiddenOverviewTab`), les tests Roborazzi de la

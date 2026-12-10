@@ -278,9 +278,9 @@ fun List<NotePage>.withPageMoved(id: String, index: Int): List<NotePage> {
 
 /**
  * These pages with the page [index] (from 0) of the imported PDF [from] taken out (P9 of 21c of
- * `feat/document-scanning`): the entry keeps its identity and its place, and names [pdf] now, the
- * PDF written again without that page (a file is never changed), of one page less, with [text] as
- * its text ([PageTextFile.withoutPage], read from [pdf]). The only page of a PDF takes the entry
+ * `archive/document-scanning`): the entry keeps its identity and its place, and names [pdf] now,
+ * the PDF written again without that page (a file is never changed), of one page less, with [text]
+ * as its text ([PageTextFile.withoutPage], read from [pdf]). The only page of a PDF takes the entry
  * with it. `null` when the entry is not [from] any more (changed meanwhile: a page taken out, a
  * text written, removed): nothing is written, the caller starts again from the entry as it is now.
  */

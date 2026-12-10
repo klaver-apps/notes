@@ -69,9 +69,9 @@ import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * P9 of 21c of `feat/document-scanning` (the user): "Delete" on a page of an imported PDF, in the
- * review of the pages, deleted the whole PDF ("Delete the whole PDF?"). That page only goes now,
- * the page of the PDF the review shows: the PDF is written again without it (a new file, by
+ * P9 of 21c of `archive/document-scanning` (the user): "Delete" on a page of an imported PDF, in
+ * the review of the pages, deleted the whole PDF ("Delete the whole PDF?"). That page only goes
+ * now, the page of the PDF the review shows: the PDF is written again without it (a new file, by
  * pdfbox-android, the same as the computer), its text loses the text of that page; its only page
  * takes the PDF with it, the pages scanned stay.
  */

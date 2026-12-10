@@ -12,9 +12,9 @@ import org.junit.Test
 
 /**
  * An image that leaves the app (a page in a PDF, the JPEG of a page, "Save the image…") says
- * nothing of itself (P8 of 21c, `feat/document-scanning`): no EXIF (place, camera, date), no XMP,
- * no comment, no other application segment, nothing written after the image; only what its pixels
- * and colours need (JFIF, the ICC profile, Adobe's colour transform).
+ * nothing of itself (P8 of 21c, `archive/document-scanning`): no EXIF (place, camera, date), no
+ * XMP, no comment, no other application segment, nothing written after the image; only what its
+ * pixels and colours need (JFIF, the ICC profile, Adobe's colour transform).
  */
 class ImageMetadataTest {
     private val clean = File("src/pdfboxTest/assets/documentpdf/page-color.jpg").readBytes()

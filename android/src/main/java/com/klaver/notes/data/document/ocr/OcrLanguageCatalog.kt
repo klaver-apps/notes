@@ -14,7 +14,8 @@
  */
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5), app/…/data/OcrLanguage.kt, for Notes
-// (feat/document-scanning, sous-étape 16): the same list of languages and names, each with the size
+// (archive/document-scanning, sous-étape 16): the same list of languages and names, each with the
+// size
 // and the SHA-256 of its file at a pinned commit of tessdata_fast (D12, rule "Réseau" of the work:
 // a fixed URL, a file checked before it is used), instead of the branch `main`.
 

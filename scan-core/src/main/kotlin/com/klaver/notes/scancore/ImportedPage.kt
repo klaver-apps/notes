@@ -15,7 +15,7 @@ import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 
 /*
- * The frame of the page on an imported image (A9 of sous-étape 21b of `feat/document-scanning`, Q1
+ * The frame of the page on an imported image (A9 of sous-étape 21b of `archive/document-scanning`, Q1
  * answered by the user): kept only when it is sure, else the page is the whole image. A photo of the
  * camera is framed by the user, who sees the frame; an image of the gallery is often a page alone
  * (a scan, a screenshot), and the segmentation then found a part of the page, which cut its first

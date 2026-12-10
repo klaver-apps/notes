@@ -38,7 +38,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Images of the tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6,
+ * Images of the tab of a document (sous-étape 18 of `archive/document-scanning`, design P2, P5, P6,
  * P7), on the sample documents, in French, light and dark (desktop/src/screenshots/
  * DocumentViewer_*): the reading mode (pages, zoom, "Edit pages", the panel of the note), the edit
  * button open, the recognized text unfolded, the edition mode (strip grouped PDF / Scanned, page in

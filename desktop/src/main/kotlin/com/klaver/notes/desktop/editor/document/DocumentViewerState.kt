@@ -169,8 +169,8 @@ class ExportRequest(quality: ScanQuality) {
 }
 
 /**
- * The state of the tab of a document (sous-étapes 18 and 19 of `feat/document-scanning`, design P2,
- * P3, P5, P6, P7) apart from its note, which is the one of the editor
+ * The state of the tab of a document (sous-étapes 18 and 19 of `archive/document-scanning`, design
+ * P2, P3, P5, P6, P7) apart from its note, which is the one of the editor
  * ([com.klaver.notes.desktop.editor .NoteEditorState]: title, text, labels, saves, merge): the mode
  * (a document always opens to read), the zoom of the pages, the page chosen, the folds and tabs of
  * the texts, the export being made, the tools of the pages (rotation, colour, "Rework the page" and

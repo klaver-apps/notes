@@ -277,7 +277,7 @@ class LiveUpdateScreenTest {
             row().assertTextEquals("Pixel 7", "Synchronisation…")
             onNodeWithTag(NavigationTags.DEVICE_PROGRESS_PREFIX + pixel.id).assertDoesNotExist()
             // How far it is over all the two devices exchange, and the bar of Ardoise under the
-            // row (C1 of 21f of feat/document-scanning): 12 of 48, 3.2 MB of 40 MB
+            // row (C1 of 21f of archive/document-scanning): 12 of 48, 3.2 MB of 40 MB
             devices.value =
                 listOf(
                     pixel.copy(connected = true, amount = SyncAmount(12, 48, 3_200_000, 40_000_000))

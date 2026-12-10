@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A8 of the final review of `feat/document-scanning`: Apache PDFBox keeps the fonts of the system
- * it found in a cache, `~/.pdfbox.cache` unless told otherwise. The tests tell it a folder of the
- * build (`desktop/build.gradle.kts`), as the app tells it its own cache (`Main.kt`,
+ * A8 of the final review of `archive/document-scanning`: Apache PDFBox keeps the fonts of the
+ * system it found in a cache, `~/.pdfbox.cache` unless told otherwise. The tests tell it a folder
+ * of the build (`desktop/build.gradle.kts`), as the app tells it its own cache (`Main.kt`,
  * `usePdfBoxFontCache`): nothing is written in the home folder of the user.
  */
 class PdfBoxFontCacheTest {

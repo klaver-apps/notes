@@ -7,7 +7,7 @@ import com.klaver.notes.utils.getMimeType
 import java.io.InputStream
 
 /*
- * The files that come into a document from outside (sous-étape 13 of feat/document-scanning, D7):
+ * The files that come into a document from outside (sous-étape 13 of archive/document-scanning, D7):
  * images of the gallery, PDFs, and what another app shares to Notes (`SEND`, `SEND_MULTIPLE`). The
  * files are picked by the selectors of the system (no permission of the storage) and copied among
  * the attachments of Notes (D16); an image is processed as a photo of the camera, a PDF kept as it

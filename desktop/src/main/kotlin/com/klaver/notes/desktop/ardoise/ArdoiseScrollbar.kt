@@ -22,7 +22,7 @@ import kotlin.math.max
  * piste fait défiler d'une page. Rien tant que le contenu tient en entier.
  *
  * The touch counterpart of Commons (`Modifier.verticalScrollbar`, `ArdoiseScrollbar.kt`, moved
- * there by 22b of `feat/document-scanning`) only shows where the scroll goes and is never held:
+ * there by 22b of `archive/document-scanning`) only shows where the scroll goes and is never held:
  * here the mouse holds the thumb, nothing of it to port.
  */
 @Composable

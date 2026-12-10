@@ -126,8 +126,8 @@ import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
- * The editor of a document (sous-étape 09 of `feat/document-scanning`, design M5 B "Pages first",
- * M5 D, M5 E, M9, M10). The editor of a note, whose title, formatted text, labels, color,
+ * The editor of a document (sous-étape 09 of `archive/document-scanning`, design M5 B "Pages
+ * first", M5 D, M5 E, M9, M10). The editor of a note, whose title, formatted text, labels, color,
  * reminders, archive, bin and hiding it keeps whole (in Views: the spans, the formatting and the
  * rules of the synchronisation are those of the notes), with the pages around them in Compose
  * (D18): the band of the pages at the top, the text read from them folded at the bottom, a page

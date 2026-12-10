@@ -39,7 +39,7 @@ import org.junit.Test
 
 /**
  * The tools of the pages of the tab of a document, without the interface (sous-étape 19 of
- * `feat/document-scanning`, design P2 É, P3 A): rotation, colour, "Rework the page" (cancelled,
+ * `archive/document-scanning`, design P2 É, P3 A): rotation, colour, "Rework the page" (cancelled,
  * applied), deletion asked first (an imported PDF whole), "Move to first", the drop of the strip,
  * Alt+arrows; the page chosen follows its page; nothing on a page of a PDF but its deletion,
  * nothing in the bin.

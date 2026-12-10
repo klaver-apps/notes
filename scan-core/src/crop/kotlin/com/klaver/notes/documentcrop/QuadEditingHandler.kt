@@ -16,7 +16,8 @@ package com.klaver.notes.documentcrop
 
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/
 // QuadEditingHandler.kt`, with the handles in the middle of the edges of the design (M3 B of
-// `feat/document-scanning/design/`, sous-étape 11): a handle is a corner (0 to 3) or the middle of
+// `archive/document-scanning/design/`, sous-étape 11): a handle is a corner (0 to 3) or the middle
+// of
 // an edge (4 to 7: top, right, bottom, left), which pulls the whole edge.
 
 import androidx.compose.ui.geometry.Offset

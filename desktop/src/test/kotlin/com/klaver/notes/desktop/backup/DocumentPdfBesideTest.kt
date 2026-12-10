@@ -21,9 +21,9 @@ import org.junit.Test
 
 /**
  * The PDF of a document beside its export as a text on the computer (D29, sous-étape 18 of
- * `feat/document-scanning`, as Android since 15): `<name>.pdf` next to `<name>.md`, in the default
- * quality, its text the one read by the phone; a free name for both; a document whose pages are not
- * here has its text exported and no PDF, counted; a note has none.
+ * `archive/document-scanning`, as Android since 15): `<name>.pdf` next to `<name>.md`, in the
+ * default quality, its text the one read by the phone; a free name for both; a document whose pages
+ * are not here has its text exported and no PDF, counted; a note has none.
  */
 class DocumentPdfBesideTest {
     private val data = MainTestData()

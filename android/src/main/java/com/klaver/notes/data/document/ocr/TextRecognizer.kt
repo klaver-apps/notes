@@ -6,7 +6,7 @@ import java.io.File
 /*
  * What the reading of the text of the pages asks of Tesseract (natives arm64 only, never under
  * Robolectric), behind an interface that the tests on the JVM replace with a fake (sous-étape 12 of
- * feat/document-scanning).
+ * archive/document-scanning).
  */
 
 /** An image whose text is read: an image file of a page, or one page of an imported PDF. */

@@ -5,8 +5,8 @@ const val PDF_TEXT_ENGINE = "pdf"
 
 /**
  * The text of an imported PDF as both apps write it (D36, sous-étapes 13 and 17 of
- * `feat/document-scanning`): [file] holds one page of text a page of the PDF, [partial] when pages
- * have none (scanned elsewhere), left to the OCR of the phone for the search.
+ * `archive/document-scanning`): [file] holds one page of text a page of the PDF, [partial] when
+ * pages have none (scanned elsewhere), left to the OCR of the phone for the search.
  */
 data class PdfImportText(val file: PageTextFile, val partial: Boolean)
 

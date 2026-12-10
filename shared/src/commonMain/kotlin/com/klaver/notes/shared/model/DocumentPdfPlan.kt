@@ -3,8 +3,8 @@ package com.klaver.notes.shared.model
 import com.klaver.notes.shared.sync.AttachmentKind
 
 /**
- * What the PDF of a document is made of (sous-étape 14 of `feat/document-scanning`), in the order
- * of the document: the same rules on both apps, which then make the PDF with the same writer
+ * What the PDF of a document is made of (sous-étape 14 of `archive/document-scanning`), in the
+ * order of the document: the same rules on both apps, which then make the PDF with the same writer
  * (`DocumentPdfWriter`, `scan-core/src/pdfbox/`). The PDF itself is never kept (D3): it is made at
  * the export or at the opening.
  *

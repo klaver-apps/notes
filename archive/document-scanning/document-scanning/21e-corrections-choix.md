@@ -9,7 +9,7 @@
 
 Appliquer les réponses de l'utilisateur : chaque point ci-dessous est une décision prise, à faire telle quelle (pas à rediscuter).
 Pour chaque point qui corrige un comportement : test qui échoue d'abord (règle de `CLAUDE.md`), puis correction ; pour un changement
-d'affichage : images Roborazzi. Les identifiants (`Q3`, `06.1`…) renvoient à `feat/document-scanning/choix-a-valider.md` et aux
+d'affichage : images Roborazzi. Les identifiants (`Q3`, `06.1`…) renvoient à `archive/document-scanning/choix-a-valider.md` et aux
 sections « Choix à vérifier » des sous-étapes.
 
 ## À lire avant de commencer
@@ -17,7 +17,7 @@ sections « Choix à vérifier » des sous-étapes.
 1. `CLAUDE.md`, `AGENTS.md`, la spec (`../document-scanning.md`, « Suivi des sous-étapes » et « Règles apprises en route » de la
    dernière « Reprise de l'orchestration »).
 2. Ce fichier, puis pour chaque point de ton lot la ligne d'origine dans le fichier de sa sous-étape (« Choix à vérifier ») ou dans
-   `feat/document-scanning/tests-manuels.md` (« Questions à trancher », Q1–Q17), et `../choix-a-valider.md`.
+   `archive/document-scanning/tests-manuels.md` (« Questions à trancher », Q1–Q17), et `../choix-a-valider.md`.
 3. `docs/agent/documents-scan.md` et les pages de `docs/agent/` du sujet touché.
 
 ## Lot A · Android (`opus` / `high`)

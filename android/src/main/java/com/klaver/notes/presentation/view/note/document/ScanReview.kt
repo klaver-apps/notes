@@ -73,7 +73,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
  * The review of the pages at the end of a scan (design M4 A, sous-étape 11 of
- * `feat/document-scanning`): the page chosen in large, "2 / 3" above it (on an imported PDF, the
+ * `archive/document-scanning`): the page chosen in large, "2 / 3" above it (on an imported PDF, the
  * page of it most in view, which "Delete" takes out alone: P9 of 21c), its tools under it (left,
  * right, crop, colour, delete: [PageTools]; a page opened in the editor has "Edit" to reach them),
  * the band of all the pages of the document (touch to choose, touch and hold then drag to change

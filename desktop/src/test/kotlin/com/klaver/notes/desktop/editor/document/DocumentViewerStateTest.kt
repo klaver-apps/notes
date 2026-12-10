@@ -37,7 +37,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The viewer of a document without the interface (sous-étape 18 of `feat/document-scanning`), on
+ * The viewer of a document without the interface (sous-étape 18 of `archive/document-scanning`), on
  * the sample documents: its pages (a PDF counts each of its pages), its mode, its zoom, and its
  * exports with the fakes of the file dialogs and of the default application: the PDF opened is a
  * file of the private folder only, "Export as PDF" asks the quality (or not), the PDF written holds

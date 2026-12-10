@@ -4,7 +4,7 @@ package com.klaver.notes.shared.sync.engine
  * How far a synchronisation is, over everything the two devices exchange in both directions since
  * they were last up to date: the notes (and the notes deleted for good) and the files, counted one
  * by one in [done] and [total], and the bytes of these files. For the screens: "12 of 48 · 3.2 MB
- * of 40 MB" and a bar (C1 of 21f of `feat/document-scanning`).
+ * of 40 MB" and a bar (C1 of 21f of `archive/document-scanning`).
  *
  * Both devices count the same things, each from its side ([SyncSession.amount]): what it sends,
  * what it receives, and what the other device told it is still to come

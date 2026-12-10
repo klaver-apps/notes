@@ -49,7 +49,7 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
 /**
- * The scan of a document on the phone (sous-étape 10 of `feat/document-scanning`), with what the
+ * The scan of a document on the phone (sous-étape 10 of `archive/document-scanning`), with what the
  * tests on the JVM replace: the segmentation of LiteRT on reference photos, OpenCV Android,
  * CameraX. Pixel 7 only (arm64).
  *

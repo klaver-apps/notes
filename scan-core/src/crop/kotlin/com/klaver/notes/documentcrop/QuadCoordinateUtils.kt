@@ -15,7 +15,7 @@
 package com.klaver.notes.documentcrop
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/QuadCoordinateUtils.kt`,
-// unchanged but its package (sous-étape 11 of `feat/document-scanning`).
+// unchanged but its package (sous-étape 11 of `archive/document-scanning`).
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize

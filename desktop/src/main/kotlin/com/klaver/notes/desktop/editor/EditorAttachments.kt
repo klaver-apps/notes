@@ -1012,7 +1012,7 @@ internal fun ImportProgress(progress: Pair<Int, Int>?, ink: Color) {
             style = ArdoiseTheme.textStyles.subtext,
             color = ink,
         )
-        // The bar of Ardoise (A10 of the final review of feat/document-scanning): the accent on
+        // The bar of Ardoise (A10 of the final review of archive/document-scanning): the accent on
         // its track, without the gap nor the stop point of Material 3
         ArdoiseProgressIndicator(
             label,
@@ -1091,7 +1091,7 @@ internal fun AttachmentDialogs(controller: AttachmentsController, onClosed: () -
  * The target is the same object for as long as the note is shown: Compose keeps for the whole drag
  * the targets that said they take the files when it started, and a target made again by a
  * recomposition (the note shown under the files, [onHover]) would be a new node no one asked, the
- * window then refusing the files (P6 of 21c, `feat/document-scanning`).
+ * window then refusing the files (P6 of 21c, `archive/document-scanning`).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

@@ -24,10 +24,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 
 /**
- * A restored backup keeps the order of its labels (22b, L4 of `feat/document-scanning`): the Pixel
- * 7 made anew and given its own backup back showed its labels in another order. The labels were
- * read from the backup in the order of their rows, not in their own order, and numbered again in
- * that order.
+ * A restored backup keeps the order of its labels (22b, L4 of `archive/document-scanning`): the
+ * Pixel 7 made anew and given its own backup back showed its labels in another order. The labels
+ * were read from the backup in the order of their rows, not in their own order, and numbered again
+ * in that order.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])

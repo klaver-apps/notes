@@ -533,7 +533,7 @@ private fun NoteEditorScreen(
                         .focusable()
                         .fileDropTarget(
                             // A document takes files as pages: the zone of its tab (P4 A of
-                            // feat/document-scanning, `DocumentDropZones`), not as attachments
+                            // archive/document-scanning, `DocumentDropZones`), not as attachments
                             enabled =
                                 controller != null &&
                                     editable &&

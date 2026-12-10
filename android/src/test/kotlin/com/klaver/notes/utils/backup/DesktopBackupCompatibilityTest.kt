@@ -69,8 +69,8 @@ import org.robolectric.shadows.ShadowEnvironment
  *   once it has restored the first file; restored here, it must give [dataset] back, note for note
  *   (Android → PC → Android), each note with the identity it had in the first file.
  *
- * The dataset holds a document (`feat/document-scanning`, sous-étape 07): its pages, the files of
- * its pages and the text read from them make the same trip.
+ * The dataset holds a document (`archive/document-scanning`, sous-étape 07): its pages, the files
+ * of its pages and the text read from them make the same trip.
  *
  * To make the files again after a change of the dataset or of the format (both committed):
  * ```
@@ -356,10 +356,10 @@ class DesktopBackupCompatibilityTest {
     }
 
     /**
-     * A document with every kind of entry (`feat/document-scanning`): a page scanned and read (with
-     * the place of its words), a page worked again since its text was read (to read again), an
-     * image kept as it is and never read, an imported PDF of three pages whose last one has no text
-     * yet.
+     * A document with every kind of entry (`archive/document-scanning`): a page scanned and read
+     * (with the place of its words), a page worked again since its text was read (to read again),
+     * an image kept as it is and never read, an imported PDF of three pages whose last one has no
+     * text yet.
      */
     private fun document(images: File?, files: File?) =
         note(

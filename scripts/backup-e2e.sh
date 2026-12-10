@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Essais de bout en bout des sauvegardes entre le Pixel 7 de test et l'app PC (sous-étape 15) :
 # une sauvegarde du téléphone restaurée par le PC, et une sauvegarde du PC restaurée par le
-# téléphone, sans perte. Avec des documents (feat/document-scanning, sous-étape 07) : un document
+# téléphone, sans perte. Avec des documents (archive/document-scanning, sous-étape 07) : un document
 # scanné sur le téléphone (deux pages lues, un PDF importé de trois pages) et un document fait sur
 # le PC (une page lue, un PDF de deux pages) vont dans les sauvegardes avec les fichiers de leurs
 # pages et leurs textes, et en reviennent entiers ; un document que le téléphone a changé depuis
@@ -205,7 +205,7 @@ print("%d notes identiques, mêmes identités" % len(notes_a))
 PY
 }
 
-# --- Documents (feat/document-scanning) ---
+# --- Documents (archive/document-scanning) ---
 
 # pages_to_read <dump> : les pages des documents qui attendent leur texte (comme NotePage.needsText)
 pages_to_read() {

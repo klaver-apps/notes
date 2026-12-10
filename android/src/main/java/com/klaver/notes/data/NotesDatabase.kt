@@ -365,7 +365,8 @@ abstract class NotesDatabase : RoomDatabase() {
                     getCurrentDatabaseName(context, dataInPublic),
                 )
                 // The oldest database the app updates is the version 15 (the one of the oldest
-                // version installed, 22b of feat/document-scanning): the migrations of before are
+                // version installed, 22b of archive/document-scanning): the migrations of before
+                // are
                 // gone. An older one fails to open, saying which migration is missing, and is kept
                 // as it is: never a destructive migration
                 .addMigrations(Migration16)

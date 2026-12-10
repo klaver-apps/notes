@@ -18,7 +18,7 @@ Les pages sont gardées en haute qualité fixe dans les pièces jointes du docum
 1. `CLAUDE.md`, `AGENTS.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D3, D16, D18, D19, D26, D31, D34, « Règles du chantier » (code repris,
    rien qui contourne Notes, permissions, Pixel 7), « Risques » (natifs `arm64`).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (caméra, états), `docs/agent/documents-scan.md` (module
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (caméra, états), `docs/agent/documents-scan.md` (module
    de 03, API des pages de 04, éditeur de 09).
 4. FairScan (`~/projects/android-apps/not-our-apps/FairScan/app/src/main/java/org/fairscan/app/`) :
    - écran : `ui/screens/camera/` (`CameraScreen`, `CameraViewModel`, `CameraPreview`, `CameraUiState`, `QuadStabilizer`),

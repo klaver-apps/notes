@@ -29,7 +29,7 @@ const val DOCUMENT_QUALITY_TAG = "settings-document-quality"
 const val DOCUMENT_ASK_QUALITY_TAG = "settings-document-ask-quality"
 
 /**
- * "Documents" (sous-étape 18 of `feat/document-scanning`, design P5 C, R3; Android: the section
+ * "Documents" (sous-étape 18 of `archive/document-scanning`, design P5 C, R3; Android: the section
  * Documents, M8 A): the default quality of "Export as PDF" and "Open with the default app", under
  * the key of Android, and whether the PC asks for it at each export.
  */

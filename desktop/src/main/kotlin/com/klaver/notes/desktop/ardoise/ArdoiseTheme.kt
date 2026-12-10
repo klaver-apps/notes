@@ -140,7 +140,7 @@ val ArdoiseSheetShape: Shape =
 
 /**
  * L'accent du thème, pour une zone qui prend les couleurs sombres quel que soit le thème (la photo
- * du recadrage, sous-étape 19 de `feat/document-scanning`) : `ardoiseColors(true, …, accent)`.
+ * du recadrage, sous-étape 19 de `archive/document-scanning`) : `ardoiseColors(true, …, accent)`.
  */
 val LocalArdoiseAccent = staticCompositionLocalOf { DefaultArdoiseAccent }
 

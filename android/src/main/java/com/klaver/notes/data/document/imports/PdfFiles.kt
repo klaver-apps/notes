@@ -12,7 +12,7 @@ import java.io.File
 import java.io.IOException
 
 /*
- * What the documents ask of a PDF imported (sous-étape 13 of feat/document-scanning): its number of
+ * What the documents ask of a PDF imported (sous-étape 13 of archive/document-scanning): its number of
  * pages and the text of each page (D36, read with pdfbox-android), and the image of a page
  * (`PdfRenderer` of the system, natives that Robolectric doesn't have: the tests replace it). The
  * PDF itself is never changed (D4).

@@ -9,7 +9,7 @@ import com.klaver.notes.shared.model.NotePage
 
 /**
  * The crop of a page being made on the phone (design M3 B, sous-étape 11 of
- * `feat/document-scanning`): its photo, and its frame and rotation as the screen shows them, the
+ * `archive/document-scanning`): its photo, and its frame and rotation as the screen shows them, the
  * same as on the computer ([PageFrame], shared with the crop of the PC since the sous-étape 19).
  *
  * @property page the page cropped, as it was when the crop opened

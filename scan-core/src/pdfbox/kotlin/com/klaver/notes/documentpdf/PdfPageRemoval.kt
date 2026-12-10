@@ -1,6 +1,7 @@
 package com.klaver.notes.documentpdf
 
-// ONE SOURCE FOR BOTH APPS, as DocumentPdfWriter.kt (P9 of 21c of feat/document-scanning): compiled
+// ONE SOURCE FOR BOTH APPS, as DocumentPdfWriter.kt (P9 of 21c of archive/document-scanning):
+// compiled
 // by :android over pdfbox-android and by :desktop over Apache PDFBox. Never import a class of
 // PDFBox here: add its alias to both PdfBoxLibrary.kt.
 
@@ -8,7 +9,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * "Delete" on a page of an imported PDF (P9 of 21c of `feat/document-scanning`): the PDF written
+ * "Delete" on a page of an imported PDF (P9 of 21c of `archive/document-scanning`): the PDF written
  * again without that page, the same on both apps. The file kept by the app is never changed: the
  * PDF written here is a new file, which the entry names instead (`withPdfPageRemoved` of the module
  * shared).

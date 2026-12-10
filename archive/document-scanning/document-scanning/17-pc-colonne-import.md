@@ -16,7 +16,7 @@ Sur l'app PC, selon le design :
 
 1. `CLAUDE.md` (règles impératives du PC, commandes), `AGENTS.md` (« Main screen of the Linux app », « Hidden notes », « Attachments »).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D6, D7, D10, D16, D25, D36, « Règles du chantier » (notes masquées, PC).
-3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (menu, carte, import, états du PC),
+3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (menu, carte, import, états du PC),
    `docs/agent/documents-scan.md` (modèle, API du PC de 04, notes de 05, PDFBox de 14).
 4. `docs/agent/desktop-ecran-principal.md`, `desktop-regles.md` (Ardoise, `SystemFormats`, dossier d'essai), `desktop-pieces-jointes.md`,
    `desktop-notes-masquees-verrouillage.md`.

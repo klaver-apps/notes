@@ -15,7 +15,7 @@ rien**, sauf son rapport. Il écrit `22-rapport-revue.md` dans ce dossier.
    chantier.
 3. Ce fichier, puis **chaque** fichier de sous-étape (01 à 21) : tâches, conditions de succès, « Notes du sous-agent », « Choix à
    vérifier ».
-4. `feat/document-scanning/design/design.md`, `docs/agent/documents-scan.md` et les pages de `docs/agent/` touchées par le chantier.
+4. `archive/document-scanning/design/design.md`, `docs/agent/documents-scan.md` et les pages de `docs/agent/` touchées par le chantier.
 5. Le code : `git log` depuis le commit `f758618b` (la spec) dans Notes, et sur `klaver` dans `../commons` pour la même période ; puis les
    fichiers changés.
 

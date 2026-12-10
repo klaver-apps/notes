@@ -123,8 +123,8 @@ const val REWORK_COLOR_TAG = "document-rework-color-"
 const val REWORK_RESULT_TAG = "document-rework-result"
 
 /**
- * "Rework the page" in the tab of a document (sous-étape 19 of `feat/document-scanning`, design P3
- * A), in place of the strip and the page of the edition mode: a bar (close, "Rework page 2 ·
+ * "Rework the page" in the tab of a document (sous-étape 19 of `archive/document-scanning`, design
+ * P3 A), in place of the strip and the page of the edition mode: a bar (close, "Rework page 2 ·
  * original photo", "Cancel", "Apply"), the photo of the page on a dark stage with its frame
  * (handles at the corners and in the middle of the edges, as on the phone; the loupe near the
  * pointer while a handle is held), and a panel of 260 dp: "Detect" and "Whole image", the rotation,

@@ -202,7 +202,7 @@ fun NavigationMenu(
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.LISTS),
                 )
-                // After Lists (D6 of feat/document-scanning)
+                // After Lists (D6 of archive/document-scanning)
                 ArdoiseNavRow(
                     text = stringResource(Res.string.documents),
                     icon = NotesIcons.Document,
@@ -361,7 +361,7 @@ fun NavigationMenu(
                         )
                         syncingAmount(device)?.let { amount ->
                             // Over all the two devices exchange (C1 of 21f of
-                            // feat/document-scanning), under the row of the device
+                            // archive/document-scanning), under the row of the device
                             ArdoiseProgressIndicator(
                                 label = stringResource(Res.string.sync_progress),
                                 linear = true,

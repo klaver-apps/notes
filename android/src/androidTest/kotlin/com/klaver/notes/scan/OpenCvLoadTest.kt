@@ -17,7 +17,7 @@ import org.opencv.core.Scalar
 
 /**
  * OpenCV Android loads on the phone (arm64 only, not under Robolectric) and runs the image
- * processing of `:scan-core` (feat/document-scanning, sous-étape 03).
+ * processing of `:scan-core` (archive/document-scanning, sous-étape 03).
  */
 @RunWith(AndroidJUnit4::class)
 class OpenCvLoadTest {

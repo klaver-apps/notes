@@ -56,10 +56,10 @@ const val PAGE_NUMBER_FIELD_TAG = "page-number-field"
 
 /**
  * "Page 3 of 12" of a reader of pages, which is a field as in the basic viewers of PDF (P13 of 21c
- * of `feat/document-scanning`, asked by the user): a click on it (or Ctrl+G, [editing] set by the
- * screen) opens the field on the page [shown], its number selected; a number and Enter go to that
- * page ([onGo], within 1 and [count]: a number beyond the last page goes to the last one, 0 to the
- * first), Escape or a click elsewhere leave it as it was ([onEditing] `false`). Only digits are
+ * of `archive/document-scanning`, asked by the user): a click on it (or Ctrl+G, [editing] set by
+ * the screen) opens the field on the page [shown], its number selected; a number and Enter go to
+ * that page ([onGo], within 1 and [count]: a number beyond the last page goes to the last one, 0 to
+ * the first), Escape or a click elsewhere leave it as it was ([onEditing] `false`). Only digits are
  * typed, as many as [count] has.
  */
 @Composable

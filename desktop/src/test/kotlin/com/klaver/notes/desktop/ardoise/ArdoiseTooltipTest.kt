@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * P17 of 21c (`feat/document-scanning`): a tooltip of the PC is beside its component, centred on
+ * P17 of 21c (`archive/document-scanning`): a tooltip of the PC is beside its component, centred on
  * it, never over it. Placed near the pointer (the default of `TooltipArea`), it was moved up over
  * the pointer at the bottom of the window and took the clicks of the button.
  */

@@ -35,10 +35,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * P15 of 21c (`feat/document-scanning`, asked by the user: "on a 21:9 screen in full screen the PDF
- * is much too zoomed"; "make the zone of text at the right of the document resizable"; "always fold
- * the recognized text by default"): in a wide window a page is no wider than an A4 page at 100 % at
- * first, the button of the zoom gives it the whole width; the panel of the note is resized by
+ * P15 of 21c (`archive/document-scanning`, asked by the user: "on a 21:9 screen in full screen the
+ * PDF is much too zoomed"; "make the zone of text at the right of the document resizable"; "always
+ * fold the recognized text by default"): in a wide window a page is no wider than an A4 page at 100
+ * % at first, the button of the zoom gives it the whole width; the panel of the note is resized by
  * dragging its edge, between bounds, and keeps its width (the settings, every tab); "Recognized
  * text of the pages" is folded whenever a document is opened.
  */

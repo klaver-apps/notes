@@ -39,7 +39,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * "Credits and licenses" of the PC (sous-étape 20b of `feat/document-scanning`): the row of the
+ * "Credits and licenses" of the PC (sous-étape 20b of `archive/document-scanning`): the row of the
  * settings opens the page, which lists the components of the Linux app from the credits of
  * `:shared` and opens the full text of each license and notice (the same files as Android); the row
  * of the sources only once their address exists. Images light and dark

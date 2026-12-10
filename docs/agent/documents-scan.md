@@ -4,7 +4,7 @@
 
 Chantier en cours : un troisième type de note, **Document** (scan au téléphone, import d'images et de PDF, export PDF), qui reprend
 le code de [FairScan](https://github.com/pynicolas/FairScan) v2.4.0 (commit `1f0fce5`). Spec, décisions (D1 à D37) et une page par
-sous-étape : `feat/document-scanning/document-scanning.md` et `feat/document-scanning/document-scanning/`. Chaque sous-étape met
+sous-étape : `archive/document-scanning/document-scanning.md` et `archive/document-scanning/document-scanning/`. Chaque sous-étape met
 cette page à jour.
 
 La page suit l'ordre des sous-étapes, pas celui des sujets : build et module d'images (02, 03), modèle (04), écrans d'Android
@@ -446,7 +446,7 @@ pages ? », et laissait un document sans page) : **les deux apps ne retirent que
 
 ## Onglet et cartes sur Android (sous-étape 08)
 
-> Dans le code depuis la sous-étape 08. Design : M1 et M11 de `feat/document-scanning/design/`. Code :
+> Dans le code depuis la sous-étape 08. Design : M1 et M11 de `archive/document-scanning/design/`. Code :
 > `res/layout/overview_tabs.xml`, `NotesOverviewFragment`, `OverviewPageFragment`, `NotesViewModel`, `MainActivity`
 > (`setFabType`, `startNewNote`, `startNewDocument`), `presentation/view/main/` (`BaseNoteVH`, `DocumentCards.kt`,
 > `NewDocumentBottomSheet`), `res/layout/recycler_base_note.xml`. Test : `DocumentsTabTest` (images Roborazzi
@@ -531,7 +531,7 @@ export JAVA_HOME=~/android-studio/jbr
 
 ## Éditeur de document sur Android (sous-étape 09)
 
-> Dans le code depuis la sous-étape 09. Design : M5 B, D, E, M9, M10 de `feat/document-scanning/design/`. Code :
+> Dans le code depuis la sous-étape 09. Design : M5 B, D, E, M9, M10 de `archive/document-scanning/design/`. Code :
 > `presentation/activity/note/EditDocumentActivity.kt`, `presentation/view/note/document/` (`DocumentPagesUi.kt`,
 > `DocumentPageViewer.kt`, `DocumentEditorTexts.kt`), `presentation/view/note/action/AddPagesBottomSheet.kt`. Tests :
 > `DocumentEditorTest` (modèle, synchro, actions), `DocumentEditorScreenshotTest` (images Roborazzi
@@ -1030,7 +1030,7 @@ lecteur si l'app est à l'écran.
   ARGB_8888. L'orientation EXIF n'est pas lue (la page montrée ne l'applique pas non plus).
 - Texte : `getUTF8Text()` entier (tous les mots, lignes et paragraphes de Tesseract) ; mots de la couche de texte :
   ceux de confiance > 50, avec la boîte de leur ligne (règle de FairScan, `OcrTextBox`).
-- Mesures sur le Pixel 7 : voir les notes de la sous-étape 12 (`feat/document-scanning/document-scanning/12-android-ocr.md`).
+- Mesures sur le Pixel 7 : voir les notes de la sous-étape 12 (`archive/document-scanning/document-scanning/12-android-ocr.md`).
 
 ### Éditeur (M10 B)
 
@@ -1811,7 +1811,7 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
 ## Colonne, cartes et import sur le PC (sous-étape 17)
 
 > Dans le code depuis la sous-étape 17. Design : P1 (A en grille, C en liste), P4 A, P7, Q6 de
-> `feat/document-scanning/design/`. Code : `desktop/…/main/` (`NavigationMenu` : `NavigationTags.DOCUMENTS` ; `ColumnHeader` :
+> `archive/document-scanning/design/`. Code : `desktop/…/main/` (`NavigationMenu` : `NavigationTags.DOCUMENTS` ; `ColumnHeader` :
 > `ImportButton`, `IMPORT_DOCUMENTS_TAG` ; `MainScreen` : onglets des notes masquées `HIDDEN_TYPE_TABS_TAG`, état vide ;
 > `NoteCard` : `DocumentBanner`, `DocumentRow`, `DocumentText` ; `DocumentCards.kt` : `DocumentCardTexts`, `cardPage` ;
 > `DocumentDrop.kt` : `DocumentDropZones` ; `Thumbnails.pdfKey` ; `MainModel` : `importDocument`, `addToDocument`,
@@ -1940,7 +1940,7 @@ export JAVA_HOME=~/android-studio/jbr
 
 ## Visionneuse et export sur le PC (sous-étape 18)
 
-> Dans le code depuis la sous-étape 18. Design : P2 (L et É), P5 (⋮, B, C), P6, P7 de `feat/document-scanning/design/`. Code :
+> Dans le code depuis la sous-étape 18. Design : P2 (L et É), P5 (⋮, B, C), P6, P7 de `archive/document-scanning/design/`. Code :
 > `desktop/…/editor/document/` (`DocumentViewerState` : modèle de la visionneuse, `viewerPages`, `groups` ; `DocumentViewer.kt` :
 > l'onglet ; `DocumentPageImages` : les pages dessinées ; `DocumentExportDialog.kt`) ; `desktop/…/scan/DocumentExports.kt`
 > (`DocumentExports`, `DocumentSettings`, `DocumentExportResult`) ; `settings/DocumentSettingsSection.kt` ; `EditorTabs`
@@ -2103,7 +2103,7 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 ## Retravail des pages sur le PC (sous-étape 19)
 
 > Dans le code depuis la sous-étape 19. Design : P2 É (outils de la page), P3 A (retravail dans l'onglet), D10, D25 de
-> `feat/document-scanning/design/`. Code : `desktop/…/scan/DocumentReworks.kt` (`DocumentReworks`, `ReworkResult`,
+> `archive/document-scanning/design/`. Code : `desktop/…/scan/DocumentReworks.kt` (`DocumentReworks`, `ReworkResult`,
 > `ReworkPhoto`), `desktop/…/editor/document/` (`PageReworkState`, `PageReworkView.kt`, `DocumentViewerState` : `rotate`,
 > `setColorMode`, `startRework`, `applyRework`, `requestDelete`, `moveToFirst`, `drop`, `moveBy` ; `DocumentViewer.kt` :
 > `PageTools`, `StripMenu`, glisser de `PageStrip`), `desktop/…/data/DocumentPages.reworkProcessed`, commande d'essai
