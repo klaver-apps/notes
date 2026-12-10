@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Construit le paquet .deb de l'app PC à partir du dépôt actuel, puis l'installe avec apt
-# (sudo demandé par apt). À lancer soi-même : jamais par un agent (installation du paquet).
+# Builds the .deb package of the Linux app from the current repository, then installs it with apt
+# (sudo asked by apt). To be run by yourself: never by an agent (package installation).
 #
-# L'app en cours est fermée avant l'installation, puis relancée après, comme elle était (avec sa
-# fenêtre, ou seulement dans la barre système).
+# The running app is closed before the installation, then restarted after, as it was (with its
+# window, or only in the system tray).
 #
-# Usage : scripts/install-desktop-deb.sh [--no-build] [--no-quit] [--no-restart]
-#   --no-build    installe le dernier .deb déjà construit, sans relancer Gradle
-#   --no-quit     ne ferme pas l'app en cours avant l'installation (ni ne la relance)
-#   --no-restart  ferme l'app en cours mais ne la relance pas après l'installation
+# Usage: scripts/install-desktop-deb.sh [--no-build] [--no-quit] [--no-restart]
+#   --no-build    installs the latest .deb already built, without running Gradle again
+#   --no-quit     does not close the running app before the installation (nor restart it)
+#   --no-restart  closes the running app but does not restart it after the installation
 set -euo pipefail
 
 build=1
@@ -34,14 +34,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 if [ "$build" = 1 ]; then
-  # JDK d'Android Studio pour Gradle ; le paquet cherche seul le JDK avec jlink/jpackage (mise),
-  # ou NOTES_PACKAGE_JDK s'il est défini.
+  # Android Studio's JDK for Gradle; the package finds the JDK with jlink/jpackage by itself (mise),
+  # or NOTES_PACKAGE_JDK if it is set.
   export JAVA_HOME="${JAVA_HOME_GRADLE:-$HOME/android-studio/jbr}"
   echo "==> Construction du paquet (./gradlew :desktop:packageDebian)"
   ./gradlew :desktop:packageDebian
 fi
 
-# Le plus récent des .deb construits (la version est celle d'`app.versionName`)
+# The most recent of the built .deb files (the version is the one of `app.versionName`)
 deb="$(ls -t desktop/build/package/notes-desktop_*_amd64.deb 2>/dev/null | head -n 1 || true)"
 if [ -z "$deb" ]; then
   echo "Aucun .deb dans desktop/build/package/ (lancer sans --no-build)." >&2
@@ -51,8 +51,8 @@ deb="$root/$deb"
 echo "==> Paquet : $deb"
 dpkg-deb --field "$deb" Package Version
 
-# Fermer l'app en cours (sans toucher à rien d'autre) pour que les fichiers soient remplacés proprement,
-# en notant si elle tournait et si sa fenêtre était ouverte, pour la relancer pareil après
+# Close the running app (without touching anything else) so that the files are replaced cleanly,
+# noting whether it was running and whether its window was open, to restart it the same way after
 was_running=0
 had_window=0
 if [ "$quit" = 1 ] && command -v notes-desktop > /dev/null 2>&1; then
@@ -63,7 +63,7 @@ if [ "$quit" = 1 ] && command -v notes-desktop > /dev/null 2>&1; then
     fi
     echo "==> Fermeture de l'app en cours"
     notes-desktop --control quit > /dev/null 2>&1 || true
-    # Attendre qu'elle soit vraiment arrêtée (dossier de données libéré), 15 s au plus
+    # Wait until it has really stopped (data folder released), 15 s at most
     for _ in $(seq 30); do
       notes-desktop --control ping > /dev/null 2>&1 || break
       sleep 0.5
@@ -71,14 +71,14 @@ if [ "$quit" = 1 ] && command -v notes-desktop > /dev/null 2>&1; then
   fi
 fi
 
-# --reinstall : réinstalle aussi quand la version est la même que celle déjà installée
+# --reinstall: also reinstalls when the version is the same as the one already installed
 echo "==> Installation (sudo apt install)"
 sudo apt install --reinstall -y "$deb"
 
 echo "==> Installé : $(dpkg-query -W -f='${Package} ${Version}\n' notes-desktop)"
 
-# Relancer l'app si elle tournait avant, détachée du terminal : avec sa fenêtre si elle était ouverte,
-# sinon dans la barre système seulement (--background, comme au démarrage de la session)
+# Restart the app if it was running before, detached from the terminal: with its window if it was
+# open, otherwise in the system tray only (--background, as at session startup)
 if [ "$was_running" = 1 ] && [ "$restart" = 1 ]; then
   if [ "$had_window" = 1 ]; then
     echo "==> Relance de l'app (avec sa fenêtre)"

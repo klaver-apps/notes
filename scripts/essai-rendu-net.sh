@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Essai à l'œil du rendu de la fenêtre de l'app PC (sous-étape 24b) : une variante par commande,
-# chacune sur son propre dossier d'essai neuf (/tmp/notes-net-<variante>, jeu de notes d'essai,
-# sans réseau), avec le JBR 21.0.11 du paquet (celui de `mise`), sinon celui d'Android Studio.
+# Eye check of the rendering of the Linux app's window (sous-étape 24b): one variant per command,
+# each on its own fresh trial folder (/tmp/notes-net-<variant>, trial note set, no network), with
+# the JBR 21.0.11 of the package (the one from `mise`), otherwise Android Studio's.
 #
-#   scripts/essai-rendu-net.sh <variante> [options de notes-desktop…]
+#   scripts/essai-rendu-net.sh <variant> [notes-desktop options…]
 #
-#   0  sans échelle (avant la 24b) : X11 par XWayland à l'échelle 1 (agrandie et floue si KWin agrandit
-#      les applications X11, petite et nette sinon)
-#   1  Wayland natif (WLToolkit du JBR, --window-system wayland) : dessinée ×2, réduite par KWin, barre
-#      de titre de KWin ; Compose dessiné par le processeur dans une fenêtre Swing (lent en grand)
-#   3  l'app par défaut : X11 par XWayland, contenu agrandi à l'échelle du bureau (XSETTINGS) quand KDE
-#      laisse les applications X11 « se mettre à l'échelle elles-mêmes » (réglage du bureau, changé
-#      par l'utilisateur, pas par ce script) ; sinon comme la 0
+#   0  no scaling (before 24b): X11 through XWayland at scale 1 (enlarged and blurry if KWin scales
+#      X11 applications, small and sharp otherwise)
+#   1  native Wayland (the JBR's WLToolkit, --window-system wayland): drawn ×2, shrunk by KWin, KWin
+#      title bar; Compose drawn by the CPU in a Swing window (slow when large)
+#   3  the default app: X11 through XWayland, content enlarged to the desktop scale (XSETTINGS) when
+#      KDE lets X11 applications "scale themselves" (desktop setting, changed by the user, not by
+#      this script); otherwise like 0
 #
-# Deux variantes peuvent tourner en même temps (dossiers différents) pour les comparer côte à
-# côte. Quitter avec Ctrl+Q (fermer la fenêtre laisse l'app dans la barre système). Le journal
-# de chaque variante : /tmp/notes-net-<variante>/logs/notes-desktop.log.
+# Two variants can run at the same time (different folders) to compare them side by side.
+# Quit with Ctrl+Q (closing the window leaves the app in the system tray). The log of each
+# variant: /tmp/notes-net-<variant>/logs/notes-desktop.log.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -38,7 +38,7 @@ if [[ ! -x $launcher ]]; then
     ./gradlew -q :desktop:launcher
 fi
 
-# Le JBR du paquet si `mise` l'a (barre de titre de KWin et glisser-déposer sous Wayland)
+# The package's JBR if `mise` has it (KWin title bar and drag and drop under Wayland)
 jbr=$(ls -d "$HOME"/.local/share/mise/installs/java/jetbrains-21.0.11-* 2>/dev/null | head -1 || true)
 script=$launcher
 if [[ -n $jbr && -x $jbr/bin/java ]]; then
@@ -48,7 +48,7 @@ if [[ -n $jbr && -x $jbr/bin/java ]]; then
     chmod +x "$script"
 fi
 
-# Un dossier d'essai neuf à chaque fois (seulement s'il porte la marque d'un dossier d'essai)
+# A fresh trial folder every time (only if it carries the mark of a trial folder)
 dir=/tmp/notes-net-$variant
 if [[ -e $dir ]]; then
     if [[ -f $dir/.notes-trial ]]; then
@@ -59,8 +59,8 @@ if [[ -e $dir ]]; then
     fi
 fi
 
-# Variante 3 : le réglage de KDE est-il actif ? Actif, l'écran X a la taille réelle de l'écran
-# (3440×1440) et Xft.dpi devrait valoir 96 × l'échelle (110) ; sinon 2991×1252 et 96
+# Variant 3: is the KDE setting active? When active, the X screen has the real size of the screen
+# (3440×1440) and Xft.dpi should be 96 × the scale (110); otherwise 2991×1252 and 96
 if [[ $variant == 3 ]] && command -v xdpyinfo >/dev/null; then
     screen=$(xdpyinfo | awk '/dimensions:/ {print $2}')
     dpi=$(xrdb -query 2>/dev/null | awk '/Xft.dpi/ {print $2}')

@@ -1,19 +1,19 @@
-"""Faux Plasma sur un bus D-Bus privé (sous-étape 17b ; repris par scripts/sync-e2e.sh --window) :
-StatusNotifierWatcher (rôle de kded) et hôte de la barre système (rôle de plasmashell), qui se comporte
-comme Plasma 6.3.6 :
+"""Fake Plasma on a private D-Bus bus (sous-étape 17b; reused by scripts/sync-e2e.sh --window):
+StatusNotifierWatcher (role of kded) and system tray host (role of plasmashell), which behaves
+like Plasma 6.3.6:
 
-- statusnotifieritemsource.cpp : chaque signal New* relance un GetAll asynchrone après 10 ms (un seul à la
-  fois, un autre derrière s'il en arrive pendant) ;
-- dbusmenuimporter.cpp : LayoutUpdated → GetLayout(id, 1, []) asynchrone (minuterie 0 ms, regroupé) ;
-  ouverture du menu : AboutToShow(0) puis Event(0, "opened"), fermeture : Event(0, "closed").
+- statusnotifieritemsource.cpp: each New* signal triggers an asynchronous GetAll after 10 ms (only one at
+  a time, another one queued behind if some arrive meanwhile);
+- dbusmenuimporter.cpp: LayoutUpdated → asynchronous GetLayout(id, 1, []) (0 ms timer, coalesced);
+  opening the menu: AboutToShow(0) then Event(0, "opened"), closing: Event(0, "closed").
 
-Il appelle aussi tout le reste de l'interface (Introspect, Get, GetGroupProperties, GetProperty,
+It also calls all the rest of the interface (Introspect, Get, GetGroupProperties, GetProperty,
 EventGroup, AboutToShowGroup, ContextMenu, Scroll, SecondaryActivate, ProvideXdgActivationToken, Ping),
-vérifie le type de chaque réponse (GLib refuse une réponse au mauvais type) et note dans un fichier JSON
-lines chaque appel (durée, taille de la réponse, erreur) et chaque signal reçu. Jamais sur le bus de la
-session : l'adresse du bus est un argument.
+checks the type of each reply (GLib rejects a reply of the wrong type) and records in a JSON lines file
+each call (duration, reply size, error) and each signal received. Never on the session bus: the bus
+address is an argument.
 
-    python3 -I fake_plasma.py <adresse du bus> <journal.jsonl> [secondes entre deux ouvertures du menu]
+    python3 -I fake_plasma.py <bus address> <log.jsonl> [seconds between two openings of the menu]
 """
 import json
 import signal
@@ -57,7 +57,7 @@ WATCHER_XML = """<node><interface name="org.kde.StatusNotifierWatcher">
 <signal name="StatusNotifierHostRegistered"/>
 </interface></node>"""
 
-items = {}  # service → état de l'hôte pour cet item
+items = {}  # service → host state for this item
 
 
 def watcher_call(c, sender, path, iface, method, params, invocation):
@@ -88,7 +88,7 @@ conn.register_object("/StatusNotifierWatcher", node.interfaces[0], watcher_call,
 Gio.bus_own_name_on_connection(conn, WATCHER, Gio.BusNameOwnerFlags.NONE, None, None)
 Gio.bus_own_name_on_connection(conn, "org.kde.StatusNotifierHost-fake", Gio.BusNameOwnerFlags.NONE, None, None)
 
-# --- Appels vers l'app ---
+# --- Calls to the app ---
 
 stats = {"calls": {}, "signals": {}, "errors": 0}
 
@@ -129,7 +129,7 @@ class Item:
         self.layout_timer = 0
         self.pending_layouts = set()
 
-    # statusnotifieritemsource.cpp : refresh() → minuterie de 10 ms → performRefresh()
+    # statusnotifieritemsource.cpp: refresh() → 10 ms timer → performRefresh()
     def refresh(self):
         if not self.refresh_timer:
             self.refresh_timer = GLib.timeout_add(10, self.perform_refresh)
@@ -159,7 +159,7 @@ class Item:
         if member in ("NewTitle", "NewIcon", "NewAttentionIcon", "NewOverlayIcon", "NewToolTip"):
             self.refresh()
 
-    # dbusmenuimporter.cpp : LayoutUpdated → minuterie 0 ms → GetLayout(id, 1, [])
+    # dbusmenuimporter.cpp: LayoutUpdated → 0 ms timer → GetLayout(id, 1, [])
     def on_menu_signal(self, member, params):
         if member == "LayoutUpdated":
             self.pending_layouts.add(params.unpack()[1])
@@ -188,7 +188,7 @@ class Item:
         return True
 
     def everything_else(self):
-        """Une fois : tout ce que Plasma ou un autre hôte peut appeler, réponses vérifiées."""
+        """Once: everything Plasma or another host can call, replies checked."""
         s, p, m = self.service, self.path, self.menu_path
         call(s, p, "org.freedesktop.DBus.Introspectable", "Introspect", None, "(s)")
         call(s, m, "org.freedesktop.DBus.Introspectable", "Introspect", None, "(s)")
@@ -206,7 +206,7 @@ class Item:
         call(s, p, SNI, "Scroll", GLib.Variant("(is)", (120, "vertical")), "()")
         call(s, p, SNI, "SecondaryActivate", GLib.Variant("(ii)", (10, 10)), "()")
         call(s, p, SNI, "ProvideXdgActivationToken", GLib.Variant("(s)", ("fake-token",)), "()")
-        # Erreurs attendues, mais une réponse quand même
+        # Expected errors, but a reply all the same
         call(s, m, MENU, "GetProperty", GLib.Variant("(is)", (9999, "label")), "(v)")
         call(s, p, SNI, "NoSuchMethod", None, None)
         call(s, "/nowhere", SNI, "Activate", GLib.Variant("(ii)", (0, 0)), None)
@@ -234,7 +234,7 @@ def subscribe(service, path, iface, handler):
         write({"ev": "signal", "member": member, "bytes": size})
         handler(member, params)
 
-    # Plasma s'abonne par le nom connu de l'item ; GLib traduit vers le nom unique
+    # Plasma subscribes by the item's well-known name; GLib translates it to the unique name
     conn.signal_subscribe(service, iface, None, path, None, Gio.DBusSignalFlags.NONE, received)
 
 
@@ -258,6 +258,6 @@ def stop(*_):
 
 signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
-GLib.timeout_add(200, lambda: True)  # laisse Python voir les signaux Unix
+GLib.timeout_add(200, lambda: True)  # lets Python see the Unix signals
 write({"ev": "ready"})
 loop.run()
