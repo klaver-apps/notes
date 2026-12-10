@@ -222,7 +222,7 @@ images Roborazzi lues (`DocumentViewer_edit_tools_light`, `_edit_dark`, `_rework
 - [p] 97 à 107 : toujours en attente du Pixel 7 (hors de ce tour).
 
 Tour 4 (Pixel 7 libre). Méthode : app PC sur un dossier d'essai **neuf** `--trial --sample-data` (`/tmp/notes-essai-21c-pixel`), sans
-fenêtre, appairée au Pixel 7 (`ANDROID_SERIAL=$PIXEL7_SERIAL`, APK debug de `5e0b42c6`, installé par `adb -s`) comme `sync-e2e.sh` : le
+fenêtre, appairée au Pixel 7 (`ANDROID_SERIAL=$PIXEL7_SERIAL`, APK debug de `9c60e395`, installé par `adb -s`) comme `sync-e2e.sh` : le
 Wi-Fi du laptop perdait 90 % des paquets (`ping` laptop → téléphone, 1 reçu sur 10, et l'appairage restait « pas à jour » 180 s), donc
 par le câble (`--usb`, `NOTES_E2E_PORT=47231`, `adb reverse` ; PC relancé avec `--no-discovery`). Le téléphone est piloté par le récepteur
 de debug (`document … paper=true`, `page-add`, `export`, `backup-export`, `backup-restore`, `search`, `dump`), le PC par `--control`
@@ -294,7 +294,7 @@ fichier) ont été faits par lui dans ces passages.
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
 
-P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrigée `e214741e`) : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
+P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrigée `f7784a7f`) : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
 
 - **Étapes** : ouvrir un document (menu Documents ou carte), toucher le crayon « Edit pages » (la fenêtre a la taille par défaut,
   `WINDOW_WIDTH` 1280 dp, trois colonnes : menu, colonne, éditeur ≈ 628 dp).
@@ -311,7 +311,7 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrig�
   réduire les espacements des outils de page, puis une image Roborazzi à 1280 px avec le ⋮ visible.
 
 - **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentViewer_edit_tools_light` (⋮ entier à x = 1252, « Terminé » en accent, « Ajouter des pages… » en encre, petits boutons de 32 dp), `_narrow_edit_light` (⋮ présent), `_edit_dark` ; `DocumentViewerScreenTest` (9) vert, dont `theMenuIsInTheBarOfTheEditionModeAtTheDefaultSize`.
-- **Correction** (tour de correction 1, `e214741e`) : comme la maquette (`ebar`, `.dbtn.s`), « Ajouter des pages… » et
+- **Correction** (tour de correction 1, `f7784a7f`) : comme la maquette (`ebar`, `.dbtn.s`), « Ajouter des pages… » et
   « Terminé » sont de petits boutons (nouvelle taille `ArdoiseButtonSize.Small` du PC : control-sm, texte subtext sur une ligne),
   sans trait après les outils de la page ; dans un onglet plus étroit encore, « Ajouter des pages… » cède la place (« Ajou… »),
   « Terminé » et ⋮ restent entiers. Test rouge avant (⋮ de 0 dp), vert après :
@@ -321,7 +321,7 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrig�
   0 dp) ; le trait retiré n'est que la maquette (aucun test ne le demande). Images du mode édition réenregistrées
   (`DocumentViewer_edit_*`, `_edit_tools_light`, `_delete_pdf_light`, `_narrow_edit_light`).
 
-P2 · point 67 (messages de l'import) · mineure · vérifiée (corrigée `6ab92694`) : de deux messages d'un import, le premier est remplacé
+P2 · point 67 (messages de l'import) · mineure · vérifiée (corrigée `511a667b`) : de deux messages d'un import, le premier est remplacé
 aussitôt par le second
 
 - **Trouvée par** le test ajouté pour le point 67 (`DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers`).
@@ -337,7 +337,7 @@ aussitôt par le second
   `filesThatCantBeImportedAreSaid` (mis à jour), et le test de la fenêtre ci-dessus (attendait en vain le premier message).
 - **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers` et `DocumentsModelTest` (13) verts : un seul message, les trois parties jointes par « · » (le test échouait avant la correction 1, vu au tour de correction 1).
 
-P3 · points 89, 93 (barre du retravail) · mineure · vérifiée (corrigée `c1017564`) : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
+P3 · points 89, 93 (barre du retravail) · mineure · vérifiée (corrigée `a21da155`) : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
 
 - **Étapes** : ouvrir un document, crayon « Modifier les pages », choisir une page, « Retravailler la page… » (Entrée) ; barre du haut
   (`DocumentViewer_rework_light.png`, `…_rework_dark.png`).
@@ -349,13 +349,13 @@ P3 · points 89, 93 (barre du retravail) · mineure · vérifiée (corrigée `c1
 - **Gravité** : mineure (écart de maquette, même cause que P1). Aussi noté dans `21d-ecarts-pc.md` (MP23).
 - **Piste** : `size = ArdoiseButtonSize.Small` sur les deux boutons, un test de hauteur dans `DocumentMockupTest`, images du retravail
   réenregistrées (`DocumentViewer_rework_*`).
-- **Correction** (tour de correction 3, `c1017564`) : `ReworkBar` donne `size = ArdoiseButtonSize.Small` à « Annuler » et « Appliquer »
+- **Correction** (tour de correction 3, `a21da155`) : `ReworkBar` donne `size = ArdoiseButtonSize.Small` à « Annuler » et « Appliquer »
   (32 dp, texte subtext, comme « Terminé ») au lieu de `compact = true`. Test rouge avant (« height of « Annuler »: 40.0.dp instead
   of 32.0.dp »), vert après : `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (les deux boutons). Images réenregistrées :
   `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light`.
 - **Vérifiée** (tour d'essai 3, 2026-12-04) : `DocumentViewer_rework_light/dark` mesurées au pixel : « Appliquer » de y = 51 à 82, soit 32 px, comme « Terminé » de `DocumentViewer_edit_tools_light` ; « Annuler » en texte encre à côté ; `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` vert.
 
-P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `c1017564`) : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
+P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `a21da155`) : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
 
 - **Étapes** : colonne Documents en mode liste, thème clair, document dont la page 1 est un PDF (« Contrat d'assurance » du jeu
   d'exemple) ; fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}`
@@ -369,7 +369,7 @@ P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `c10
 - **Gravité** : mineure (le titre et le nombre de pages disent déjà ce qu'est la ligne).
 - **Piste** : un filet de 1 px (`lineStrong` ou `surfaceEdge` du thème) autour de la miniature de la ligne et du bandeau de la
   carte, ou une ombre légère comme celle des pages du lecteur ; image Roborazzi de la liste en clair.
-- **Correction** (tour de correction 3, `c1017564`) : la page 1 d'une ligne (`DocumentRow`, `NoteCard.kt`) porte un filet de
+- **Correction** (tour de correction 3, `a21da155`) : la page 1 d'une ligne (`DocumentRow`, `NoteCard.kt`) porte un filet de
   `ArdoiseDimens.lineWidth` en `line` du thème, par-dessus l'image (la `.pg` de la maquette), dans les deux thèmes. Test rouge
   avant (« left edge Color(1.0, 1.0, 1.0…) as the card Color(1.0, 1.0, 1.0…) »), vert après :
   `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` (milieu des quatre bords de la page du « Contrat
@@ -378,7 +378,7 @@ P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `c10
   touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
 - **Vérifiée** (tour d'essai 3, 2026-12-04) : fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}` (`<scratchpad>/21c-tour3/list-light.png`) : la page du « Contrat d'assurance » a un filet gris (220, 220, 226) de 1 dp sur ses bords, là où le tour 2 relevait 255 partout ; en sombre (`list-dark.png`) la page blanche reste nette ; `Documents_list_light/dark` (Roborazzi) idem ; `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` vert.
 
-P5 · composant Ardoise (barre de progression linéaire) · mineure · vérifiée (corrigée `5e0b42c6`) : la barre linéaire du PC a l'écart et le
+P5 · composant Ardoise (barre de progression linéaire) · mineure · vérifiée (corrigée `9c60e395`) : la barre linéaire du PC a l'écart et le
 point d'arrêt de Material 3
 
 - **Relevée par** l'orchestrateur après MA19 de `21d-ecarts-android.md` (même composant d'Android corrigé dans Commons `d5c30fab8`) ;
@@ -390,7 +390,7 @@ point d'arrêt de Material 3
 - **Observé** : un écart de 4 dp entre la barre et la piste et un point d'accent au bout de la piste (valeurs par défaut de
   `LinearProgressIndicator` de Material 3).
 - **Gravité** : mineure (aucun écran des documents du PC ne la montre ; vaut pour tout écran qui la prendrait).
-- **Correction** (tour de correction 4, `5e0b42c6`) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre déterminée,
+- **Correction** (tour de correction 4, `9c60e395`) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre déterminée,
   `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs de l'Ardoise du PC inchangées (`accent`, `surfaceHigh`). Test rouge avant
   (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
   `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (clair et sombre). Chaque partie retirée à son tour : sans
@@ -406,7 +406,7 @@ refuser (l'interface grise ces outils) ; un document sans page exporté seul en 
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
 formats de la session (règle de `desktop-regles`).
 
-P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · validée par l'utilisateur après correction (`348d0491`) (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
+P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · validée par l'utilisateur après correction (`951621b3`) (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
 
 - **Étapes** : app d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, Wayland, KDE Plasma, échelle 1,15) ; glisser
   depuis Dolphin un ou plusieurs fichiers (`page-paysage.jpg`, `seite-deutsch.jpg`, `rapport-60-pages-scanne.pdf`) au-dessus de la
@@ -444,7 +444,7 @@ P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante 
   correction : zones affichées, puis « refused when it came over » pour le document et la colonne, et pour la note « refused
   once shown over it » (accepté au premier mouvement, refusé une fois « Déposer pour joindre » affiché) : les deux temps de
   la cause. Après : acceptés à chaque mouvement, déposés, fichiers ajoutés.
-- **Correction** (`348d0491`) : les cibles sont faites une fois (`remember` dans `DocumentDropZones`, `rememberFileDropTarget`
+- **Correction** (`951621b3`) : les cibles sont faites une fois (`remember` dans `DocumentDropZones`, `rememberFileDropTarget`
   pour la note ; valeurs lues par `rememberUpdatedState`) ; le dépôt est accepté **en copie** quand la source le permet
   (`acceptAsCopy` : Dolphin sous X11 demandait « déplacer ») ; le badge « N fichiers » se place par l'échelle d'AWT et non par
   la densité de la composition (qui contient `UiScale` : il était à 15 % du pointeur à l'échelle 1,15, vu par le test une fois
@@ -452,7 +452,7 @@ P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante 
   refaites → document et colonne refusés ; cible de la note refaite → « refused once shown over it » ; sans la copie → action
   2 (déplacer) au lieu de 1 dans les deux tests X11 ; badge par la densité → badge à (1186, 409) pour un pointeur à (1015, 340).
 
-P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · validée par l'utilisateur après correction (`eb16694e`) (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
+P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · validée par l'utilisateur après correction (`ca21be55`) (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
 
 - **Étapes** : ouvrir assez de notes et de documents pour que leurs onglets dépassent la largeur de l'éditeur (fenêtre étroite sous
   900 px, ou large avec beaucoup d'onglets).
@@ -468,13 +468,13 @@ P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · validée par l'u
   X 6 et 7, qu'AWT ne prend pas pour une molette (`XWindow.isWheel` : boutons 4 et 5 seulement) : il en fait des boutons 4 et
   5 pressés puis relâchés (« retour » / « avancer » pour Compose), que rien ne prenait. Le geste naturel sur une barre
   horizontale ne faisait donc rien. Aucun indice ne disait non plus qu'il y avait d'autres onglets.
-- **Correction** (`eb16694e`) : `ArdoiseTabBar` prend un appui du bouton AWT 4 (5) pour un pas vers la gauche (droite), comme une
+- **Correction** (`ca21be55`) : `ArdoiseTabBar` prend un appui du bouton AWT 4 (5) pour un pas vers la gauche (droite), comme une
   encoche de molette ; un fondu vers `surfaceTabs` (32 dp) au bord gauche ou droit quand des onglets y sont cachés
   (`TAB_BAR_FADE_START_TAG`, `_END_TAG`), sans prendre la souris. Tests (`EditorTabBarScrollTest`, 6) : rouges avant
   (glissement de côté par XWayland à 1280 et à 800 px : premier onglet immobile à −679 ; fondu absent), verts après ; molette,
   molette d'AWT, glissement horizontal de Compose et onglet amené en vue (Ctrl+Tab, note rouverte) déjà verts avant, gardés.
 
-P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · validée par l'utilisateur après correction (`cce33a9e`) (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
+P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · validée par l'utilisateur après correction (`b11ad2fe`) (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
 
 - **Étapes** : « Bail de l'appartement » (jeu d'exemple) › « Edit pages » › ⋮ › « Export as PDF… » ; propriétés du PDF (Okular,
   `pdfinfo`).
@@ -496,7 +496,7 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · validée
   qui n'est qu'un PDF importé était ce PDF à l'octet près (D4), avec tout ce qu'ImageMagick y avait mis ; en qualité haute, le
   JPEG d'une page allait tel quel dans le PDF et dans l'export JPEG des deux apps (`PdfImages.image`), EXIF compris pour une
   photo gardée telle quelle ; « Save the image… » du PC copiait le fichier tel quel.
-- **Correction** (`cce33a9e`) : `imageWithoutMetadata` de `:scan-core` (JPEG : garde JFIF, profil ICC, transformation Adobe, le
+- **Correction** (`b11ad2fe`) : `imageWithoutMetadata` de `:scan-core` (JPEG : garde JFIF, profil ICC, transformation Adobe, le
   cadre, les tables et les scans ; retire EXIF, XMP, IPTC, les autres `APPn`, les commentaires et ce qui suit l'image ; PNG :
   retire `tEXt`, `zTXt`, `iTXt`, `eXIf`, `tIME` ; le même tableau quand rien n'est retiré), appelée par `PdfImages.image`
   (donc PDF et JPEG des pages, les deux apps) et par `savePageImage` du PC ; l'écrivain (`withoutMetadata`) retire `/Info`, le
@@ -510,7 +510,7 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · validée
   propriétés) ; PDF des tests JVM des deux apps identiques à l'octet, PDF seul compris (`b2.pdf`, différent tant qu'il était
   ouvert puis enregistré à nouveau : c'est pourquoi il est fusionné comme les autres).
 
-P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée par l'utilisateur après correction (`16d23730`) (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
+P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée par l'utilisateur après correction (`18787dbe`) (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
 
 - **Observé** (l'utilisateur, PC, mode édition) : « quand je fais "delete the page" sur le PDF ça affiche une popup "delete the PDF and its X pages?" et ça me laisse avec une note vide ; ce n'est pas cohérent ».
 - **Attendu** (réponse de l'utilisateur à la question posée le 2026-12-05) : « Delete » sur une page d'un PDF importé n'enlève **que cette page** : le PDF du document est réécrit sans elle (nouveau fichier, PDFBox, dans `:scan-core` / `:shared` pour les deux apps), son texte suit (texte des pages restantes gardé, index des pages décalé), la synchro et les sauvegardes prennent le nouveau fichier comme tout changement de page (règles de 06 et 07). Supprimer la dernière page d'un PDF retire le bloc ; un document sans aucune page montre l'état « document vide » (Scan / Import, M9 / P7) et non une note vide. Dialogue de confirmation du même texte qu'une page scannée. Même chose sur **Android** (revue des pages : « Delete » actif sur une page de PDF, plus « Delete the PDF and its N pages »). Annuler (si l'app a un « Undo » pour la suppression d'une page) : le même pour une page de PDF.
@@ -526,7 +526,7 @@ P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée
 - **Cause** : le modèle faisait d'un PDF importé un bloc indivisible (Q5) ; les deux apps supprimaient l'entrée entière.
   « Note vide » : le document sans page restait un document (état « Aucune page » du PC, « No pages » avec « Import… »), que
   l'utilisateur a pris pour une note vide ; c'est l'état attendu quand toutes les pages sont retirées.
-- **Correction** (`16d23730`) : `PdfPageRemoval` (`scan-core/src/pdfbox/`, une source pour les deux apps) réécrit le PDF sans la
+- **Correction** (`18787dbe`) : `PdfPageRemoval` (`scan-core/src/pdfbox/`, une source pour les deux apps) réécrit le PDF sans la
   page (autres pages telles quelles ; le dictionnaire de la page retirée vidé, pour qu'un signet ou un lien vers elle n'emporte
   pas son contenu ; PDF protégé par son propriétaire écrit en clair) ; `withPdfPageRemoved`, `PageTextFile.withoutPage`,
   `isPartial` (`:shared`) ; PC `DocumentReworks.removePdfPage` → `DocumentPages.removePdfPage` (la page choisie dans la bande,
@@ -543,11 +543,11 @@ P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée
   changements au hasard qui retire des pages d'un PDF), `aDocumentLeftWithoutPagesIsADocumentWithoutPages` (état « Aucune
   page », déjà vert : rien à corriger là).
 
-P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée par l'utilisateur après correction (`44983442`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
+P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée par l'utilisateur après correction (`4b398e5b`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
 
 - **Observé** : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ; également l'icône à côté du nom du PDF est une icône bizarre étirée, utilise celle de l'onglet Documents ».
 - **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (Ardoise), à ses proportions. Partie Android : A26 de 21b (autre agent).
-- **Correction** (`44983442`) : un calque sur l'éditeur, comme la visionneuse des images (`PdfViewer`,
+- **Correction** (`4b398e5b`) : un calque sur l'éditeur, comme la visionneuse des images (`PdfViewer`,
   `AttachmentsController.viewedPdf`), qui reprend le lecteur des documents (`Reader` de `DocumentViewer.kt`,
   `DocumentPageImages.pdfPageCount`) : nom, « Page 1 sur N » (la page la plus visible), « Ouvrir avec l'app par défaut »
   (`openWithDefaultApp`, aussi au clic droit de la pastille), « Enregistrer sous… », Échap ; pages jamais gardées pour une note
@@ -555,11 +555,11 @@ P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée pa
   sans type). Test rouge avant, vert après : `EditorPdfViewerTest` (3 : ouvert par le faux ouvreur, pas d'entrée de menu, icône
   d'un fichier texte). Images `Attachments_pdf_viewer_light/dark` ; `Attachments_*` réenregistrées (icône de la pastille).
 
-P11 · point 5 de `tests-manuels.md` (P7) · mineure · validée par l'utilisateur après correction (`15846cfa`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
+P11 · point 5 de `tests-manuels.md` (P7) · mineure · validée par l'utilisateur après correction (`adc4bb2d`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
 
 - **Demande** : « il faudrait garder dans l'onglet la couleur de la note mais en plus foncé quand l'onglet n'est pas actif ».
 - **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens d'Ardoise (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
-- **Correction** (`15846cfa`) : `ArdoiseTab(colored)` ; inactif, la couleur de la note mêlée à la teinte la plus sombre du thème
+- **Correction** (`adc4bb2d`) : `ArdoiseTab(colored)` ; inactif, la couleur de la note mêlée à la teinte la plus sombre du thème
   (`inactiveTabColor` : 12 % d'`ink` en clair, 35 % de `surfaceTabs` en sombre, moitié au survol), titre en `ink` (le
   `inkSecondary` des onglets gris ne tenait pas 4,5:1 sur les pastels assombris : 3,6). Test rouge avant (« light theme:
   Color(0.86, 0.86, 0.88) instead of Color(0.60, 0.70, 0.76) », l'onglet gris de la barre), vert après : `EditorTabColorTest`
@@ -568,16 +568,16 @@ P11 · point 5 de `tests-manuels.md` (P7) · mineure · validée par l'utilisate
 
 P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · pas un défaut : réseau Wi-Fi du laptop (tour de correction 7) (source : utilisateur, 2026-12-05) : après l'appairage, la synchro reste bloquée
 
-- **Étapes** (l'utilisateur) : app PC d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, version de `a90f0857` ou plus
+- **Étapes** (l'utilisateur) : app PC d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, version de `d88da5b7` ou plus
   récente, avec le jeu d'exemple, des documents importés par glisser-déposer dont un PDF de 60 pages, des notes avec PDF joint) et
-  Pixel 7 (version de `5e7c9584`, document « Essai manuel » scanné, PDF importé) ; PC Settings › Synchronisation › Devices,
+  Pixel 7 (version de `b49adc45`, document « Essai manuel » scanné, PDF importé) ; PC Settings › Synchronisation › Devices,
   téléphone Settings › Synchronisation › Devices › le PC › « Tap to pair », mêmes codes, « Pair » des deux côtés.
 - **Observé** : « l'appairage fonctionne mais la sync reste bloquée » (pas d'autre détail ; points 4 à 7 de `tests-manuels.md`
   impossibles).
 - **Attendu** : « à jour » des deux côtés en quelques secondes, documents échangés.
 - **Pistes** : journaux des deux côtés d'abord (journal de l'app d'essai dans `/tmp/notes-essai-manuel`, voir `desktop-regles` ;
-  `logcat` de Notes sur le Pixel 7) ; changements récents qui touchent ce que la synchro envoie : P9 (`16d23730` : PDF réécrit sans une
-  page, `isPartial`, texte des pages), P8 (`cce33a9e` : `wholePdf` retiré de `:shared`), A26/P10 (PDF joints aux notes), gros PDF de
+  `logcat` de Notes sur le Pixel 7) ; changements récents qui touchent ce que la synchro envoie : P9 (`18787dbe` : PDF réécrit sans une
+  page, `isPartial`, texte des pages), P8 (`b11ad2fe` : `wholePdf` retiré de `:shared`), A26/P10 (PDF joints aux notes), gros PDF de
   60 pages (taille, délais), notes masquées. `sync-e2e.sh` (appairage, documents) sur les deux appareils, par le câble puis en Wi-Fi.
   Test rouge qui reproduit le blocage (moteur de synchro, `SyncSession`, des deux côtés si besoin), puis correction.
 - **Gravité** : bloquante (toute la partie « Les deux appareils »).
@@ -616,14 +616,14 @@ P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · p
   `/tmp/notes-essai-manuel` (fermé) et le téléphone sont appairés et à jour l'un de l'autre (46 notes de chaque côté, dernière
   synchro à 14:52 en 1,4 s).
 
-P13 · point 2 de `tests-manuels.md` (P10) · mineure · validée par l'utilisateur après correction (`fa976746`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
+P13 · point 2 de `tests-manuels.md` (P10) · mineure · validée par l'utilisateur après correction (`b7399659`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
 
 - **Demande** (à la visionneuse des PDF joints) : « il faudrait aussi avoir la possibilité d'entrer le numéro de page pour y aller comme
   dans les viewers PDF de base ».
 - **Attendu sur le PC** : dans la visionneuse des PDF joints (`PdfViewer`) et dans la visionneuse des documents (lecture et édition),
   « Page X of N » devient un champ : clic (ou Ctrl+G) → on tape un numéro, Entrée y va, Échap annule, valeur hors bornes refusée
   (ramenée ou signalée). Partie Android : A27 de 21b (même agent).
-- **Correction** (`fa976746`) : « Page X of N » est un champ (`PageNumberField`, `editor/document/PageNumberField.kt`) dans la
+- **Correction** (`b7399659`) : « Page X of N » est un champ (`PageNumberField`, `editor/document/PageNumberField.kt`) dans la
   barre de la visionneuse des PDF joints, et, nouveau, à gauche du zoom du lecteur d'un document (la page la plus visible) et
   de la scène du mode édition (la page choisie) : le lecteur des documents n'avait pas de « Page X of N ». Un clic (bulle « Go
   to page (Ctrl+G) ») ou Ctrl+G l'ouvre sur le numéro montré, sélectionné ; chiffres seulement, autant que N en a ; Entrée y
@@ -636,13 +636,13 @@ P13 · point 2 de `tests-manuels.md` (P10) · mineure · validée par l'utilisat
   `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_light/dark` ;
   14 images `DocumentViewer_*` réenregistrées (« Page X sur N » à gauche du zoom).
 
-P14 · point 3 de `tests-manuels.md` (P13) · mineure · validée par l'utilisateur après correction (`a5e6e432`) (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
+P14 · point 3 de `tests-manuels.md` (P13) · mineure · validée par l'utilisateur après correction (`56408d5e`) (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
 
 - Mot pour mot : « visionneuse PDF : ne pas mettre le numéro de page sur la page, il est déjà affiché dans l'en-tête de la fenêtre ou
   en bas à côté du zoom donc c'est bizarre ; retire ça et note-moi de checker ça pour la prochaine vérif ».
 - Attendu : plus aucun numéro de page dessiné sur les pages (visionneuse des documents, lecture et édition, et visionneuse des PDF
   joints) ; le champ « Page X of N » de P13 reste.
-- **Correction** (`a5e6e432`) : le numéro gris en bas de chaque page du lecteur (`PageImage(showNumber)`, `.pn` de la maquette, 21d
+- **Correction** (`56408d5e`) : le numéro gris en bas de chaque page du lecteur (`PageImage(showNumber)`, `.pn` de la maquette, 21d
   MP7) est retiré ; le lecteur sert aussi la visionneuse des PDF joints (`PdfViewer`), la page en grand du mode édition n'en
   avait pas. Restent « Page X sur N » (P13) et les numéros sous les miniatures de la bande (hors de la page). Tests rouges avant
   (« page 1 (READ) shows its number », « the page shows its number »), verts après :
@@ -650,7 +650,7 @@ P14 · point 3 de `tests-manuels.md` (P13) · mineure · validée par l'utilisat
   `EditorPdfViewerTest.noNumberIsDrawnOnThePages`. Images du lecteur réenregistrées (`DocumentViewer_*`,
   `Attachments_pdf_viewer_*`…).
 
-P15 · point 4 de `tests-manuels.md` · importante · validée par l'utilisateur après correction (`a5e6e432`) (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
+P15 · point 4 de `tests-manuels.md` · importante · validée par l'utilisateur après correction (`56408d5e`) (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
 
 - Mot pour mot : « page "Document" : ajouter la possibilité de redimensionner la zone de texte à droite du document et faire en sorte
   que par défaut la taille du doc ne dépasse pas une page A4 mais qu'on puisse quand même augmenter ou cliquer sur le bouton de zoom
@@ -659,7 +659,7 @@ P15 · point 4 de `tests-manuels.md` · importante · validée par l'utilisateur
 - Attendu : zoom par défaut = ajusté à la largeur **plafonné** à la taille d'une page A4 à 100 % (à l'échelle de l'écran) ; le bouton
   du zoom donne toujours la pleine largeur, et on peut agrandir ; le panneau de droite (note, texte reconnu) se redimensionne en
   tirant son bord (bornes min / max, largeur gardée dans les réglages) ; « Recognized text » replié par défaut. Images Roborazzi.
-- **Correction** (`a5e6e432`) :
+- **Correction** (`56408d5e`) :
   - **Zoom** : sans zoom choisi, la page est large comme le lecteur mais jamais plus qu'une page A4 à 100 % (595 dp, donc à
     l'échelle de l'écran) ; un clic sur la valeur du zoom (bulle « Ajuster à la largeur ») donne la pleine largeur
     (`DocumentViewerState.fullWidth`, `unzoomedWidth`), « + » et « − » partent de là. Même plafond pour la page en grand du mode
@@ -696,7 +696,7 @@ P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante
   téléphone → PC : 68,0 s création comprise** ; du PC entier sur le téléphone en 36 s, **MESURE PC → téléphone : 36,6 s** ; empreintes
   identiques. Cause du `PAIRING_CLOSED` de la veille non cherchée (Wi-Fi alors instable) ; à revoir si elle revient.
 
-P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisateur après correction (`db02313d`) (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
+P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisateur après correction (`95861189`) (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
 
 - Mot pour mot : « enlève les puces d'info au survol des boutons zoom car sinon ça empêche de cliquer sur les boutons ; laisse ces
   puces sur le "Go to page" et "Fit to width" mais assure-toi qu'elles soient au-dessus du bouton sans le bloquer ».
@@ -705,7 +705,7 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisat
 - **Cause** : la bulle d'Ardoise du PC (`ArdoiseTooltip`, `TooltipArea` de Compose) était posée sous le pointeur ; en bas de la
   fenêtre, faute de place, elle remontait **sur** le pointeur et prenait les clics du bouton (zoom des documents, en bas à
   droite). Toutes les bulles étaient en cause près du bas de la fenêtre.
-- **Correction** (`db02313d`) : le composant pose la bulle à côté de l'élément, centrée sur lui, jamais dessus (dessous par
+- **Correction** (`95861189`) : le composant pose la bulle à côté de l'élément, centrée sur lui, jamais dessus (dessous par
   défaut, au-dessus avec `above = true`, de l'autre côté s'il manque de place : `BesidePositionProvider`) ; « − » et « + » du
   zoom sans bulle (`ArdoiseToolButton(tooltip = false)`, nom accessible gardé) ; la valeur du zoom et « Page X of N » avec la
   leur au-dessus (lecteur, mode édition, visionneuse des PDF joints, où le champ est dans la barre du haut). Tests rouges avant
@@ -715,7 +715,7 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisat
   `ArdoiseTooltipTest` (5 : dessous, dessus, bas et haut de la fenêtre, bords). Images `DocumentViewer_zoom_tooltip_light`,
   `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
-P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · validée par l'utilisateur après correction (`eed2d10b`) (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
+P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · validée par l'utilisateur après correction (`324e29bf`) (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
 
 - Commande : `scripts/backup-e2e.sh --reset-phone` (lancée par l'utilisateur, 2026-12-06 vers 12 h ; journaux dans
   `/tmp/notes-backup-e2e/`, gardés). Un agent (A34) était peut-être en train de compiler pour Android en même temps, sans toucher
@@ -738,7 +738,7 @@ P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · import
     avait la base copiée (qui nomme l'ancien texte partiel `…042.json`) mais les fichiers de la base suivante (le nouveau texte,
     sans `…042.json`, supprimé dès qu'il a été remplacé). Le PC, restaurant, n'a pas trouvé le fichier : texte perdu (dans
     `pc3.json`, le PDF sans texte).
-- **Correction** (`eed2d10b`) : la sauvegarde prend les fichiers que nomme **sa copie** de la base (`readBackupAttachments`) ; un
+- **Correction** (`324e29bf`) : la sauvegarde prend les fichiers que nomme **sa copie** de la base (`readBackupAttachments`) ; un
   fichier retiré de sa note pendant une sauvegarde n'est supprimé qu'une fois les sauvegardes finies (`BackupsInProgress`,
   `whileBackingUp` dans `IOExtensions.kt`, autour de `exportAsZip` et de la sauvegarde partielle). Test rouge d'abord :
   `DocumentBackupTest` « a text read while the backup is made is never lost from it » (l'OCR écrit le texte du PDF juste après
@@ -747,7 +747,7 @@ P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · import
   PC, attente de l'OCR du téléphone (`wait_phone_texts`, 2 min au plus) avant sa sauvegarde, puis PC comparé au téléphone à
   l'identique et au jeu d'essai sans le texte des pages que le téléphone a lues (`compare … --read-texts`).
 - **Essai** : `scripts/backup-e2e.sh --reset-phone` (debug et lanceur du PC refaits) : « Tout passe. » (34 vérifications, 2 min 10).
-- **Test instable, 21e** (`effc74c9`) : dans `testDebugUnitTest` complet, ce test échouait (`expected:<WRITTEN> but
+- **Test instable, 21e** (`0736c46a`) : dans `testDebugUnitTest` complet, ce test échouait (`expected:<WRITTEN> but
   was:<HELD>`) : un éditeur d'une classe de test d'avant tenait encore la note 1 dans `NotesBeingEdited`. Défaut du test
   seulement (la correction de P18 n'est pas en cause) : il oublie ces notes dans son `setUp` (détail dans « Fin » de 21e).
 
@@ -763,9 +763,9 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 
 ### Tour de correction 1 (`opus` / `high`, 2026-12-04, vers 0 h à 1 h 30)
 
-- **P1 corrigée** (`e214741e`) et **P2** trouvée par un nouveau test puis corrigée (`6ab92694`), chacune avec son test rouge
+- **P1 corrigée** (`f7784a7f`) et **P2** trouvée par un nouveau test puis corrigée (`511a667b`), chacune avec son test rouge
   d'abord (voir « Anomalies »).
-- **Gestes** (`497e2a80`) : `DocumentGesturesTest` (16 tests hors écran, faux sélecteur, faux ouvreur, faux presse-papiers par
+- **Gestes** (`fe3fcac3`) : `DocumentGesturesTest` (16 tests hors écran, faux sélecteur, faux ouvreur, faux presse-papiers par
   `showMainWindow(clipboard = …)`) couvre les `[~]` qui n'avaient pas de test : points 62, 66, 67, 71 à 75, 77, 79, 80, 84, 86,
   88, 91, 92, 94 à 96 passent à `[x]` ; 78 reste `[u]` (Okular), sa partie Ctrl+Maj+O testée. Reste `[~]` : 63 (documents du
   téléphone, Pixel 7). Le trait d'accent du glisser a une étiquette de test (`DOCUMENT_DROP_LINE_TAG`).
@@ -774,7 +774,7 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
   `:desktop:verifyRoborazziJvm` vert ; `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test` vert. `:shared` non
   touché. Le mode édition ne se capture pas sur la fenêtre réelle (aucun pilotage) : vérifié sur les images Roborazzi (même
   rendu), `DocumentViewer_edit_tools_light` : outils, « Ajouter des pages… » en `ink`, « Terminé », ⋮.
-- Un autre agent (21b, A20) a changé en même temps la barre du mode édition (`InkText`, `f49943c1`) : les deux changements sont
+- Un autre agent (21b, A20) a changé en même temps la barre du mode édition (`InkText`, `6a0094f8`) : les deux changements sont
   dans `DocumentViewer.kt`, commits faits depuis l'index (`--no-verify`, fichiers formatés par `ktfmtFormat`) pour ne pas
   prendre les changements de l'autre session.
 - Documentation : `docs/agent/documents-scan.md` (barre du mode édition, message unique de l'import, `DocumentGesturesTest`),
@@ -782,12 +782,12 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 
 ### Tour de correction 2 (`opus` / `high`, 2026-12-04, vers 0 h 40 à 1 h 40) : écarts du PC à la maquette (21d)
 
-- Écarts `ouvert` de [`21d-ecarts-pc.md`](21d-ecarts-pc.md) corrigés : MP3 à MP15 et MP22 (`cce86789` : cartes, ligne de la liste,
-  paramètres ; `c183eda4` : visionneuse, retravail, dialogue d'export). MP1 et MP2 vérifiés sur les images (P1 `e214741e`, A20
-  `f49943c1`) ; MP17 passé à « conforme à une décision » (chaîne d'Android, 08 choix 4, MA24) ; MP16 et MP18 à MP21 laissés
-  (questions). Les icônes de pivotement de MP12 viennent des alias d'Android changés pour MA8 par l'autre tour (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`, galerie des icônes du PC réenregistrée : `0be94642`).
+- Écarts `ouvert` de [`21d-ecarts-pc.md`](21d-ecarts-pc.md) corrigés : MP3 à MP15 et MP22 (`05edaf1d` : cartes, ligne de la liste,
+  paramètres ; `984b95c1` : visionneuse, retravail, dialogue d'export). MP1 et MP2 vérifiés sur les images (P1 `f7784a7f`, A20
+  `6a0094f8`) ; MP17 passé à « conforme à une décision » (chaîne d'Android, 08 choix 4, MA24) ; MP16 et MP18 à MP21 laissés
+  (questions). Les icônes de pivotement de MP12 viennent des alias d'Android changés pour MA8 par l'autre tour (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`, galerie des icônes du PC réenregistrée : `cefb7ce6`).
 - **Tests rouges d'abord** : `DocumentMockupTest` (12) et `main.DocumentCardsMockupTest` (4), un par écart, qui exigent la valeur
-  de la maquette (couleur au pixel, taille, place, libellé). Les 16 échouaient sur le code de `bbde4df0` (badge `#adadad`,
+  de la maquette (couleur au pixel, taille, place, libellé). Les 16 échouaient sur le code de `333bd07a` (badge `#adadad`,
   « PDF » `#ff8a80` en sombre, « PDF » rouge dans la ligne, segments sous le titre, « Exporter… » non plein, pas de numéro de
   page, ligne « Texte reconnu » à y = 330 sur 680, « Modifié » en majuscule, zone de texte de 160 dp, panneau d'un document vide,
   « + » de 32 dp, « CADRE » absent, « PDF » saumon dans la bande, coin de page arrondi, miniature de 64 dp, ligne du PDF absente)
@@ -796,11 +796,11 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
   neutralIcon)`, `ArdoiseTextField(readOnly)` ; `LabelTags(trailing)`, `BodyField(textStyle)` (valeurs par défaut inchangées :
   les autres écrans ne bougent pas, images vérifiées).
 - **Vérifié** : `:desktop:test` (1 192 tests) vert ; `verifyRoborazziJvm` des 16 classes d'images vert (après
-  `0be94642`) ; `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test` vert. `:shared` non touché. Aucune app lancée
+  `cefb7ce6`) ; `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test` vert. `:shared` non touché. Aucune app lancée
   (images Roborazzi hors écran, lues une à une : barre, bande, zone de texte, document vide, dialogue, retravail, cartes,
   paramètres).
 - Images réenregistrées pour les seuls écrans touchés : `DocumentViewer_*` (18), `Documents_*` (8), `Settings_light/dark`,
-  `Settings_language_light`, `Lock_settings_light/dark` ; `ArdoiseGallery_Icons_*` à part (`0be94642`) : deux icônes ajoutées à
+  `Settings_language_light`, `Lock_settings_light/dark` ; `ArdoiseGallery_Icons_*` à part (`cefb7ce6`) : deux icônes ajoutées à
   Commons par l'autre session (`d5c30fab8`).
 - Documentation : `docs/agent/documents-scan.md` (cartes, lecture, édition, export, retravail, paramètres, tests),
   `docs/agent/desktop-regles.md` (Ardoise : thème fixé, boutons en encre, dialogue, champ en lecture seule).
@@ -817,7 +817,7 @@ tour : `<scratchpad>/21c-tour2/`.
 
 ### Tour de correction 3 (`opus` / `high`, 2026-12-04)
 
-- **P3 / MP23 corrigée** et **P4 corrigée** (`c1017564`), chacune avec son test rouge d'abord (voir « Anomalies ») :
+- **P3 / MP23 corrigée** et **P4 corrigée** (`a21da155`), chacune avec son test rouge d'abord (voir « Anomalies ») :
   `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (40 dp au lieu de 32 avant),
   `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` (bords de la page blancs comme la carte avant). Chaque
   correction n'a qu'une partie.
@@ -844,7 +844,7 @@ le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vér
 
 ### Tour de correction 4 (`opus` / `high`, 2026-12-04) : barre linéaire d'Ardoise du PC (MA19 reporté)
 
-- **P5 / MP24 corrigée** (`5e0b42c6`) : `ArdoiseProgressIndicator(linear = true)` du PC (`ardoise/ArdoiseFeedback.kt`) suit
+- **P5 / MP24 corrigée** (`9c60e395`) : `ArdoiseProgressIndicator(linear = true)` du PC (`ardoise/ArdoiseFeedback.kt`) suit
   `.ar-progress-linear` d'Ardoise, sans l'écart ni le point d'arrêt de Material 3, comme Commons `d5c30fab8` (MA19 d'Android). Test
   rouge d'abord (2 pixels d'accent après la piste), vert après : `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone`
   (clair et sombre) ; chaque partie retirée à son tour fait échouer le test (voir « Anomalies »). Aucune valeur recopiée : couleurs
@@ -880,7 +880,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 5 (`opus` / `high`, 2026-12-04, vers 21 h à 23 h) : retours des tests manuels (P6, P7, P8)
 
-- **P6 corrigée** (`348d0491`), **P7 corrigée** (`eb16694e`), **P8 corrigée** (`cce33a9e`), chacune avec ses tests rouges d'abord et
+- **P6 corrigée** (`951621b3`), **P7 corrigée** (`ca21be55`), **P8 corrigée** (`b11ad2fe`), chacune avec ses tests rouges d'abord et
   chaque partie retirée à son tour (voir « Anomalies » : cause, preuve, correction).
 - P6 : aucune vraie fenêtre ni vrai glisser (le bureau virtuel ne sait pas glisser-déposer, et un agent ne pilote pas le bureau de
   l'utilisateur) : la preuve est le test par la vraie cible AWT de Compose ; la vérification réelle est pour l'utilisateur
@@ -900,8 +900,8 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 6 (`opus` / `high`, 2026-12-05) : retours du deuxième passage (P9, P10, P11)
 
-- **P9 corrigée** (`16d23730`, PC et Android, code commun), **P10 corrigée** (`44983442`, PC ; Android : A26 de 21b, autre
-  agent), **P11 corrigée** (`15846cfa`), chacune avec ses tests rouges d'abord (voir « Anomalies » : choix, cause, preuve).
+- **P9 corrigée** (`18787dbe`, PC et Android, code commun), **P10 corrigée** (`4b398e5b`, PC ; Android : A26 de 21b, autre
+  agent), **P11 corrigée** (`adc4bb2d`), chacune avec ses tests rouges d'abord (voir « Anomalies » : choix, cause, preuve).
 - **Vérifié** : `:desktop:verifyRoborazziJvm` (1 224 tests : verts après l'enregistrement des deux images `Readme_*_dark`, que
   P11 change), `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test`, `:scan-core:test`, `:shared:jvmTest` et
   `:shared:allTests` ; Android : tests JVM des documents (`*Document*`, `*documentpdf*`, `*ScanReview*`, `*PageViewer*`, verify
@@ -939,7 +939,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 8 (`opus` / `high`, 2026-12-05) : P13 (avec A27 de 21b), en parallèle de l'agent de P12
 
-- **P13 corrigée** (`fa976746`), test rouge d'abord (voir « Anomalies »). Ni le Pixel 7 ni l'app PC réelle (l'autre agent
+- **P13 corrigée** (`b7399659`), test rouge d'abord (voir « Anomalies »). Ni le Pixel 7 ni l'app PC réelle (l'autre agent
   s'en sert pour P12) : tests Compose hors écran et images Roborazzi seulement ; la vérification réelle est le point 2 de
   `tests-manuels.md`. Aucun fichier de la synchro touché.
 - **Vérifié** : `:desktop:verifyRoborazziJvm` (1 231 tests, toute la suite du PC et ses images : verts, après l’enregistrement de `Documents_drop_light/dark`, où le lecteur sous la zone de dépôt montre « Page 1 sur 2 »), `ktfmtCheck` ; Android : `verifyRoborazziDebug` des tests des documents (`*Document*`, `*PdfAttachment*`, `*PageViewer*`, `*ScanReview*` : 222 tests, verts).
@@ -948,7 +948,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 9 (`opus` / `high`, 2026-12-05) : P14 et P15 (demandes du cinquième passage)
 
-- **P14 corrigée** et **P15 corrigée** (`a5e6e432`), tests rouges d'abord (voir « Anomalies ») ; le texte reconnu était déjà replié
+- **P14 corrigée** et **P15 corrigée** (`56408d5e`), tests rouges d'abord (voir « Anomalies ») ; le texte reconnu était déjà replié
   à chaque ouverture sur le PC (test ajouté, vert avant comme après). Ni le Pixel 7 (autre agent, A30 et A31 de 21b) ni
   `android/` touchés ; aucune chaîne ajoutée.
 - **Vérifié** : `:desktop:verifyRoborazziJvm`, `:desktop:check` (hors `checkArdoiseSources`, toujours rouge par Commons),
@@ -961,7 +961,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 10 (`opus` / `high`, 2026-12-06) : P17 (demande du sixième passage)
 
-- **P17 corrigée** (`db02313d`), tests rouges d'abord (voir « Anomalies ») ; la bulle d'Ardoise du PC corrigée pour tous les
+- **P17 corrigée** (`95861189`), tests rouges d'abord (voir « Anomalies ») ; la bulle d'Ardoise du PC corrigée pour tous les
   boutons (jamais sur son élément). Ni le Pixel 7 ni l'app PC réelle (tests Compose hors écran et images Roborazzi) ; ni
   `android/` ni 21b touchés ; aucune chaîne ajoutée.
 - **Vérifié** : `:desktop:verifyRoborazziJvm` et `:desktop:check` hors `checkArdoiseSources` (1 248 tests, verts), `ktfmtFormat` ;
@@ -971,7 +971,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 11 (`opus` / `high`, 2026-12-06) : P18 (`backup-e2e.sh --reset-phone`)
 
-- **P18 corrigée** (`eed2d10b`) : script (nombre attendu, OCR du téléphone après la restauration) et défaut d'Android (une
+- **P18 corrigée** (`324e29bf`) : script (nombre attendu, OCR du téléphone après la restauration) et défaut d'Android (une
   sauvegarde faite pendant que l'OCR écrit un texte perdait le fichier de l'ancien texte) ; test rouge d'abord (voir « Anomalies »).
 - **Vérifié** : `testDebugUnitTest` sur `com.klaver.notes.utils.backup.*`, `SyncBackupTest`, `DocumentPages*` (verts) ;
   `scripts/backup-e2e.sh --reset-phone` sur le Pixel 7 : « Tout passe. ».

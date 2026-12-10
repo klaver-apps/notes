@@ -96,7 +96,7 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
 **État (2026-11-22)** : `done`. Commande complète (`assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :scan-core:test
 :shared:allTests :desktop:test :desktop:verifyRoborazziJvm :desktop:check`) verte : Android 1222 tests, PC 1143, `:scan-core` 73,
 `:shared` 668, aucun échec. `:desktop:packageDebian` : le `.deb` (88,9 Mo) contient toujours `lib/app/native/libopencv_java490.so`.
-Pixel 7 : `PageReworkDeviceTest` 2/2 ; `sync-e2e.sh appairage document-retravail` 20/20 en Wi-Fi. Commits : `5e287798` (commun,
+Pixel 7 : `PageReworkDeviceTest` 2/2 ; `sync-e2e.sh appairage document-retravail` 20/20 en Wi-Fi. Commits : `c3cf71dd` (commun,
 détection, comparaison), puis celui du PC (voir `git log`).
 
 ## Notes du sous-agent

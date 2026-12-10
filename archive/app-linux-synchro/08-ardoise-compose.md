@@ -184,7 +184,7 @@ Aucune.
   plugin (avertissement à la configuration) ; le remplacer par la coordonnée directe si l'avertissement gêne.
 - `ArdoiseTopAppBar` prend un `TopAppBarScrollBehavior` (API expérimentale de Material 3) : l'appelant met
   `@OptIn(ExperimentalMaterial3Api::class)`.
-- **Fin** : commit `cbab54f1` (« feat: Ardoise en Compose pour l'app PC, généré depuis Commons ») sur `sous-etape-08`, puis ce
+- **Fin** : commit `045511cc` (« feat: Ardoise en Compose pour l'app PC, généré depuis Commons ») sur `sous-etape-08`, puis ce
   commit de documentation. Non poussé, non fusionné.
 
 ## Questions pour l'utilisateur

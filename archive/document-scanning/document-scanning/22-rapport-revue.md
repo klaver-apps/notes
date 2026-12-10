@@ -4,8 +4,8 @@
 
 ## En-tête
 
-- **Commit vérifié** : Notes `3aaaa93b` (main, arbre propre ; dernier correctif `82bbd11f`) ; Commons `d5c30fab8` (klaver, arbre
-  propre). Chantier relu de `f3e6957c` (la spec) à `3aaaa93b` : 207 commits, 918 fichiers. Commons : 28 commits depuis le
+- **Commit vérifié** : Notes `63d75ec2` (main, arbre propre ; dernier correctif `0dd7c7b2`) ; Commons `d5c30fab8` (klaver, arbre
+  propre). Chantier relu de `caa57db4` (la spec) à `63d75ec2` : 207 commits, 918 fichiers. Commons : 28 commits depuis le
   2026-11-21, dont ceux du chantier (`a3a5936c2`, `caa440b5e`, `2045624f6`, `331cfeb31`, `23665064f`, `98c060e79`, `d5c30fab8`).
 - **Date** : 2026-12-09.
 - **Méthode** :
@@ -64,7 +64,7 @@ Ce qui reste :
 
 | Commande | Résultat |
 | --- | --- |
-| « Tout vérifier » groupe par groupe (`tout-verifier.sh` de l'orchestrateur, journaux du 2026-12-09 20 h 56 – 21 h 54, avant la revue) | vert : `assembleDebug`, `ktfmtCheck`, `verifyRoborazziDebug`, `:shared:allTests`, `:scan-core:test`, `:desktop:test`, `:desktop:verifyRoborazziJvm` ; `:desktop:check` rouge (`MainScreenScreenshotTest.selectionLight`), puis vert après `82bbd11f` (`checkArdoiseSources` compris). Non relancé en entier, comme demandé |
+| « Tout vérifier » groupe par groupe (`tout-verifier.sh` de l'orchestrateur, journaux du 2026-12-09 20 h 56 – 21 h 54, avant la revue) | vert : `assembleDebug`, `ktfmtCheck`, `verifyRoborazziDebug`, `:shared:allTests`, `:scan-core:test`, `:desktop:test`, `:desktop:verifyRoborazziJvm` ; `:desktop:check` rouge (`MainScreenScreenshotTest.selectionLight`), puis vert après `0dd7c7b2` (`checkArdoiseSources` compris). Non relancé en entier, comme demandé |
 | `NO_UPDATE_NOTIFIER=1 npm run build` (`documentation/`, node 24.11.1) | vert, aucun lien cassé signalé |
 | `./gradlew :desktop:packageDebian` | vert, `notes-desktop_7.11.4_amd64.deb` de 85 Mo |
 | `dpkg-deb -c` / `-I` et `.cfg` du lanceur | 267 entrées. `native/libopencv_java490.so` est dans le paquet et le jar d'openpnp est allégé (aucun natif dedans). Le chargement passe par `-Dnotes.opencv.library=$APPDIR/native/…`, jamais par `/tmp`. SQLite natif comme avant. `pdfbox-2.0.37.jar` et `scan-core.jar` présents. Dépendances Debian inchangées |
@@ -88,7 +88,7 @@ Gravités : `bloquant` (perte de données, plantage, règle impérative violée,
 | A1 | `android/…/activity/note/EditDocumentActivity.kt:1033-1035`, `data/document/scan/DocumentScanner.kt:582-596`, `ScanEngine.kt:186-195` | « Détecter » du recadrage passe par `lifecycleScope.launch` (fil principal), puis `scanner.detect`, puis `OpenCvPageReworker.detect`, sans changer de dispatcher. Sur le fil principal tournent donc `ScanNatives.load()`, le décodage OpenCV de la photo (jusqu'à 12 Mpx), la réduction, le chargement de LiteRT et l'inférence (222 ms mesurés en 11). Seul `originalOf` passe en IO. Vérifié par le relecteur | AGENTS.md : pas de travail lourd sur le fil principal | `withContext(Dispatchers.Default)` autour de `reworker.detect(bytes)` (ou `scope.async` comme `rework`) ; test avec un faux `PageReworker` qui note `Looper.myLooper()` |
 | A2 | `scan-core/src/pdfbox/…/PdfPageRemoval.kt:31-43`, `DocumentPdfWriter.kt:147-151,161-184` | Retirer une page d'un PDF signé (P9) le réécrit en entier et garde l'AcroForm, donc le `/Sig` et son ancienne `/ByteRange`. Si ce PDF est seul dans son document, `isSigned` répond vrai : l'export le copie à l'octet (C3), avec une signature désormais invalide, son `/Info` et son XMP (contre P8). Code vérifié par le relecteur ; aucun test sur ce cas ; même défaut sur les deux apps | décisions P8 et C3 de l'utilisateur ; comportement des deux côtés | dans `isSigned`, exiger que la dernière `/ByteRange` couvre le fichier jusqu'au bout (`br[2] + br[3] == taille`), ou retirer les `/V` de signature dans `PdfPageRemoval` ; test du contrat : `signed.pdf` moins une page, puis vérifier que l'export n'est ni copié à l'octet ni porteur de métadonnées |
 | A3 | `android/src/test/…/viewmodel/edit/NoteModelLifecycleFuzzTest.kt` (graine 24) ; probablement `NoteModel.kt:600-605` (`leaveTheBinIfWritten`) et `saveNote` | Rouge 1 fois sur 4 ici, après la graine 29 en 20b. Suite de gestes : `… move to DELETED, convert to LIST, delete file, edit, auto-save ×3, back`. Résultat : en base `folder=NOTES`, à l'écran `folder=DELETED`. L'éditeur montre donc une note à la corbeille alors qu'elle en est sortie (règle B3 de 21f). Rien n'est perdu, le contenu est le même, mais l'invariant « enregistré = affiché » est violé selon le minutage. `leaveTheBinIfWritten` change `folder` depuis `saveNote`, qui peut tourner hors du fil principal (« save off main ») | test vert exigé ; un bug, d'abord un test rouge | rejouer la graine 24 jusqu'au rouge, puis ne changer `folder` que sur le fil de l'éditeur et après une écriture réussie. Retirer les délais réels du test |
-| A4 | `android/src/androidTest/…/data/Migration14EncryptedTest.kt:149` (et 156-162) | **Rouge sur le Pixel 7** (relancé). Le test attend la révision 1 pour chaque note migrée, mais `SyncTracking.spread` (`656f6d4e`, 2026-11-14) les étale de 2 à n+1, comme le dit `Migration14Test.kt:361-369`. Relevé en 04 et jamais corrigé : la suite du test, le suivi et le déchiffrement d'une base 13 → 16 chiffrée, ne tourne plus. Ce n'est pas un défaut de l'app | critère « migrations testées, base chiffrée comprise » | reprendre les attentes de `Migration14Test` (révisions 2..5, `getRevision() == 5`, puis 6, 7, 8), et le voir vert sur le Pixel 7 |
+| A4 | `android/src/androidTest/…/data/Migration14EncryptedTest.kt:149` (et 156-162) | **Rouge sur le Pixel 7** (relancé). Le test attend la révision 1 pour chaque note migrée, mais `SyncTracking.spread` (`f44c9314`, 2026-11-14) les étale de 2 à n+1, comme le dit `Migration14Test.kt:361-369`. Relevé en 04 et jamais corrigé : la suite du test, le suivi et le déchiffrement d'une base 13 → 16 chiffrée, ne tourne plus. Ce n'est pas un défaut de l'app | critère « migrations testées, base chiffrée comprise » | reprendre les attentes de `Migration14Test` (révisions 2..5, `getRevision() == 5`, puis 6, 7, 8), et le voir vert sur le Pixel 7 |
 | A5 | `android/src/main/res/values/strings.xml:902` et `values-fr/strings.xml:902` (`desktop_empty_hidden_notes_message`) | « Notes and lists you hide… », y compris dans l'onglet Documents vide (`MainScreen.kt:663-667`) ; le texte d'Android (`empty_hidden_notes_message:730`) cite les documents. Relevé en 21 pour 22, toujours ouvert | texte juste, notes masquées des deux côtés | « Notes, lists and documents… » / « Les notes, listes et documents… », puis réenregistrer les images qui le montrent |
 | A6 | `android/src/androidTest/…/scan/DocumentReworkInstrumentedTest.kt:117`, `PageTextInstrumentedTest.kt:281` | Les documents « Essai revue » et « Essai OCR » ne sont jamais supprimés : il n'y a ni `finally` ni `@After`. `DocumentScanInstrumentedTest:236-242` le fait. Relevé en 21, ouvert | points relevés de 21 (« à faire ranger ») | `try/finally` avec `documents.remove` puis `BaseNoteDao.delete` |
 | A7 | `android/src/androidTest/…/test/UiTestBase.kt:43` ; `docs/agent/android-tests-instrumentes.md` | Rien n'empêche de lancer une classe `UiTestBase` par `am instrument`, sans `clearPackageData`. En 21, `DataSchemaMigrationsTest` a ainsi chiffré la vraie base et activé le verrou. La règle n'est écrite que dans la spec ; la page de doc n'en dit rien, ni des classes sûres. La page annonce aussi « 44 » tests, alors qu'il y a 65 `@Test` | règles apprises en 21 ; une page fausse se corrige | `assumeTrue(arguments["clearPackageData"] == "true")` dans `setup()` ; un paragraphe dans la page (classes sûres : `scan.*` sans base, `Migration1xEncryptedTest`) |
@@ -105,9 +105,9 @@ Gravités : `bloquant` (perte de données, plantage, règle impérative violée,
 | D2 | `documentation/docs/linux-app/using-the-app.mdx:115` (et `:15`, remarque) | « The pages of an imported PDF … are only deleted as a whole » : faux depuis P9, et contraire à `features/documents.mdx`. Ligne 15 : il manque l'état « To update » (C4 de 21e) et la progression globale (21f C) | décrire la suppression d'une page (PDF réécrit) ; ajouter l'état |
 | D3 | `AGENTS.md:65` ; `archive/document-scanning/document-scanning.md:242` ; `docs/agent/documents-scan.md:1604` | « `SyncFormat.VERSION = 3` » et l'écran qui montre `SyncProgress.filePercent`. Or `VERSION = 4` (`SyncFormat.kt:46`, 21f), `READABLE_SINCE = 3`, `SyncAmount` | « format 4 (3 pour les documents), lisible depuis 3 », comme `synchronisation.md:85` |
 | D4 | spec `document-scanning.md:166` (D4), `:206` (D36), `:194` (D24), `:25` (ligne 06), `:180` (D18) ; `docs/agent/documents-scan.md:30,44,1016` | La spec ne reflète pas les décisions de l'utilisateur. D4 : P8 (PDF seul sans métadonnées), P9 (page retirée, PDF réécrit), C3 (PDF signé à l'octet), et « Le PDF lui-même ne change jamais » (l. 1016). D24 et la ligne 06 : C1 (l'image la plus récente seule gardée). D18 : Compose sert aussi à `ViewPdfActivity` (A26) et au bandeau de `DevicesFragment` (C4 de 21e) | une « Mise à jour » sous D4, D18 et D24, comme pour D20 ; corriger les trois lignes de `documents-scan.md` |
-| D5 | spec, tableau de suivi l. 39, 41-45 ; « Points relevés en route » ; « Reprise de l'orchestration » | 21, 21b, 21c et 21e sont encore `ongoing`, avec des commentaires dépassés (« rouverte pour A22, A23 », « Tout vérifier à relancer ») ; 21b va en réalité jusqu'à A34. La ligne 20 dit encore « Q1 … réponse attendue ». Des points sont réglés sans être marqués : `checkArdoiseSources` (`7fc99060`), `MainModelSettingsTest` (`82bbd11f`), caméra lancée en 21, tas des tests à 1,5 Go et non 1 Go. Aucune reprise après 21e–21g. P11 ne cite pas 20b | statuts `done` avec un commentaire bref, une ligne « réglé par … » sous chaque point, une reprise finale |
-| D6 | `archive/document-scanning/design/design.md` (inchangé depuis `d5aad5c8`) | En retard sur les décisions de 21b à 21e : « Exporter en PDF… (Ctrl E) » est devenu Ctrl+Maj+E (B2) ; un PDF importé qu'on « ne supprime » qu'en entier, faux depuis P9 ; des documents masqués mêlés aux notes, alors que Q12 garde l'onglet ; page ouverte avec ses outils et « Copier » toujours visible, changé par A23, A25, A30 et A32 ; page en grand et « Terminer » grisé (21e A4–A5, 21f A2) ; pastille sombre (Q8) | une section « Écarts décidés après la validation » qui renvoie à 21b, 21d-écarts-*, 21e et 21f |
-| D7 | `21d-ecarts-android.md:231` et suivants ; `21d-ecarts-pc.md` ; `21-essais-bout-en-bout.md:150-157` ; `21b` et `21c` | Statuts périmés : MA21 est « ouvert » alors qu'il est fait (C4) ; MA2, MA6, MA15–MA18, MA22 et MP18–MP21 sont en « question » alors qu'ils sont tranchés (Q1–Q13) ; MP16 est fait (`ec1101f3`). 21 n'a pas de note de clôture (tâche 5). A22–A34 et P6–P18 sont restés « corrigée », alors que l'utilisateur les a validées. Q5 de 21b n'a pas sa réponse | mettre les statuts et une note de clôture |
+| D5 | spec, tableau de suivi l. 39, 41-45 ; « Points relevés en route » ; « Reprise de l'orchestration » | 21, 21b, 21c et 21e sont encore `ongoing`, avec des commentaires dépassés (« rouverte pour A22, A23 », « Tout vérifier à relancer ») ; 21b va en réalité jusqu'à A34. La ligne 20 dit encore « Q1 … réponse attendue ». Des points sont réglés sans être marqués : `checkArdoiseSources` (`0b7e201f`), `MainModelSettingsTest` (`0dd7c7b2`), caméra lancée en 21, tas des tests à 1,5 Go et non 1 Go. Aucune reprise après 21e–21g. P11 ne cite pas 20b | statuts `done` avec un commentaire bref, une ligne « réglé par … » sous chaque point, une reprise finale |
+| D6 | `archive/document-scanning/design/design.md` (inchangé depuis `a4ed44b0`) | En retard sur les décisions de 21b à 21e : « Exporter en PDF… (Ctrl E) » est devenu Ctrl+Maj+E (B2) ; un PDF importé qu'on « ne supprime » qu'en entier, faux depuis P9 ; des documents masqués mêlés aux notes, alors que Q12 garde l'onglet ; page ouverte avec ses outils et « Copier » toujours visible, changé par A23, A25, A30 et A32 ; page en grand et « Terminer » grisé (21e A4–A5, 21f A2) ; pastille sombre (Q8) | une section « Écarts décidés après la validation » qui renvoie à 21b, 21d-écarts-*, 21e et 21f |
+| D7 | `21d-ecarts-android.md:231` et suivants ; `21d-ecarts-pc.md` ; `21-essais-bout-en-bout.md:150-157` ; `21b` et `21c` | Statuts périmés : MA21 est « ouvert » alors qu'il est fait (C4) ; MA2, MA6, MA15–MA18, MA22 et MP18–MP21 sont en « question » alors qu'ils sont tranchés (Q1–Q13) ; MP16 est fait (`baadec29`). 21 n'a pas de note de clôture (tâche 5). A22–A34 et P6–P18 sont restés « corrigée », alors que l'utilisateur les a validées. Q5 de 21b n'a pas sa réponse | mettre les statuts et une note de clôture |
 | D8 | `docs/agent/documents-scan.md:1689-1701` ; spec l. 25 et 398-399 | La mesure Wi-Fi des 20 pages est dite « à refaire ». Elle a été faite le 2026-12-06 : 68,0 s du téléphone vers le PC, 36,6 s du PC vers le téléphone (`tests-manuels.md`, 21c l. 688) | écrire la mesure |
 | D9 | `archive/document-scanning/choix-a-valider.md` | Aucune case cochée ; les réponses ne sont résumées que dans 21e (« 181 validés d'office, 31 par l'utilisateur »), sans correspondance choix par choix. Lignes déjà fausses à la présentation : 14.7 (`/Info` retiré par P8), 18.8 (menu complété en 19), 18.1 (zoom plafonné par P15), 20b.7 (« Klaver ») | un en-tête « réponses : voir 21e », ou le marquer archivé |
 
@@ -124,13 +124,13 @@ Code :
    - (c) dans une fenêtre très étroite, « Database closed » est seulement journalisé.
 
    Ni base abîmée ni plantage : au pire, un geste fait quelques millisecondes avant de quitter est perdu. Le défaut est antérieur
-   au chantier, et `82bbd11f` ne corrige que les tests. **Gravité : remarque.** Correctif : passer ces écritures, l'import et le
+   au chantier, et `0dd7c7b2` ne corrige que les tests. **Gravité : remarque.** Correctif : passer ces écritures, l'import et le
    retravail par `writes.launch` (`PendingWrites`, attendu à l'arrêt), avec un test `deleteLabel`, `scope.cancel()`,
    `writes.awaitAll`, étiquette supprimée.
 2. Composants faits dans Notes au lieu de Commons (D34) : `presentation/view/note/document/Scrollbars.kt` (A30),
    `presentation/view/misc/ImageDotsView.kt` (G2), `WorkIndicator` (`CircularProgressIndicator` de Material, pas
    `ArdoiseProgressIndicator`), `CircleIconButton` (`CameraScreen.kt:454`). Ce ne sont pas des copies de Commons.
-3. Journaux de debug laissés : `CameraLog` (48 appels, documenté, à garder), `utils/HomeScrollLog.kt` (378 lignes, `5b5e625b`,
+3. Journaux de debug laissés : `CameraLog` (48 appels, documenté, à garder), `utils/HomeScrollLog.kt` (378 lignes, `29adde04`,
    documenté nulle part) et `android/src/debug/…/CameraReferenceActivity.kt` (enquête close, à retirer). A33 demandait de juger en
    22.
 4. `ktfmtCheck` et les dossiers de sources hors des modules. C'est un doute : à la lecture du plugin 0.27, `:desktop:ktfmtCheck`
@@ -156,7 +156,7 @@ Code :
     entre deux tests. À trancher par un vidage du tas.
 13. `desktop/…/DocumentTabTest.kt:121-135` (`aVersionReceivedIsShownAtOnce`) : retombé en 21c malgré l'attente de 30 s, donc une
     course et non une lenteur (hypothèse : `derivedStateOf` lu depuis le fil du test). Vert 3 fois sur 3 ici, peut-être réglé par
-    le `tearDown` de `82bbd11f`.
+    le `tearDown` de `0dd7c7b2`.
 14. PC, code du retravail :
     - `PageDetection.kt:216` : `mask.clone()` jamais libéré ;
     - `PageReworks.kt:65` : `detectPageClassically` n'est appelé nulle part ;
@@ -171,11 +171,11 @@ Code :
 17. `android/…/data/dao/CommonDao.kt:206-215` : un corps trop long est coupé avec un simple `Log.w` (cas que les éditeurs ne
     produisent pas).
 18. Corrections sans test rouge noté :
-    - `a90f0857` (`ControlSocket.TRIAL_COMMANDS`) ;
-    - `21166320` (`deleted_chip` non traduit dans 29 langues) ;
-    - `8adb1916` (`DocumentCardTexts.of` à la fermeture de la base, en 17) ;
-    - `82bbd11f` (test seulement, reproduit par un test jetable, ce qui est acceptable).
-19. Images Roborazzi : `7fc99060` réenregistre 34 images sans le dire dans son message (21e le dit). Les autres réenregistrements
+    - `d88da5b7` (`ControlSocket.TRIAL_COMMANDS`) ;
+    - `cfcaa5ce` (`deleted_chip` non traduit dans 29 langues) ;
+    - `ef895b45` (`DocumentCardTexts.of` à la fermeture de la base, en 17) ;
+    - `0dd7c7b2` (test seulement, reproduit par un test jetable, ce qui est acceptable).
+19. Images Roborazzi : `0b7e201f` réenregistre 34 images sans le dire dans son message (21e le dit). Les autres réenregistrements
     de 21c à 21g sont expliqués.
 20. Commons : `utilities/separators-lab` utilise `ArdoiseMenuItem` et `ArdoiseListRow` et n'a pas été compilé par 21e C5 (ajouts
     compatibles).
@@ -212,15 +212,15 @@ Documentation :
 
 | Sous-étape | Tâches et conditions | Écarts |
 | --- | --- | --- |
-| 01 Design | tenues : validations citées v1–v5, `design.md`, `maquette.html`, commit `d5aad5c8` avant toute interface | `design.md` en retard (D6) |
+| 01 Design | tenues : validations citées v1–v5, `design.md`, `maquette.html`, commit `a4ed44b0` avant toute interface | `design.md` en retard (D6) |
 | 02 Build | tenues : Compose, catalogue, `DownloadVerifiedFilesTask` (HTTPS, SHA-256, cache, hors ligne), `abiFilters` vérifié dans l'APK, doc D26 | remarques 6, 7 |
 | 03 `:scan-core` | tenues : 11 fichiers de FairScan `1f0fce5`, en-têtes identiques, seul `BlackAndWhiteTest` adapté ; OpenCV du PC hors de `/tmp` (code et `.deb`) ; `:scan-core:test` vert | — |
 | 04 Modèle et bases | tenues : `Type.DOCUMENT` et `NoteType.DOCUMENT`, `NotePage`, `Migration16` additive, `16.json`, schéma 4 du PC, `Migration16Test` et `Migration16EncryptedTest` verts | A4 |
 | 05 Comportements | tenues : D27, D28, D29, import JSON, doublons, rappels | A5, D1 |
 | 06 Synchronisation | tenues : format (aujourd'hui 4, lisible depuis 3), refus des deux côtés, fichiers par empreinte, fusion symétrique, « OCR à refaire », suppression croisée relue et juste, simulation non affaiblie | A11, D3, D4, remarque 16 |
 | 07 Sauvegardes | tenues : documents entiers, restauration qui ajoute (`adoptNoteSyncId`, `NotesRestore`), index refait, `importRawDatabase` juste (base supprimée avant), point 107 voulu et documenté | A11, remarque 17 |
-| 08 Onglet et cartes | tenues : D5 (clés inchangées), carte A, recherche, onglet des notes masquées, correctif avec test rouge (`769b07f0`) | remarque 31 |
-| 09 Éditeur | tenues : éditeur fusionnant, suppression définitive avec les fichiers (test rouge, `51df71c8`), une seule sauvegarde par sortie | — |
+| 08 Onglet et cartes | tenues : D5 (clés inchangées), carte A, recherche, onglet des notes masquées, correctif avec test rouge (`c9e7ef65`) | remarque 31 |
+| 09 Éditeur | tenues : éditeur fusionnant, suppression définitive avec les fichiers (test rouge, `c1c18216`), une seule sauvegarde par sortie | — |
 | 10 Caméra | tenues : CameraX, LiteRT, JPEG d'origine, HIGH, pas d'EXIF ; `theCameraOfADocument` vert en 21 (un échec isolé non gardé), caméra beaucoup changée depuis : à relancer | A6, remarque 15 |
 | 11 Recadrage et revue | tenues, sauf le fil de « Détecter » | **A1** |
 | 12 OCR | tenues : `PageTextWorker` sans notification ni service de premier plan, résultat jeté si l'empreinte change, `writeReadText` | A6 |
@@ -251,7 +251,7 @@ Documentation :
 | D16, D17 | tenues | pièces jointes ; `AttachmentStore` ; sauvegardes de référence |
 | D18 | tenue pour les documents | Compose aussi ailleurs, par décision de l'utilisateur, à écrire (D4) |
 | D19, D20 | tenues | `Credits.kt:133`, `CONTRIBUTORS.md`, ligne des réglages des deux apps |
-| D21, D22, D37 | tenues | design `d5aad5c8`, avant la fusion de `b1cdd4d5` |
+| D21, D22, D37 | tenues | design `a4ed44b0`, avant la fusion de `7aa394f5` |
 | D23 | tenue | aucun SANE |
 | D24 (avec C1) | tenue | `PagesMerge`, `PagesMergeTest` (26 tests) ; spec non amendée |
 | D25, D36 | tenues | `withText` / `writeTextIf` (`CHANGED`), `pdfImportText` commun |

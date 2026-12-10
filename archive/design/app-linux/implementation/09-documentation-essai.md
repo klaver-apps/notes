@@ -68,7 +68,7 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
 
 ### Documentation (faite le 16/11/2026)
 
-- **`CLAUDE.md`** : les sections « Écran principal » et « Éditeur » citées par ce fichier sont depuis `4d2a2974` des pages de
+- **`CLAUDE.md`** : les sections « Écran principal » et « Éditeur » citées par ce fichier sont depuis `56dc81fc` des pages de
   `docs/agent/`, déjà mises à jour par 03 à 08 (cadre, menu, onglets, barre d'outils, raccourcis, mise à jour en direct : relues,
   justes). Dans `CLAUDE.md` : deux lignes de la table « Où lire quoi » (« Cadre du PC : menu de gauche, colonne des notes, cartes,
   raccourcis, mise à jour en direct » ; « Éditeur de texte du PC (onglets, barre d'outils…) ») au lieu de « puces », et une ligne dans

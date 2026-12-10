@@ -61,7 +61,7 @@ Aucune.
   3. on peut passer à la suite (oui / non, et pourquoi).
 - Ne jamais poser de question directement à l'utilisateur : l'écrire ci-dessous ; si elle bloque, s'arrêter et le dire dans le rapport.
 
-**Statut : `done`** (2026-11-12). Branche `sous-etape-16b`, deux commits : `0da51341` (correctif WorkManager, compilation de
+**Statut : `done`** (2026-11-12). Branche `sous-etape-16b`, deux commits : `b5cc4c49` (correctif WorkManager, compilation de
 `androidTest`) et le commit « test: tests instrumentés Android verts sur le Pixel 7 » qui le suit. Rien de fusionné ni poussé.
 Pixel 7 laissé avec le build debug de la branche, animations et « rester allumé » remis comme avant.
 
@@ -120,7 +120,7 @@ Erreurs de compilation (toutes dues à l'évolution de l'app, aucune à un défa
 
 - **Preuve de B sur le téléphone** (`WorkersCreatedByWorkManagerTest`, vrai démarrage de l'app) : **avec le correctif 2/2 verts**
   (la vraie tâche WorkManager supprime la note de la corbeille vieille de 3 jours, garde les deux autres) ; **sans le correctif**
-  (manifeste de `dbea9e65` remis le temps de l'essai, non committé) **2/2 rouges**, logcat :
+  (manifeste de `9f1769db` remis le temps de l'essai, non committé) **2/2 rouges**, logcat :
   `WM-WorkerFactory: java.lang.NoSuchMethodException: com.klaver.notes.utils.AutoRemoveDeletedNotesWorker.<init> [Context,
   WorkerParameters]`, `Could not create Worker com.klaver.notes.utils.AutoRemoveDeletedNotesWorker`,
   `Invalid class: com.philkes.notallyx.utils.AutoRemoveDeletedNotesWorker` (et les deux autres anciens noms).
@@ -142,7 +142,7 @@ Erreurs de compilation (toutes dues à l'évolution de l'app, aucune à un défa
     peut les avoir fait défiler hors de l'écran) ; les pièces jointes de test sont données en `content://` (le FileProvider de
     l'app, comme un sélecteur) : l'app lit leur nom par le content resolver, un `file://` est refusé (`DocumentFile`).
   - Listes : une sous-tâche cochée descend sous les non cochées de sa tâche ; **une tâche dont toutes les sous-tâches sont cochées
-    n'est plus cochée automatiquement** (choix de `d586f304`) : le test vérifie qu'elle reste non cochée.
+    n'est plus cochée automatiquement** (choix de `fca72c91`) : le test vérifie qu'elle reste non cochée.
   - `DataSchemaMigrationsTest` (2 tests, processus planté) : course du test, pas de l'app. Au lancement de l'app de test, la
     première sauvegarde automatique ouvre la base pendant que le test la chiffre ; l'instance restée ouverte « en clair » plante à
     la première requête. Le test oublie l'instance une fois la base chiffrée.
@@ -182,7 +182,7 @@ Aucune.
 1. **Suppression automatique de la corbeille** : elle n'est plus réglable depuis le schéma 4 des préférences (valeur fixe 0 =
    jamais) ; le travailleur est réparé mais ne tourne donc pas. Garder ainsi (corbeille vidée à la main seulement), ou rendre le
    réglage (hors de cette sous-étape) ?
-2. **Tâche à sous-tâches toutes cochées** : depuis `d586f304` elle n'est plus cochée automatiquement ; `EditActivityTest.listItems`
+2. **Tâche à sous-tâches toutes cochées** : depuis `fca72c91` elle n'est plus cochée automatiquement ; `EditActivityTest.listItems`
    vérifie désormais ce comportement (il attendait l'inverse, celui de NotallyX).
 3. **`SettingsFragmentTest`** : les étapes « Vue », « Tri », « Date sur les cartes » ont été retirées (ce ne sont plus des
    réglages) plutôt que déplacées vers l'écran principal ; « Interdire les captures d'écran » sert de réglage témoin pour

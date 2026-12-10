@@ -16,7 +16,7 @@ rien**, sauf son rapport. Il écrit `22-rapport-revue.md` dans ce dossier.
 3. Ce fichier, puis **chaque** fichier de sous-étape (01 à 21) : tâches, conditions de succès, « Notes du sous-agent », « Choix à
    vérifier ».
 4. `archive/document-scanning/design/design.md`, `docs/agent/documents-scan.md` et les pages de `docs/agent/` touchées par le chantier.
-5. Le code : `git log` depuis le commit `f3e6957c` (la spec) dans Notes, et sur `klaver` dans `../commons` pour la même période ; puis les
+5. Le code : `git log` depuis le commit `caa57db4` (la spec) dans Notes, et sur `klaver` dans `../commons` pour la même période ; puis les
    fichiers changés.
 
 ## Contexte utile
@@ -87,7 +87,7 @@ Aucune pendant la revue. L'orchestrateur présente ensuite le rapport à l'utili
 
 ## Notes du sous-agent
 
-- Rapport : [`22-rapport-revue.md`](22-rapport-revue.md), à `3aaaa93b` (Commons `d5c30fab8`), le 2026-12-09.
+- Rapport : [`22-rapport-revue.md`](22-rapport-revue.md), à `63d75ec2` (Commons `d5c30fab8`), le 2026-12-09.
 - Méthode : huit relecteurs sans contexte, en lecture seule, un lot de sous-étapes chacun. Le relecteur principal a vérifié
   lui-même dans le code les anomalies les plus lourdes, puis relancé les commandes une à une (`--max-workers=1`).
 - Relancé : build du site (vert) ; `:desktop:packageDebian` (vert) et contenu du `.deb` (OpenCV natif dans le paquet, hors de
@@ -97,7 +97,7 @@ Aucune pendant la revue. L'orchestrateur présente ensuite le rapport à l'utili
 - Non relancé : `sync-e2e.sh`, `backup-e2e.sh` et `connectedDebugAndroidTest`. Les scripts appairent puis oublient un PC d'essai,
   et `connectedDebugAndroidTest` efface les données de l'app ; or la consigne interdisait de toucher à l'appairage. Ni « Tout
   vérifier » en entier : il était vert juste avant, et la consigne demandait de ne relancer que l'utile.
-- Le Pixel 7 garde l'app debug de `3aaaa93b` et l'APK de test (`com.klaver.notes.test`), installés par `adb install -r`, données
+- Le Pixel 7 garde l'app debug de `63d75ec2` et l'APK de test (`com.klaver.notes.test`), installés par `adb install -r`, données
   gardées.
 - Bilan : 0 bloquant ; 20 à corriger, dont 3 défauts de l'app (« Détecter » sur le fil principal, PDF signé moins une page exporté
   tel quel, dossier affiché ou enregistré selon le minutage), des tests et des textes, et 9 points de documentation ; 31 remarques.
