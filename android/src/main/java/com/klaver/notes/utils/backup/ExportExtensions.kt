@@ -355,7 +355,11 @@ suspend fun ContextWrapper.createBackup(): Result {
                     Data.Builder().putString(OUTPUT_DATA_BACKUP_URI, zipDocument.uri.path!!).build()
                 )
             } catch (e: Exception) {
-                log(TAG, msg = "Failed creating backup to '$path'", throwable = e)
+                // Stopped while it runs (its work by WorkManager, its scope): not a failure, there
+                // is nothing to notify, and the cancellation goes on
+                val cancelled = e is CancellationException
+                if (cancelled) log(TAG, msg = "Backup to '$path' cancelled")
+                else log(TAG, msg = "Failed creating backup to '$path'", throwable = e)
                 try {
                     zipDocument?.takeIf { it.exists() }?.delete()
                 } catch (deleteException: Exception) {
@@ -365,6 +369,7 @@ suspend fun ContextWrapper.createBackup(): Result {
                         throwable = deleteException,
                     )
                 }
+                if (cancelled) throw e
                 tryPostErrorNotification(e)
                 return Result.success(
                     Data.Builder().putString(OUTPUT_DATA_EXCEPTION, e.message).build()
@@ -482,6 +487,12 @@ suspend fun ContextWrapper.autoBackupOnSave(
             )
             Log.d(TAG, "Finished auto backup")
         } catch (e: Exception) {
+            // Stopped while it runs (its scope cancelled): not a failure, there is nothing to
+            // notify, and the cancellation goes on. The work folder is deleted below
+            if (e is CancellationException) {
+                log(TAG, msg = "Auto backup on note save cancelled")
+                throw e
+            }
             try {
                 log(
                     TAG,
@@ -1088,6 +1099,8 @@ suspend fun ContextWrapper.copyDatabaseForBackup(): Pair<NotesDatabase, File> {
         withContext(Dispatchers.IO) { removeDeviceState(copy) }
     } catch (e: Exception) {
         copy.delete()
+        // A cancellation is not a failure of the copy: it goes on as it is
+        if (e is CancellationException) throw e
         throw IOException("The copy of the database could not be prepared for the backup", e)
     }
     return database to copy
