@@ -205,6 +205,56 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   (seulement celui de `onBrokenMarkdownLinks`, connu). Aucun build Gradle (L4 s'en sert).
 - **Reste** : rien de L3. Q17 (adresse du code source) reste à donner avant de publier.
 
+### L4 · Essais de bout en bout (2026-12-10)
+
+- **`DocumentReworkInstrumentedTest.theReviewAndTheCropOfAPageScanned`** (`48be7608`) : défaut du test, pas de l'app. Vu par
+  une trace dans le test : quand la page tournée est en base, `DocumentScanner` la tient encore « en cours de traitement »
+  (`reworkInOrder` la rend après l'écriture), et `EditDocumentActivity.crop` refuse à raison une page en cours (toast) : le
+  recadrage ne s'ouvrait jamais. Le test attend maintenant la page montrée par l'éditeur, égale à celle de la base et plus en
+  cours, avant chaque recadrage. Rouge avant, vert après : la classe 3 fois de suite par `am instrument` sur le Pixel 7 (OK,
+  2 tests ; c'est une classe `AndroidJUnit4` simple, pas `UiTestBase`) ; le document « Essai revue » supprimé à chaque fois.
+- **Mise à jour réelle 7.11.4 → `HEAD`** (Pixel 7 seulement) : données du Pixel 7 sauvegardées d'abord (dump, 48 notes, et
+  sauvegarde de l'app par le récepteur de debug, 60 Mo), `pm clear`, build de `053640c5` dans `../Notes-7114` (worktree
+  détaché ; il a fallu `-x :android:installLocalGitHooks`, le `.git` d'un worktree étant un fichier ; Commons actuel
+  `ca3bcad9e` compile tel quel, base version 15), installé par `adb install -r` (même `versionCode` 71140 : rien d'autre à
+  faire, ni `-d` ni désinstallation). Jeu de données fait dans cette app (récepteur de debug de l'époque, couleurs et réglages
+  par l'écran) : note épinglée avec étiquette, image et couleur Corail ; liste de 7 éléments avec sous-tâches, cochés, « en
+  cours » et couleur Sauge ; note avec fichier texte et enregistrement de 3 s ; rappel dans trois jours (alarme posée) ; note
+  et liste masquées (image) ; note archivée ; note à la corbeille ; trois étiquettes dont une vide ; réglages (5 sauvegardes
+  gardées, accent Océan) ; **appairage** avec une app PC d'essai (refusé alors « mettez à jour cette app », comme prévu). Puis
+  `installDebug` de `HEAD` par-dessus, sans désinstaller (même `versionCode`, aucun souci). Résultat : les 8 notes identiques
+  champ par champ (dump avant / après), étiquettes, fichiers et empreintes, enregistrement lu par `MediaPlayer` (3 065 ms),
+  alarmes, préférences (sauf le compteur de lancements) ; l'app s'ouvre sans erreur (`logcat` filtré sur son processus :
+  seulement des messages du système) ; liste, fichier et enregistrement ouverts dans leurs éditeurs ; onglet Documents
+  présent ; **l'appairage est gardé et la synchro repart seule** : 8 notes, 3 étiquettes, 4 fichiers sur le PC d'essai, les
+  deux « à jour ». **Base chiffrée non essayée** : l'option demande un code de verrouillage du téléphone, le Pixel 7 de test
+  n'en a pas (balayage) ; couverte par `Migration16EncryptedTest` (vert sur le Pixel 7 en L1). Le worktree est supprimé.
+- **Défaut trouvé en remettant le Pixel 7** (`2ed9d66b`) : ses notes revenaient toutes, mais ses **étiquettes dans un autre
+  ordre**. `readBaseNotes` lisait la table `Label` de la sauvegarde dans l'ordre de ses lignes, et la restauration les
+  renumérote dans l'ordre lu : l'ordre était perdu. Lues maintenant de l'ordre le plus bas au plus haut. Le PC triait déjà
+  (`BackupArchive`). `RestoreKeepsLabelOrderTest` rouge avant (`expected [Travail, Idées, Courses] but was [Idées, Travail,
+  Courses]`), vert après ; tests des sauvegardes d'Android verts.
+- **`sync-e2e.sh` complet** : Wi-Fi d'abord (`ping` 0 % au repos), **139 ok, 3 échecs** ; puis par le câble
+  (`NOTES_E2E_PORT=47231 --usb`) **155 ok, 2 échecs**. Deux défauts **du script**, pas de l'app (`c6220d9a`) :
+  - « alarme posée sur le téléphone pour ce rappel » échouait des deux façons alors que l'alarme était là (`logcat` :
+    `scheduleReminder`, `dumpsys alarm` : son `origWhen`) : `phone_alarm` envoyait `dumpsys` dans `grep -q`, et avec
+    `pipefail` l'arrêt de `grep -q` au premier résultat faisait échouer la commande (141, reproduit dans un script) ;
+    « alarme retirée » ne pouvait donc jamais échouer. La sortie est lue entière avant d'y chercher (comme `phone_front`).
+  - les vérifications PC → téléphone de 5 s (création, modification, étiquette renommée) échouaient de temps en temps :
+    chacune lisait un `dump` entier du téléphone, **6 s** sur le Pixel 7 de test (48 notes, 26 documents). Nouvelle commande
+    `note` du récepteur de debug (`id` : la note seule, comme `dump` la donne, `null` si inconnue ; 0,3 s), dont se sert
+    `phone_note` ; `synchronisation.md` la cite.
+  Après : **Wi-Fi complet 143 ok, 0 échec** (gros fichiers sautés sans `--big-files`) ; câble `appairage etiquettes rappels
+  app-tuee coupure document-20-pages` **26 ok, 0 échec** (20 pages : téléphone → PC 33,3 s création comprise, PC →
+  téléphone 9,9 s). Le premier passage par le câble avait aussi fait tous les autres scénarios sans autre échec.
+- **`backup-e2e.sh --reset-phone`** : **tout passe** (39 vérifications, « Tout passe. »), le téléphone retrouve ses notes du
+  début.
+- **État du Pixel 7 à la fin** : remis à zéro (`pm clear`) puis rendu par sa propre sauvegarde du début, avec l'app corrigée :
+  **48 notes identiques** (mêmes identités, même contenu) et **étiquettes dans leur ordre d'avant** ; app `HEAD` installée
+  (debug), Wi-Fi connecté, mode avion coupé, plus aucun appareil appairé. **L'appairage avec le PC « laptop » de
+  l'utilisateur est perdu** (par `pm clear`, dès l'essai de mise à jour) : à refaire par l'utilisateur. Réglages du Pixel 7
+  revenus à leurs valeurs par défaut, comme ils l'étaient (rien d'autre que le schéma et l'onglet de l'accueil).
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
@@ -245,3 +295,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   du lot de 21e qui les applique.
 - **L3.4** : le `User-Agent` n'est pas fixé dans le code (on le dit, A9 → option « le dire dans la politique ») ; si l'utilisateur
   préfère ne rien envoyer, c'est `setRequestProperty("User-Agent", "Notes")` dans `OcrLanguageDownloader` et un test de l'en-tête.
+- **L4.1** : le test du recadrage attend que la page soit rendue par le scanner, plutôt que de changer l'app : un recadrage
+  demandé pendant le retravail d'une page reste refusé (toast « en cours de traitement »), comme avant.
+- **L4.2** : restauration d'Android, les étiquettes de la sauvegarde gardent leur ordre entre elles et passent avant celles du
+  téléphone (comme avant : elles sont numérotées après la plus haute du téléphone).
