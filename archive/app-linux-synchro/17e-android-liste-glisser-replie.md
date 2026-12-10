@@ -136,7 +136,7 @@ Vérifier sur le Pixel 7 avec la liste préparée.
 ### Tests (échouent avant, passent après)
 
 Android `EditListDragTaskTest` (vrais gestes envoyés à la fenêtre, liste « Essai17d ») : 9 sur 10 rouges sur le code d'avant
-(b5eaa3cf), 10 verts après ; le 10e (« Annuler » pendant l'écriture rend focus et curseur) est un garde-fou, vert avant et après.
+(63ab5c38), 10 verts après ; le 10e (« Annuler » pendant l'écriture rend focus et curseur) est un garde-fou, vert avant et après.
 
 | Test | Avant |
 | --- | --- |

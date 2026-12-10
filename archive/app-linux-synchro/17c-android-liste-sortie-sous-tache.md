@@ -101,7 +101,7 @@ Vérifier sur le Pixel 7 avec la liste préparée ; décider lui-même s'il inst
   ListItemVH$rowDrawable$1.onBoundsChange (ListItemVH.kt:633) → fitRow (629) → Drawable.setBounds →
   MaterialShapeDrawable.invalidateSelf → DrawableWrapper.invalidateDrawable → View.invalidateDrawable → View.rebuildOutline →
   ViewOutlineProvider (fond) → rowDrawable.getOutline (642) → fitRow (629) → Drawable.setBounds → …`.
-- **Les numéros de ligne du 9a sont ceux du code actuel** : `listitem/` n'a pas changé depuis `b4ac06f2`, avant le chantier (seul
+- **Les numéros de ligne du 9a sont ceux du code actuel** : `listitem/` n'a pas changé depuis `27849b55`, avant le chantier (seul
   le renommage `app/` → `android/`). Le code des listes du 9a est celui d'aujourd'hui : **les trois défauts existaient encore**.
 
 ### Reproduction (Pixel 7, build debug du code actuel, puis Robolectric)

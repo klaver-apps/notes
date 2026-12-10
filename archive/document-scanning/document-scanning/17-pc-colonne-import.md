@@ -86,7 +86,7 @@ Aucune : la vérification sur le PC se fait avec celle de 18.
   commande pour l'effacer ensuite, et la relance des tests touchés (`CLAUDE.md`, « Après une modification »).
 - Ne jamais poser de question directement à l'utilisateur : l'écrire ci-dessous ; si elle bloque, s'arrêter et le dire dans le rapport.
 
-**Statut** : `done` (2026-11-22). Commits : `a2b850af` (« test: PC, textes de Commons « Réglages » et « Abandonner »
+**Statut** : `done` (2026-11-22). Commits : `5a7155a2` (« test: PC, textes de Commons « Réglages » et « Abandonner »
 (b6341b443) ») puis « feat: documents, menu, colonne et import sur le PC (sous-étape 17) ». Rien dans Commons.
 
 ## Notes du sous-agent
@@ -99,7 +99,7 @@ françaises de Commons : « Paramètres » → « Réglages » (ligne du menu, t
 différence tient dans la ligne « Paramètres » du menu ou le titre des réglages) et **deux tests** :
 `SettingsScreenTest.theLanguageChangesTheTextsAtOnce` et `EditorAttachmentsScreenTest.aRecordingLeftAsksWhetherToSaveIt`
 (« Annuler » du dialogue de l'enregistrement devenu « Abandonner »). Images réenregistrées, textes attendus corrigés,
-`:desktop:verifyRoborazziJvm` vert (995 tests) ; commit à part `a2b850af` (« test: PC, textes de Commons… »).
+`:desktop:verifyRoborazziJvm` vert (995 tests) ; commit à part `5a7155a2` (« test: PC, textes de Commons… »).
 
 **Fait** (détail : `docs/agent/documents-scan.md`, « Colonne, cartes et import sur le PC (sous-étape 17) ») :
 

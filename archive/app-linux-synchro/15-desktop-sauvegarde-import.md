@@ -236,7 +236,7 @@ sauvegardes passées par adb, aucune capture d'écran) : `scripts/backup-e2e.sh 
 
 Problèmes rencontrés : la liste « 1, 2, 3 contre 0, 1, 2 » (corrigée dans Android, ci-dessus) ; le ZIP de Quillpad des tests d'Android
 (noms incohérents) ; `*.sh` est ignoré par git : le script est ajouté de force, comme `sync-e2e.sh`. Aucun outil installé sur le
-laptop. L'orchestrateur a committé le tableau pendant la sous-étape (`dbea9e65`) : seule ma ligne est modifiée.
+laptop. L'orchestrateur a committé le tableau pendant la sous-étape (`9f1769db`) : seule ma ligne est modifiée.
 
 ### Statut
 

@@ -88,7 +88,7 @@ Aucune.
 
 ## Notes du sous-agent
 
-**Fin** : statut `done`, commit `2874c8e5` (code, tests, documentation), sur `main`, non poussé. Commons inchangé.
+**Fin** : statut `done`, commit `f572f253` (code, tests, documentation), sur `main`, non poussé. Commons inchangé.
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 

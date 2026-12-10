@@ -208,7 +208,7 @@ de `tests-manuels.md`.
   `onCleared` sous Robolectric, tient encore la note 1 dans `NotesBeingEdited` (global) : l'écriture en fond attend alors
   l'éditeur (`HELD`). `BackupsInProgress` n'y est pour rien (`running=0` au début du test, sondé). Reproduit à chaque fois
   avec `--tests 'com.klaver.notes.presentation.view.*' --tests '*DocumentBackupTest'` (le groupe `viewmodel.edit.*` et
-  `utils.Attachment*` ne le font pas). Correction (`effc74c9`) : `NotesBeingEdited.clear()` dans le `setUp` de
+  `utils.Attachment*` ne le font pas). Correction (`0736c46a`) : `NotesBeingEdited.clear()` dans le `setUp` de
   `DocumentBackupTest`, comme les 16 autres classes qui écrivent des textes de pages. Après : le même groupe vert (deux
   fois, `--rerun`), `utils.backup.*` vert, `testDebugUnitTest` complet `--max-workers=2` vert (1 349 tests).
 - **Synchro réelle** (Pixel 7, Wi-Fi, 0 % de perte) : `scripts/sync-e2e.sh --build appairage documents` : 24

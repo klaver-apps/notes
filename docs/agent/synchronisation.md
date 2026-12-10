@@ -161,7 +161,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   simulations laissent un appareil répondre à tout avant que l'autre parle (`Link.run`). Quand **chaque** message en
   croise un autre, tour après tour (`Link.runCrossing`), environ 2 scénarios sur 1 000 ne s'arrêtent jamais : les deux
   appareils se renvoient la même note sans fin (`changes`, `ack`…), sans qu'elle grossisse ; tout le reste tient (mêmes
-  notes, rien de perdu) dans les scénarios qui finissent. Même constat sur le code d'avant la sous-étape (`e08f7431`).
+  notes, rien de perdu) dans les scénarios qui finissent. Même constat sur le code d'avant la sous-étape (`07ceeb97`).
   Sur un vrai réseau les messages cessent de se croiser dès que l'un tarde : jamais vu en essai. Mesure et témoin :
   `SyncSessionSimulationTest.changesInAnyOrderWhenEveryMessageCrosses` (ignoré). À regarder à part.
 - **Progression de la synchro (C1 de 21f de `archive/document-scanning`, format 4)** : les deux apps montrent où en est une

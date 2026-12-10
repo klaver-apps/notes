@@ -1,6 +1,6 @@
 # Écarts entre la maquette et l'implémentation
 
-> État au commit `f6fc57d3` (branche `redesign/dark-first`) · novembre 2026
+> État au commit `d036223c` (branche `redesign/dark-first`) · novembre 2026
 > Références : [`maquette.html`](./maquette.html) · [`ANALYSE_UX.md`](./ANALYSE_UX.md)
 
 Ce document liste ce qui diffère entre la maquette HTML (et l'analyse associée) et l'app telle qu'elle est implémentée. Il sert à choisir ce qui mérite encore d'être fait.

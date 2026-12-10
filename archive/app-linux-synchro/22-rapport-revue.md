@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| Commit vérifié | `25761b70` (`main`) ; code de l'app identique à `5164122e` (fin de la 21) |
+| Commit vérifié | `a3bc279f` (`main`) ; code de l'app identique à `24441251` (fin de la 21) |
 | Date | 2026-11-13 |
 | Revue par | sous-agent `fable` / `high`, sans le contexte des autres sous-agents |
 | Méthode | lecture de `CLAUDE.md`, `AGENTS.md`, de la spec, des fichiers 20, 20-rapport et 21 ; lecture **ligne à ligne** de la synchro et des bases (liste dans « Ce qui a été lu ») ; pour chaque doute, un test ou une simulation qui échoue sur le code actuel ; diff de la 21 relu en entier ; tests fragiles relancés sous charge ; commandes des conditions de succès relancées. Aucun code de l'app modifié. |
@@ -50,13 +50,13 @@ Ligne à ligne : `SyncSession`, `SyncStore`, `MemorySyncStore`, `SyncRunner` ; `
 `CommonDao.importBackup`, ouverture de l'éditeur (`EditActivity.onCreate`, `NoteModel.setState` / `saveNote`) ; PC :
 `SyncService`, `DesktopSyncStore`, `Schema`, `NotesDatabase`, `NotesAccess` (`NotesReader`, `NotesWriter`), `Sql`,
 `NotesStorage`, `NotesRestore` et `BackupArchive.restore`, réception des fichiers (`AttachmentStore.receive`). Diff complet de la
-21 (`862a5ee2..5164122e`).
+21 (`2b6a1096..24441251`).
 
 ## Vérifications relancées
 
 | # | Vérification | Résultat |
 | --- | --- | --- |
-| 1 | `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue`, premier passage (code de `25761b70`, résultats de tests effacés) | **Vert**, 12 min 21 s : Android 802, `:shared` 210 + 210, `:desktop` 714, 0 échec |
+| 1 | `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue`, premier passage (code de `a3bc279f`, résultats de tests effacés) | **Vert**, 12 min 21 s : Android 802, `:shared` 210 + 210, `:desktop` 714, 0 échec |
 | 2 | Même commande, deuxième passage (avec les tests de cette revue, ignorés) | **Vert**, 12 min 35 s : Android 804 (dont 2 ignorés), `:shared` 215 + 215 (5 ignorés), `:desktop` 715 (1 ignoré), 0 échec ; images Android et PC identiques ; `ktfmtCheck` et `checkArdoiseSources` verts |
 | 3 | `scripts/sync-e2e.sh --build --usb --window` (Pixel 7) | **102 vérifications réussies, 0 en échec**, code 0 (22 scénarios, app PC en fond fenêtre fermée sur un bus D-Bus privé) ; le téléphone a gardé ses notes et ses appairages |
 | 4 | Site Docusaurus (`NO_UPDATE_NOTIFIER=1 npm run build`) | Construit, aucun lien ni ancre cassés (seul avertissement : option `onBrokenMarkdownLinks` dépréciée) |
