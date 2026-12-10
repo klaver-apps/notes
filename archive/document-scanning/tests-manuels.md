@@ -36,7 +36,7 @@ Format : **titre**, action, « → » résultat attendu.
 
 ## 21g
 
-Points écrits par l'agent de 21g (2026-12-09). 21f : tout validé ; saut de l'en-tête « Notes » de l'accueil corrigé (`27e162b2`) et
+Points écrits par l'agent de 21g (2026-12-09). 21f : tout validé ; saut de l'en-tête « Notes » de l'accueil corrigé (`5f642540`) et
 revérifié par l'utilisateur.
 
 1. **Icônes du menu ⋮ (téléphone)** : accueil, ⋮ → chaque entrée (Modifier les labels, Archives, Corbeille, Notes masquées, Réglages) a son icône à gauche.

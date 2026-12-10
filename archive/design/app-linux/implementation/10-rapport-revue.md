@@ -4,9 +4,9 @@
 
 ## En-tête
 
-- **Commit vérifié** : `6a0f91da` (Notes, branche `archive/design/app-linux-maquette`) ; Commons : `574228a87` et `0cb40d680` (branche
+- **Commit vérifié** : `e191e427` (Notes, branche `archive/design/app-linux-maquette`) ; Commons : `574228a87` et `0cb40d680` (branche
   `klaver`, à jour, arbre propre).
-- **Chantier** : `1bc9bc97` (exclu) à `6a0f91da` : 15 commits, 178 fichiers (dont 91 images), +8 916 / −2 214 lignes.
+- **Chantier** : `238539ef` (exclu) à `e191e427` : 15 commits, 178 fichiers (dont 91 images), +8 916 / −2 214 lignes.
 - **Date** : 16/11/2026.
 - **Méthode** : lecture de `CLAUDE.md`, `AGENTS.md`, de la spec, de chaque fichier de sous-étape (01 à 09b) et de
   `correspondance-jetons.md` ; lecture du diff (modèle des onglets `EditorTabs`, `NoteEditorState`, `MainModel`, `App.kt`,
@@ -28,7 +28,7 @@ Commons changé dans son dépôt ; pas de SQL ni de lecture bloquante ajoutés).
 
 ## Vérifications relancées
 
-Toutes avec `export JAVA_HOME=~/android-studio/jbr`, sur `6a0f91da`.
+Toutes avec `export JAVA_HOME=~/android-studio/jbr`, sur `e191e427`.
 
 | Commande | Résultat |
 | -------- | -------- |

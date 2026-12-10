@@ -146,7 +146,7 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
 « Bail essai 09 ». Second passage, après le retour de l'utilisateur : suite complète relancée (démons Gradle arrêtés d'abord),
 `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug --continue` verte en 17 min (1001 tests, aucun
 échec ; la première suite complète avait 3 échecs, tous de cette sous-étape, corrigés par `koinOnThisApplication()`).
-Commits : Notes `1a2d8dd8` puis la fin de la sous-étape ; Commons `a3a5936c2` (`klaver`).
+Commits : Notes `483f8d2a` puis la fin de la sous-étape ; Commons `a3a5936c2` (`klaver`).
 
 **Retour de l'utilisateur (2026-11-22)** : « pour le pixel 7 ça semble bon, continue en autonomie et laisse les agents
 tester, je testerai à la fin ». La liste de vérifications ci-dessous reste pour son essai final (21).

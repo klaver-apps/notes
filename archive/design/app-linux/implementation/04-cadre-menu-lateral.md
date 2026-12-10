@@ -145,8 +145,8 @@ Fait le 16/11/2026.
   cadre fidèle à la maquette (menu 232, colonne 420 + trait, éditeur à droite sur la couleur de la note).
 - **Documentation** : `docs/agent/desktop-ecran-principal.md` (cadre, menu, navigation, raccourcis), `desktop-editeur.md`,
   `desktop-notes-masquees-verrouillage.md`, `desktop-reglages.md`, `desktop-rappels.md`, `AGENTS.md` (écran principal du PC).
-- **Commit à part** `style:` : `desktop/build.gradle.kts` formaté par ktfmt (`ktfmtCheckScripts` vert, `ff90f954`).
-- **Statut** : `done`, commit `1cefe8b2`. Vérifications du 16/11/2026 sur ce code : `./gradlew :desktop:test
+- **Commit à part** `style:` : `desktop/build.gradle.kts` formaté par ktfmt (`ktfmtCheckScripts` vert, `80d12251`).
+- **Statut** : `done`, commit `61e148d3`. Vérifications du 16/11/2026 sur ce code : `./gradlew :desktop:test
   :desktop:verifyRoborazziJvm :desktop:check ktfmtCheck --continue` vert (794 tests, 0 échec).
 
 ### Où chaque entrée de l'ancien menu ⋮ et des anciennes puces se trouve

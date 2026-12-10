@@ -150,13 +150,13 @@ Les preuves des 22, 23, 25 et 26 restent vertes (`AndroidSyncStoreTest` entier, 
 - Build installé sur le Pixel 7 (par `--build`, il garde ses notes) ; `.deb` reconstruit (`:desktop:packageDebian`,
   `desktop/build/package/notes-desktop_7.11.4_amd64.deb`, non installé). Rien sur le Pixel 9a, ni sur le vrai dossier du PC ni
   sur l'app du paquet ; le worktree temporaire `../Notes-27check` (build d'avant la 27) et ses dossiers d'essai sont retirés.
-- Statut : `done`. Commits de `df4950df` à celui de la fin de sous-étape, non poussés.
+- Statut : `done`. Commits de `081d3bf9` à celui de la fin de sous-étape, non poussés.
 
 ### Défaut trouvé, antérieur à cette sous-étape : `simultane` perd parfois une modification sur le téléphone
 
 Le scénario `simultane` (note **tenue** des deux côtés par `edit-begin` / `edit begin`, modifiée des deux côtés, puis rendue
 des deux côtés au même instant) échoue de temps en temps : « les deux modifications sont sur le PC / sur le téléphone (rien après
-10 s) ». Mesuré : nouveau build 3 fois sur environ 17 passages ; **build d'avant la 27 (3fd729e2, worktree temporaire) 1 fois sur
+10 s) ». Mesuré : nouveau build 3 fois sur environ 17 passages ; **build d'avant la 27 (9dac0107, worktree temporaire) 1 fois sur
 16** : le défaut existait déjà (le chemin suivi par ce scénario, récepteur de debug, `NotesBeingEdited`, `AndroidSyncStore`,
 `edit begin` du PC, n'est pas touché par la 27). Une fois, l'état final était **divergent et « à jour » des deux côtés** : le PC
 avait « début (PC) / milieu / fin (téléphone) », le téléphone « début (PC) / milieu » (la ligne du téléphone perdue sur le

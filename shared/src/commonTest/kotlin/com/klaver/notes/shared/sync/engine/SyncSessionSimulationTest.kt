@@ -532,7 +532,7 @@ class SyncSessionSimulationTest {
 
     /**
      * A limit found at the sous-étape 06 of `archive/document-scanning`, and older than it (the
-     * same on the code of before, commit `49a77072`): when **every** message crosses another one,
+     * same on the code of before, commit `fe8069fd`): when **every** message crosses another one,
      * round after round, a few scenarios never come to rest (about 2 in 1 000: seeds 661, 1143,
      * 1321… here, 345, 513, 1139… with deletions). The two devices send each other the same note
      * for ever (`changes`, `ack`, `changes`…), its content not growing; whatever else is checked

@@ -155,7 +155,7 @@ selon la réponse à Q1, un écran de crédits à faire, ou D20 à corriger dans
 ### Q1 (bloque seulement les écrans « À propos » et licences de D20)
 
 D20 demande de créditer FairScan dans les écrans « À propos » et licences d'Android et du PC. Ces écrans n'existent pas. Vous les
-avez retirés de Notes le 3 novembre (`4c1a0f98`, « réglages sans À propos, version, diagnostic ni liens ») et de Commons
+avez retirés de Notes le 3 novembre (`58b4f8ed`, « réglages sans À propos, version, diagnostic ni liens ») et de Commons
 (`a0bc786f1`, « suppression d'À propos… »). L'app PC n'en a jamais eu. Pour l'instant, FairScan, le modèle, les langues et
 toutes les bibliothèques sont crédités dans `README.md`, `CONTRIBUTORS.md` et sur la page Documents du site.
 
@@ -166,7 +166,7 @@ Que voulez-vous ?
 - **B** : une ligne « Crédits et licences » en bas des réglages des deux apps. Elle ouvrirait un écran court : FairScan,
   NotallyX, Commons et les licences des composants, sans lien vers l'extérieur ni version. Il faudrait la faire dans Commons pour
   Android (D34) et dans l'app PC, avec ses images Roborazzi.
-- **C** : remettre l'écran « À propos » de Commons (avec sa page des licences), comme avant `4c1a0f98`.
+- **C** : remettre l'écran « À propos » de Commons (avec sa page des licences), comme avant `58b4f8ed`.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
