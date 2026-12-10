@@ -125,7 +125,9 @@ phone() {
     echo '{"ok":false,"error":"pas de réponse du téléphone"}'
     return 1
 }
-phone_note() { phone dump | jq -c --arg id "$1" '.notes[] | select(.id == $id) | .note'; }
+# La note seule (« note » du récepteur), vide si le téléphone ne l'a pas : un dump entier prend 6 s
+# sur le Pixel 7 de test (26 documents), plus que ce que la plupart des vérifications attendent (22b, L4)
+phone_note() { phone note id "$1" | jq -c '.note // empty'; }
 # Ouvre Notes sur l'écran « Archives » (vide pendant les essais) : l'écran tactile du Pixel 7 de test
 # envoie des appuis fantômes, toujours au même endroit, qui ouvriraient une note de la liste (une
 # note qu'un éditeur change est tenue : la synchro ne la réécrit pas, ce qui fausserait les essais)
@@ -1100,7 +1102,13 @@ scenario_rappels() {
     local pc_id
     pc_id=$(pc_ok "note create $(jq -cn --argjson at "$at" '{title:"Rappel du PC",reminders:[{id:1,dateTime:$at}],timestamp:1,modifiedTimestamp:1}')")
     wait_for 5 "rappel du PC sur le téléphone, même heure" phone_has "$pc_id" '.reminders[0].dateTime' "$at"
-    phone_alarm() { adb -s "$SERIAL" shell dumpsys alarm | tr -d '\r' | grep -A3 "$PACKAGE" | grep -q "origWhen $1"; }
+    # La sortie lue en entière avant d'y chercher : avec pipefail, « grep -q » qui s'arrête au premier
+    # résultat faisait échouer la commande d'avant (141), l'alarme là ou non (22b, L4)
+    phone_alarm() {
+        local alarms
+        alarms=$(adb -s "$SERIAL" shell dumpsys alarm | tr -d '\r' | grep -A3 "$PACKAGE")
+        grep -q "origWhen $1" <<<"$alarms"
+    }
     wait_for 10 "alarme posée sur le téléphone pour ce rappel" phone_alarm "$at"
     # Supprimée sur le PC : le téléphone retire l'alarme en recevant la suppression
     pc "note delete $pc_id" >/dev/null

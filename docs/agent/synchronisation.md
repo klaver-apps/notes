@@ -45,7 +45,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 # Documents : un document se crée avec « note create » (type DOCUMENT, pages nommant des fichiers ajoutés par
 # « attachment add »), puis : page add | remove | move | rework | text | stale, et « data search <mot> »
 # (liste et syntaxe : notes-desktop --help). Sur le téléphone, récepteur de debug : document, page-add,
-# page-remove, page-move, page-rework, page-read (ce qu'écrirait l'OCR), page-stale, search
+# page-remove, page-move, page-rework, page-read (ce qu'écrirait l'OCR), page-stale, search ; une note seule :
+# note (id), bien plus rapide que dump (6 s sur le Pixel 7 de test, 26 documents ; sync-e2e.sh s'en sert)
 ```
 
 - **Quand le téléphone synchronise** (`SyncManager`) : en direct tant que Notes est à l'écran ; à la sortie, quelques secondes pour
