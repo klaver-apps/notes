@@ -50,19 +50,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** Durée minimale d'un snackbar avec action (comme le Compose de Commons). */
+/** Minimum duration of a snackbar with an action (as in Commons' Compose). */
 const val SNACKBAR_WITH_ACTION_MILLIS = 10_000L
 
-/** Durée d'un snackbar sans action. */
+/** Duration of a snackbar without an action. */
 const val SNACKBAR_WITHOUT_ACTION_MILLIS = 4_000L
 
-/** Hôte de snackbar Ardoise (Snackbar) : à placer au-dessus de la barre d'outils et du FAB. */
+/** Ardoise snackbar host (Snackbar): to be placed above the toolbar and the FAB. */
 @Composable
 fun ArdoiseSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(hostState = state, modifier = modifier) { data -> ArdoiseSnackbar(data) }
 }
 
-/** Un snackbar d'un [SnackbarHostState]. */
+/** A snackbar of a [SnackbarHostState]. */
 @Composable
 fun ArdoiseSnackbar(data: SnackbarData) {
     ArdoiseSnackbar(
@@ -74,8 +74,8 @@ fun ArdoiseSnackbar(data: SnackbarData) {
 }
 
 /**
- * Snackbar (Snackbar) : inverse-surface, radius-md, message en subtext inverse-ink, action en
- * inverse-accent, bouton fermer si [onDismiss], marges space-4.
+ * Snackbar (Snackbar): inverse-surface, radius-md, message in subtext inverse-ink, action in
+ * inverse-accent, close button if [onDismiss], space-4 margins.
  */
 @Composable
 fun ArdoiseSnackbar(
@@ -122,8 +122,8 @@ fun ArdoiseSnackbar(
 }
 
 /**
- * Affiche « [message] · Annuler » après une action réversible (« Courses » supprimée), au moins
- * [SNACKBAR_WITH_ACTION_MILLIS]. [onUndo] est appelé si la personne choisit « Annuler ».
+ * Shows "[message] · Undo" after a reversible action ("Courses" deleted), for at least
+ * [SNACKBAR_WITH_ACTION_MILLIS]. [onUndo] is called if the person chooses "Undo".
  */
 suspend fun SnackbarHostState.showUndoSnackbar(
     message: String,
@@ -143,7 +143,7 @@ suspend fun SnackbarHostState.showUndoSnackbar(
     else if (result == SnackbarResult.ActionPerformed) onUndo()
 }
 
-/** Affiche un message bref sans action ([SNACKBAR_WITHOUT_ACTION_MILLIS]). */
+/** Shows a short message without an action ([SNACKBAR_WITHOUT_ACTION_MILLIS]). */
 suspend fun SnackbarHostState.showMessageSnackbar(message: String) {
     withTimeoutOrNull(SNACKBAR_WITHOUT_ACTION_MILLIS) {
         showSnackbar(message = message, duration = SnackbarDuration.Indefinite)
@@ -152,9 +152,9 @@ suspend fun SnackbarHostState.showMessageSnackbar(message: String) {
 }
 
 /**
- * Dialogue de confirmation (Dialog), seulement pour l'irréversible : [title] est la question,
- * [message] la conséquence, [confirmLabel] le verbe (jamais « OK »). [destructive] : confirmation
- * en danger, le clic sur le voile ne ferme pas ; Échap annule toujours.
+ * Confirmation dialog (Dialog), only for what cannot be undone: [title] is the question, [message]
+ * the consequence, [confirmLabel] the verb (never "OK"). [destructive]: confirmation in danger
+ * colour, a click on the scrim does not close it; Escape always cancels.
  */
 @Composable
 fun ArdoiseConfirmationDialog(
@@ -188,7 +188,7 @@ fun ArdoiseConfirmationDialog(
     }
 }
 
-/** Le contenu d'un dialogue de confirmation, sans fenêtre (galerie, tests). */
+/** The content of a confirmation dialog, without a window (gallery, tests). */
 @Composable
 fun ArdoiseDialogContent(
     title: String,
@@ -255,7 +255,7 @@ fun ArdoiseDialogContent(
     }
 }
 
-/** Le cadre d'un dialogue : surface-raised, radius-xl, ombre shadow-float. */
+/** The frame of a dialog: surface-raised, radius-xl, shadow-float shadow. */
 @Composable
 private fun DialogSurface(title: String, modifier: Modifier, content: @Composable () -> Unit) {
     val colors = ArdoiseTheme.colors
@@ -274,12 +274,12 @@ private fun DialogSurface(title: String, modifier: Modifier, content: @Composabl
 }
 
 /**
- * Dialogue au contenu libre (un champ à remplir, des choix), dans le cadre du dialogue de
- * confirmation : titre, [content], puis « Annuler » et [confirmLabel] (absent : seulement
- * [dismissLabel], pour un dialogue dont les choix s'appliquent aussitôt), et [neutralLabel] à part
- * au début (« Effacer » d'un lien), avec [neutralIcon]. [confirmFilled] : [confirmLabel] en bouton
- * plein, les autres boutons alors écrits en encre, tous petits (`.ddlg .dact .dbtn.s` d'« Exporter
- * en PDF », P5 B de la maquette des documents). Échap et le voile ferment.
+ * Dialog with free content (a field to fill in, choices), in the frame of the confirmation dialog:
+ * title, [content], then "Cancel" and [confirmLabel] (absent: only [dismissLabel], for a dialog
+ * whose choices apply at once), and [neutralLabel] apart at the start ("Clear" of a link), with
+ * [neutralIcon]. [confirmFilled]: [confirmLabel] as a filled button, the other buttons then written
+ * in ink, all small (`.ddlg .dact .dbtn.s` of "Export as PDF", P5 B of the documents mockup).
+ * Escape and the scrim close it.
  */
 @Composable
 fun ArdoiseDialog(
@@ -316,7 +316,7 @@ fun ArdoiseDialog(
                     val size =
                         if (confirmFilled) ArdoiseButtonSize.Small else ArdoiseButtonSize.Medium
                     if (neutralLabel != null) {
-                        // À part, au début, comme le bouton neutre d'un dialogue d'Android
+                        // Apart, at the start, like the neutral button of an Android dialog
                         TextButtons(ink = confirmFilled) {
                             ArdoiseButton(
                                 text = neutralLabel,
@@ -353,19 +353,19 @@ fun ArdoiseDialog(
     }
 }
 
-/** Les boutons texte d'un dialogue, en encre à côté d'un bouton plein ([ink]). */
+/** The text buttons of a dialog, in ink next to a filled button ([ink]). */
 @Composable
 private fun TextButtons(ink: Boolean, content: @Composable () -> Unit) {
     if (ink) ArdoiseInkButtons(content) else content()
 }
 
-/** Largeurs d'un dialogue de Material 3 (AlertDialog), qu'Ardoise ne redéfinit pas. */
+/** Widths of a Material 3 dialog (AlertDialog), which Ardoise does not redefine. */
 private val DIALOG_MIN_WIDTH = 280.dp
 private val DIALOG_MAX_WIDTH = 560.dp
 
 /**
- * Écran ou zone vide (EmptyState) : icône icon-empty en ink-secondary, phrase en headline,
- * explication en subtext, puis un bouton tonal pour la première action.
+ * Empty screen or area (EmptyState): icon-empty icon in ink-secondary, sentence in headline,
+ * explanation in subtext, then a tonal button for the first action.
  */
 @Composable
 fun ArdoiseEmptyState(
@@ -415,7 +415,7 @@ fun ArdoiseEmptyState(
     }
 }
 
-/** Ton d'un bandeau : toujours une icône, jamais la couleur seule (comme Commons). */
+/** Tone of a banner: always an icon, never the colour alone (as in Commons). */
 enum class ArdoiseBannerTone {
     Info,
     Warning,
@@ -424,9 +424,9 @@ enum class ArdoiseBannerTone {
 }
 
 /**
- * Bandeau (Banner) : un message dans le contenu, qui dure tant que la situation dure. Radius-md,
- * fond tonal selon le ton, une seule action utile. Le `ArdoiseBanner` de Commons, avec les jetons
- * du PC.
+ * Banner (Banner): a message in the content, which lasts as long as the situation lasts. Radius-md,
+ * tonal background according to the tone, a single useful action. Commons' `ArdoiseBanner`, with
+ * the tokens of the computer.
  */
 @Composable
 fun ArdoiseBanner(
@@ -487,9 +487,9 @@ fun ArdoiseBanner(
 }
 
 /**
- * Indicateur de progression (ProgressIndicator) : circulaire (icon) ou linéaire, déterminé si
- * [progress] est fourni. [label] dit ce qui charge. Le linéaire est l'accent posé sur sa piste,
- * comme `.ar-progress-linear` d'Ardoise : sans l'écart ni le point d'arrêt de Material 3 (comme
+ * Progress indicator (ProgressIndicator): circular (icon) or linear, determinate if [progress] is
+ * given. [label] says what is loading. The linear one is the accent laid on its track, like
+ * Ardoise's `.ar-progress-linear`: without the gap nor the stop point of Material 3 (as in
  * Commons).
  */
 @Composable

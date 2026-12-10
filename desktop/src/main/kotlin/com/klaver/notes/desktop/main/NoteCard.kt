@@ -118,9 +118,9 @@ internal val OpenNoteKey = SemanticsPropertyKey<Boolean>("OpenNote")
 private var SemanticsPropertyReceiver.openNote by OpenNoteKey
 
 /**
- * The card of a note (maquette, `.card`): its thumbnails at the top, its title, the beginning of
- * its text or of its list (with the progress of the list), its pills (reminder, recordings, files),
- * its labels and, if the cards show it, the date of the sort. In the colour of the note, with a
+ * The card of a note (mockup, `.card`): its thumbnails at the top, its title, the beginning of its
+ * text or of its list (with the progress of the list), its pills (reminder, recordings, files), its
+ * labels and, if the cards show it, the date of the sort. In the colour of the note, with a
  * [ArdoiseDimens.lineWidth] outline of `lineStrong` under the mouse; selected, or [open] in the tab
  * shown: an accent outline (selected: and a check mark, the other cards dimmed while selecting).
  *
@@ -515,8 +515,8 @@ private fun DocumentPageImage(page: CardPage, thumbnails: Thumbnails, hidden: Bo
 }
 
 /**
- * "3" pages, on the first page of a document, light on dark (`.cnt` of the maquette, black at 64
- * %): the scrim of the dark theme in both themes, readable on a white page (21d, MP4).
+ * "3" pages, on the first page of a document, light on dark (`.cnt` of the mockup, black at 64 %):
+ * the scrim of the dark theme in both themes, readable on a white page (21d, MP4).
  */
 @Composable
 private fun PageCountBadge(count: Int, modifier: Modifier) {
@@ -563,8 +563,8 @@ internal fun DarkBadge(
 
 /**
  * "PDF" on the first page of a document: it holds an imported PDF (as `pdf_badge` of Android). Red
- * with white words in both themes (`.pdfb` of the maquette): the danger of the light theme, on a
- * page that is always light (21d, MP5).
+ * with white words in both themes (`.pdfb` of the mockup): the danger of the light theme, on a page
+ * that is always light (21d, MP5).
  */
 @Composable
 private fun PdfBadge(modifier: Modifier = Modifier) {
@@ -614,7 +614,7 @@ private fun DocumentRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
     ) {
-        // The hairline of the page (`.pg` of the maquette), over it: a white page of a PDF stands
+        // The hairline of the page (`.pg` of the mockup), over it: a white page of a PDF stands
         // out from the white card of the light theme (21c P4)
         Box(
             modifier =
@@ -1000,7 +1000,7 @@ private val BADGE_PADDING_H = 6.dp
 private val BADGE_PADDING_V = 3.dp
 private val PDF_BADGE_PADDING_V = 2.dp
 
-/** The first page of a document in a list of rows (`.crow .pgw` of the maquette), A4 high. */
+/** The first page of a document in a list of rows (`.crow .pgw` of the mockup), A4 high. */
 private val ROW_PAGE_WIDTH = 46.dp
 private const val PAGE_RATIO = 210f / 297f
 

@@ -4,15 +4,15 @@ import java.io.File
 import org.w3c.dom.Element
 
 /**
- * Chaînes et traductions de Notes (et celles de Commons dont Notes se sert) vers les ressources
- * Compose (`composeResources/values…/strings.xml`), lues par `stringResource(Res.string.…)`.
+ * Strings and translations of Notes (and those of Commons that Notes uses) to the Compose resources
+ * (`composeResources/values…/strings.xml`), read by `stringResource(Res.string.…)`.
  *
- * - Toutes les chaînes de Notes (`android/src/main/res/values…/`), dans toutes ses langues.
- * - Les chaînes de Commons citées par le code ou les ressources de Notes Android, ou par le code du
- *   PC (`R.string.x`, `@string/x`, `Res.string.x`…), dans les langues de Notes. Comme sur Android,
- *   une chaîne de Notes l'emporte sur celle de Commons du même nom.
- * - Le texte est celui qu'Android affiche (guillemets, échappements `\'`, espaces) ; les formats
- *   non numérotés (`%s`) deviennent numérotés (`%1$s`), seule forme que Compose remplace.
+ * - All the strings of Notes (`android/src/main/res/values…/`), in all its languages.
+ * - The strings of Commons cited by the code or the resources of Notes Android, or by the code of
+ *   the computer (`R.string.x`, `@string/x`, `Res.string.x`…), in the languages of Notes. As on
+ *   Android, a string of Notes wins over the one of Commons with the same name.
+ * - The text is the one Android shows (quotes, `\'` escapes, spaces); the unnumbered formats (`%s`)
+ *   become numbered (`%1$s`), the only form Compose replaces.
  */
 class StringsGenerator(
     private val notesResDir: File,
@@ -21,7 +21,7 @@ class StringsGenerator(
 ) {
     private class Entry(val type: String, val name: String, val element: Element)
 
-    /** Langues de Notes dont Commons a les traductions sous un autre nom de dossier. */
+    /** Languages of Notes whose translations Commons has under another folder name. */
     private val commonsAliases =
         mapOf(
             "id" to listOf("in"),
@@ -33,10 +33,10 @@ class StringsGenerator(
 
     private val stringTypes = setOf("string", "plurals", "string-array")
 
-    /** Nombre de chaînes écrites par qualificatif, pour le rapport. */
+    /** Number of strings written per qualifier, for the report. */
     val counts = sortedMapOf<String, Int>()
 
-    /** Chaînes de Notes qui masquent une chaîne de Commons du même nom (comme sur Android). */
+    /** Strings of Notes that hide a string of Commons with the same name (as on Android). */
     val overridden = sortedSetOf<String>()
 
     fun generate(outputDir: File) {
@@ -46,9 +46,8 @@ class StringsGenerator(
             notes["values"] ?: throw GenerationException("Notes n'a pas de chaînes par défaut")
         val commonsDefault = commons.getValue("values")
 
-        // Clés « type/nom » (string/x, plurals/x, string-array/x) : comme sur Android, R.string.x
-        // et
-        // R.plurals.x sont deux ressources distinctes
+        // "type/name" keys (string/x, plurals/x, string-array/x): as on Android, R.string.x and
+        // R.plurals.x are two distinct resources
         val referenced = scanReferences()
         overridden += referenced.filter { it in notesDefault && it in commonsDefault }
         val fromCommons = mutableSetOf<String>()
@@ -56,7 +55,7 @@ class StringsGenerator(
         while (queue.isNotEmpty()) {
             val key = queue.removeFirst()
             if (!fromCommons.add(key)) continue
-            // Une chaîne de Commons peut en citer une autre (`@string/…`)
+            // A string of Commons can cite another one (`@string/…`)
             REFERENCE.findAll(commonsDefault.getValue(key).element.textContent).forEach { match ->
                 val target = key(match.groupValues[1], match.groupValues[2])
                 if (target !in notesDefault && target in commonsDefault) queue += target
@@ -121,9 +120,9 @@ class StringsGenerator(
     }
 
     /**
-     * Les langues des traductions de Notes (`NotesLanguages.tags`), en balises BCP 47 (`fr`,
-     * `pt-BR`) : le choix de la langue des réglages du PC (sous-étape 14). Les chaînes par défaut
-     * (`values`) sont en anglais. À appeler après [generate].
+     * The languages of the translations of Notes (`NotesLanguages.tags`), as BCP 47 tags (`fr`,
+     * `pt-BR`): the language choice of the settings of the computer (sous-étape 14). The default
+     * strings (`values`) are in English. To be called after [generate].
      */
     fun languagesFile(packageName: String): KotlinFile {
         val tags =
@@ -145,7 +144,7 @@ class StringsGenerator(
             }
     }
 
-    /** Les chaînes (« type/nom ») citées par le code et les ressources scannés. */
+    /** The strings ("type/name") cited by the code and the resources scanned. */
     private fun scanReferences(): Set<String> {
         val keys = mutableSetOf<String>()
         scanDirs.forEach { dir ->
@@ -160,7 +159,7 @@ class StringsGenerator(
         return keys
     }
 
-    /** Les chaînes de chaque dossier `values*` d'un dossier de ressources. */
+    /** The strings of each `values*` folder of a resource folder. */
     private fun readStrings(
         resDir: File,
         requireLanguageQualifiers: Boolean,
@@ -197,7 +196,7 @@ class StringsGenerator(
             }
             .toMap()
 
-    /** Dossiers de Commons pour une langue de Notes, du plus général au plus précis. */
+    /** Commons folders for a language of Notes, from the most general to the most specific. */
     private fun commonsDirsFor(qualifier: String): List<String> {
         if (qualifier == "values") return listOf("values")
         val language = qualifier.removePrefix("values-").substringBefore("-r")
@@ -208,7 +207,7 @@ class StringsGenerator(
         return (languages + specific).distinct().map { "values-$it" }
     }
 
-    /** Le texte affiché par Android pour un élément de chaîne, références `@string/` résolues. */
+    /** The text shown by Android for a string element, `@string/` references resolved. */
     private fun text(element: Element, qualifier: String, lookup: (String) -> Entry?): String {
         val raw = element.textContent.trim()
         if (raw.startsWith("@string/")) {
@@ -225,7 +224,7 @@ class StringsGenerator(
         private val SOURCE_REFERENCE =
             Regex("""(?:\bR\.|@|\bRes\.)(string|plurals|array)[./]([A-Za-z0-9_]+)""")
 
-        /** Clé d'une chaîne : `string/x`, `plurals/x`, `string-array/x` (`array` dans le code). */
+        /** Key of a string: `string/x`, `plurals/x`, `string-array/x` (`array` in the code). */
         private fun key(kind: String, name: String) =
             (if (kind == "array") "string-array" else kind) + "/" + name
 
@@ -233,9 +232,9 @@ class StringsGenerator(
         private val UNNUMBERED_FORMAT = Regex("""%(?![0-9]+\$)([sd])""")
 
         /**
-         * Le texte qu'Android tire d'une chaîne (aapt2) : guillemets retirés (et espaces gardés
-         * entre guillemets), espaces regroupés ailleurs, échappements `\n`, `\t`, `\uXXXX`, `\'`,
-         * `\"`, `\\`, `\@`, `\?`.
+         * The text Android takes from a string (aapt2): quotes removed (and spaces kept between
+         * quotes), spaces collapsed elsewhere, escapes `\n`, `\t`, `\uXXXX`, `\'`, `\"`, `\\`,
+         * `\@`, `\?`.
          */
         fun androidText(raw: String): String {
             val result = StringBuilder()
@@ -279,10 +278,7 @@ class StringsGenerator(
             return result.toString()
         }
 
-        /**
-         * `%s` / `%d` non numérotés → `%1$s`, `%2$d`… (Compose ne remplace que les formats
-         * numérotés).
-         */
+        /** Unnumbered `%s` / `%d` → `%1$s`, `%2$d`… (Compose only replaces numbered formats). */
         fun numberFormats(text: String): String {
             if (!UNNUMBERED_FORMAT.containsMatchIn(text)) return text
             if (Regex("""%[0-9]+\$""").containsMatchIn(text))
@@ -293,7 +289,7 @@ class StringsGenerator(
             }
         }
 
-        /** Écrit un texte pour Compose (qui décode `\n`, `\t`, `\\`, `\uXXXX`) dans du XML. */
+        /** Writes a text for Compose (which decodes `\n`, `\t`, `\\`, `\uXXXX`) in XML. */
         fun encode(text: String): String {
             if ('\\' in text)
                 throw GenerationException(

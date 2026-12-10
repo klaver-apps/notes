@@ -6,21 +6,21 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 
-/** Variable d'environnement qui remplace le dossier de données (tests, essais des agents). */
+/** Environment variable that replaces the data folder (tests, trials of the agents). */
 const val DATA_DIR_ENV = "NOTES_DATA_DIR"
 
-/** Nom du dossier de l'app sous `$XDG_DATA_HOME`. */
+/** Name of the app's folder under `$XDG_DATA_HOME`. */
 const val DATA_DIR_NAME = "com.klaver.notes"
 
 /**
- * Dossier de données de l'app, par ordre de priorité :
- * 1. l'option `--data-dir` ;
- * 2. la variable d'environnement [DATA_DIR_ENV] (`NOTES_DATA_DIR`) ;
- * 3. `$XDG_DATA_HOME/com.klaver.notes` ;
- * 4. `~/.local/share/com.klaver.notes` (valeur par défaut de `XDG_DATA_HOME`).
+ * Data folder of the app, in order of priority:
+ * 1. the `--data-dir` option;
+ * 2. the environment variable [DATA_DIR_ENV] (`NOTES_DATA_DIR`);
+ * 3. `$XDG_DATA_HOME/com.klaver.notes`;
+ * 4. `~/.local/share/com.klaver.notes` (default value of `XDG_DATA_HOME`).
  *
- * Une valeur vide est ignorée. Fonction pure : l'environnement et le dossier personnel sont passés
- * en paramètres.
+ * An empty value is ignored. Pure function: the environment and the home folder are passed as
+ * parameters.
  */
 fun resolveDataDirectory(
     option: File?,
@@ -30,7 +30,7 @@ fun resolveDataDirectory(
     if (option != null && option.path.isNotEmpty()) return option.absoluteFile
     val fromEnvironment = environment[DATA_DIR_ENV]?.takeIf { it.isNotBlank() }
     if (fromEnvironment != null) return File(fromEnvironment).absoluteFile
-    // La spécification XDG impose un chemin absolu ; un chemin relatif est ignoré
+    // The XDG specification requires an absolute path; a relative path is ignored
     val xdgDataHome =
         environment["XDG_DATA_HOME"]?.takeIf { it.isNotBlank() && File(it).isAbsolute }?.let(::File)
             ?: File(userHome, ".local/share")
@@ -38,9 +38,9 @@ fun resolveDataDirectory(
 }
 
 /**
- * Si [dataDir] est le dossier où l'app garde les données de l'utilisateur quand rien d'autre n'est
- * demandé (`$XDG_DATA_HOME/com.klaver.notes`), par opposition à un dossier donné par `--data-dir`
- * ou `NOTES_DATA_DIR`.
+ * Whether [dataDir] is the folder where the app keeps the user's data when nothing else is asked
+ * (`$XDG_DATA_HOME/com.klaver.notes`), as opposed to a folder given by `--data-dir` or
+ * `NOTES_DATA_DIR`.
  */
 fun isDefaultDataDirectory(
     dataDir: File,
@@ -103,27 +103,29 @@ fun usePdfBoxFontCache(cacheDir: File) {
     System.setProperty(PDFBOX_FONT_CACHE, cacheDir.absolutePath)
 }
 
-/** Les dossiers du dossier de données qui gardent quelque chose de l'utilisateur. */
+/** The folders of the data folder that keep something of the user. */
 private val PRIVATE_FOLDERS = listOf("attachments", "sync", "logs")
 
 private val OWNER_ONLY = PosixFilePermissions.fromString("rwx------")
 
-/** La base de l'app (`NotesDatabase.FILE`) : un dossier qui la contient est un dossier de l'app. */
+/**
+ * The database of the app (`NotesDatabase.FILE`): a folder that contains it is a folder of the app.
+ */
 private const val DATABASE_FILE = "notes.db"
 
 /**
- * Prépare le dossier de données [dataDir] : ce qu'il contient n'est lisible que par l'utilisateur,
- * quel que soit le mode de chaque fichier.
- * - Le dossier est créé en `rwx------` s'il n'existe pas ; le dossier par défaut de l'utilisateur
- *   est remis en `rwx------` s'il était ouvert au groupe ou aux autres (créé avec l'umask par une
- *   version d'avant).
- * - Ses dossiers de pièces jointes, de synchro et de journaux sont créés en `rwx------` ; ceux qui
- *   existent sont remis en `rwx------` quand le dossier est celui de l'app (elle vient de le créer,
- *   c'est le dossier par défaut, ou il contient déjà sa base).
+ * Prepares the data folder [dataDir]: what it contains is readable only by the user, whatever the
+ * mode of each file.
+ * - The folder is created as `rwx------` if it does not exist; the default folder of the user is
+ *   set back to `rwx------` if it was open to the group or to others (created with the umask by an
+ *   earlier version).
+ * - Its folders of attachments, sync and logs are created as `rwx------`; those that exist are set
+ *   back to `rwx------` when the folder is the app's (it has just created it, it is the default
+ *   folder, or it already contains its database).
  *
- * L'app ne change jamais les droits d'un dossier qu'elle n'a pas créé (sous-étape 23) : un dossier
- * existant donné par `--data-dir` (un dossier qui sert aussi à autre chose, « . » dans un dossier
- * partagé) garde les siens, seuls les dossiers de l'app qu'il contient sont fermés.
+ * The app never changes the permissions of a folder it did not create (sous-étape 23): an existing
+ * folder given by `--data-dir` (a folder also used for something else, "." in a shared folder)
+ * keeps its own, only the app's folders it contains are closed.
  */
 fun prepareDataDirectory(
     dataDir: File,
@@ -138,9 +140,9 @@ fun prepareDataDirectory(
             Files.createDirectory(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
             created = true
         } catch (_: FileAlreadyExistsException) {
-            // Créé entre-temps par un autre : traité comme un dossier qui existait
+            // Created meanwhile by someone else: treated as a folder that existed
         } catch (_: UnsupportedOperationException) {
-            // Système de fichiers sans permissions POSIX
+            // File system without POSIX permissions
             Files.createDirectories(path)
             created = true
         }
@@ -156,9 +158,9 @@ fun prepareDataDirectory(
         try {
             Files.createDirectory(folder.toPath(), PosixFilePermissions.asFileAttribute(OWNER_ONLY))
         } catch (_: IOException) {
-            // Créé plus tard par ce qui s'en sert, ou un fichier de ce nom : laissé
+            // Created later by what uses it, or a file of that name: left alone
         } catch (_: UnsupportedOperationException) {
-            // Système de fichiers sans permissions POSIX
+            // File system without POSIX permissions
         }
     }
 }
@@ -168,8 +170,8 @@ private fun restrictToOwner(folder: File) {
         val current = Files.getPosixFilePermissions(folder.toPath())
         if (current != OWNER_ONLY) Files.setPosixFilePermissions(folder.toPath(), OWNER_ONLY)
     } catch (_: IOException) {
-        // Un dossier d'un autre propriétaire : laissé tel quel
+        // A folder of another owner: left as it is
     } catch (_: UnsupportedOperationException) {
-        // Système de fichiers sans permissions POSIX
+        // File system without POSIX permissions
     }
 }

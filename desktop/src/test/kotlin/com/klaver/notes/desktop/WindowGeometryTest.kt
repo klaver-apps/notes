@@ -7,7 +7,7 @@ import androidx.compose.ui.window.WindowPosition
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** La fenêtre rouverte après sa fermeture a la taille et la position de la précédente. */
+/** The window reopened after it was closed has the size and position of the previous one. */
 class WindowGeometryTest {
     private val default = DpSize(1280.dp, 680.dp)
 
@@ -39,7 +39,7 @@ class WindowGeometryTest {
         closed.size = DpSize(900.dp, 500.dp)
         closed.position = WindowPosition(120.dp, 80.dp)
         geometry.record(closed)
-        // Agrandie : la taille de l'écran ne remplace pas celle de la fenêtre normale
+        // Maximised: the size of the screen does not replace the one of the normal window
         closed.placement = WindowPlacement.Maximized
         closed.size = DpSize(1920.dp, 1080.dp)
         closed.position = WindowPosition(0.dp, 0.dp)
@@ -76,7 +76,7 @@ class WindowGeometryTest {
 
     @Test
     fun aWindowReopenedMaximizedStartsAtTheMaximizedSizeAndPlace() {
-        // KWin montre la fenêtre à la taille demandée avant de l'agrandir : partie blanche visible
+        // KWin shows the window at the requested size before maximising it: white part visible
         val geometry = WindowGeometry()
         val closed = geometry.newState(default)
         closed.size = DpSize(900.dp, 500.dp)
@@ -106,8 +106,8 @@ class WindowGeometryTest {
 
         val next = geometry.newState(default)
         val normal = geometry.normal()
-        // Rétablie par KWin à la taille de son ouverture (celle de l'écran) : la taille normale
-        // n'est pas remplacée par celle-ci
+        // Restored by KWin to its opening size (the one of the screen): the normal size
+        // is not replaced by this one
         next.placement = WindowPlacement.Floating
         geometry.record(next)
         assertEquals(

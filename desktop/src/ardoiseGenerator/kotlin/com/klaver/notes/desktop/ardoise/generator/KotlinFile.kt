@@ -2,11 +2,11 @@ package com.klaver.notes.desktop.ardoise.generator
 
 import java.io.File
 
-/** Un fichier Kotlin généré : en-tête, imports triés, corps. */
+/** A generated Kotlin file: header, sorted imports, body. */
 class KotlinFile(
     private val packageName: String,
     val fileName: String,
-    /** Les sources (chemins relatifs à `../commons` ou au dépôt) dont le fichier est tiré. */
+    /** The sources (paths relative to `../commons` or to the repository) the file is taken from. */
     private val sources: List<String>,
 ) {
     private val imports = sortedSetOf<String>()
@@ -39,9 +39,7 @@ class KotlinFile(
     }
 }
 
-/**
- * Un commentaire KDoc sur une ligne (ou plusieurs), sans `*` + `/` qui fermerait le commentaire.
- */
+/** A KDoc comment on one line (or several), without `*` + `/` that would close the comment. */
 fun kdoc(text: String, indent: String = "    "): String {
     val lines =
         text

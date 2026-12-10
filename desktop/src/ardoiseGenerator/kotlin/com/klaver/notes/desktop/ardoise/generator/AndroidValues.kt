@@ -7,23 +7,19 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
-/**
- * Erreur de génération : une ressource que le générateur ne sait pas traduire (écart avec Commons).
- */
+/** Generation error: a resource the generator cannot translate (a gap with Commons). */
 class GenerationException(message: String) : RuntimeException(message)
 
-/**
- * Une ressource de valeur Android (`<color>`, `<dimen>`, `<item type=…>`, `<style>`…) d'un fichier.
- */
+/** An Android value resource (`<color>`, `<dimen>`, `<item type=…>`, `<style>`…) of a file. */
 data class ValueResource(
     val type: String,
     val name: String,
     val element: Element,
     val file: File,
-    /** Commentaire XML qui précède la ressource, s'il y en a un. */
+    /** XML comment that precedes the resource, if there is one. */
     val comment: String?,
 ) {
-    /** Le texte de la ressource, sans les espaces autour. */
+    /** The text of the resource, without the spaces around it. */
     val text: String
         get() = element.textContent.trim()
 
@@ -45,17 +41,17 @@ fun parseXml(file: File): Document =
         throw GenerationException("XML illisible : ${file.path} (${e.message})")
     }
 
-/** Les éléments enfants (et pas le texte ni les commentaires) d'un élément. */
+/** The child elements (and not the text nor the comments) of an element. */
 fun Element.childElements(): List<Element> =
     (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>()
 
-/** Les attributs d'un élément, par nom qualifié (`android:width`…). */
+/** The attributes of an element, by qualified name (`android:width`…). */
 fun Element.attributeMap(): Map<String, String> =
     (0 until attributes.length).associate {
         attributes.item(it).nodeName to attributes.item(it).nodeValue
     }
 
-/** Lit les ressources de valeur d'un fichier `res/values…/<fichier>.xml`. */
+/** Reads the value resources of a `res/values…/<file>.xml` file. */
 fun readValues(file: File): List<ValueResource> {
     val root = parseXml(file).documentElement
     if (root.tagName != "resources") throw GenerationException("Pas un fichier de valeurs : $file")
@@ -95,7 +91,7 @@ fun String.toCamelCase(): String {
 /** `keep_public_fill` → `KeepPublicFill`. */
 fun String.toPascalCase(): String = toCamelCase().replaceFirstChar { it.uppercase() }
 
-/** Une couleur Android (`#RGB`, `#ARGB`, `#RRGGBB`, `#AARRGGBB`) en ARGB sur 32 bits. */
+/** An Android colour (`#RGB`, `#ARGB`, `#RRGGBB`, `#AARRGGBB`) as 32-bit ARGB. */
 fun parseColor(value: String, where: Any): Long {
     val hex = value.removePrefix("#")
     if (!value.startsWith("#") || hex.any { it !in "0123456789abcdefABCDEF" }) {
@@ -115,7 +111,7 @@ fun parseColor(value: String, where: Any): Long {
 /** `Color(0xFFF2F2F5)` */
 fun colorLiteral(argb: Long): String = "Color(0x%08X)".format(argb)
 
-/** Une valeur décimale écrite en littéral Kotlin `Float` (`0.32f`, `-0.02f`, `0f`). */
+/** A decimal value written as a Kotlin `Float` literal (`0.32f`, `-0.02f`, `0f`). */
 fun floatLiteral(value: String, where: Any): String {
     val number =
         value.toBigDecimalOrNull()
@@ -123,7 +119,7 @@ fun floatLiteral(value: String, where: Any): String {
     return number.stripTrailingZeros().toPlainString() + "f"
 }
 
-/** Une chaîne écrite en littéral Kotlin entre guillemets. */
+/** A string written as a Kotlin literal between quotes. */
 fun stringLiteral(value: String): String =
     "\"" +
         value

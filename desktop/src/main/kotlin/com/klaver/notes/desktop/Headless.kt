@@ -4,17 +4,17 @@ import java.util.concurrent.CountDownLatch
 import sun.misc.Signal
 
 /**
- * Mode sans fenêtre (`--headless`) : l'app tourne en fond jusqu'à SIGTERM ou SIGINT, puis s'arrête
- * proprement (code de sortie 0). La synchro (sous-étapes 05 et 07) et la barre système (16) s'y
- * brancheront.
+ * Mode without a window (`--headless`): the app runs in the background until SIGTERM or SIGINT,
+ * then stops cleanly (exit code 0). The sync (sous-étapes 05 and 07) and the system tray (16) will
+ * plug into it.
  */
 class HeadlessRunner {
     private val stopRequested = CountDownLatch(1)
 
-    /** Demande l'arrêt ; appelé par les signaux, ou directement. */
+    /** Asks for the stop; called by the signals, or directly. */
     fun requestStop() = stopRequested.countDown()
 
-    /** Installe les gestionnaires de SIGTERM et SIGINT, puis bloque jusqu'à l'arrêt. */
+    /** Installs the handlers of SIGTERM and SIGINT, then blocks until the stop. */
     fun run() {
         for (name in listOf("TERM", "INT")) {
             try {
@@ -23,7 +23,7 @@ class HeadlessRunner {
                     requestStop()
                 }
             } catch (e: IllegalArgumentException) {
-                // Signal réservé par la JVM ou le système : l'arrêt par défaut de la JVM s'applique
+                // Signal reserved by the JVM or the system: the default stop of the JVM applies
                 AppLog.warning("Signal SIG$name non intercepté", e)
             }
         }

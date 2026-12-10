@@ -69,9 +69,9 @@ internal constructor(
 }
 
 /**
- * The notes open in the editor, one a tab (nouveau design, sous-étape 03): several notes stay open
- * at once, and the editor of each one ([NoteEditorState]) lives here, out of the composition, so
- * that it goes on while another tab is shown. For each tab, the rules of one editor hold:
+ * The notes open in the editor, one a tab (new design, sous-étape 03): several notes stay open at
+ * once, and the editor of each one ([NoteEditorState]) lives here, out of the composition, so that
+ * it goes on while another tab is shown. For each tab, the rules of one editor hold:
  * - saved a short moment after each change, by Ctrl+S, **and when the tab is left** (another tab
  *   shown, [saveAll] when another screen takes its place or the app is locked) or closed (the last
  *   save runs in `writes`, which outlive the window: `PendingWrites`);

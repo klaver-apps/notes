@@ -94,7 +94,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The header of the column of the notes (nouveau design, sous-étape 05, maquette `.list`): the name
+ * The header of the column of the notes (new design, sous-étape 05, mockup `.list`): the name
  * of the screen and its own button (or "New note"), then the search, the grid / list switch and the
  * sort. The same on every screen of notes; the selection bar takes the place of the second line.
  */
@@ -318,7 +318,7 @@ private fun RowScope.SearchLine(
                 .focusRequester(searchFocus)
                 .testTag(SEARCH_FIELD_TAG)
                 .onPreviewKeyEvent { event ->
-                    // Échap : vide la recherche, puis rend la main à la liste
+                    // Esc: clears the search, then hands control back to the list
                     if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
                         if (keyword.isNotEmpty()) model.setKeyword("")
                         else focusManager.clearFocus()

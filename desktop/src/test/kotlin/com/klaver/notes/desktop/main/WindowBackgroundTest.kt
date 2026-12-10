@@ -18,8 +18,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * La fenêtre AWT prend la couleur de fond du thème : ce que Compose n'a pas encore dessiné (premier
- * affichage, fenêtre agrandie ou étirée) n'apparaît plus en blanc.
+ * The AWT window takes the background colour of the theme: what Compose has not drawn yet (first
+ * display, window maximised or stretched) no longer shows in white.
  */
 @OptIn(ExperimentalTestApi::class)
 class WindowBackgroundTest {

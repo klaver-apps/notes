@@ -134,7 +134,7 @@ class HiddenNotesScreenTest {
         }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 9): the thumbnail of a note read while it was shown among
+     * Sous-étape 23 (review 22, remark 9): the thumbnail of a note read while it was shown among
      * the other notes stayed in the cache once the note was hidden, until other images pushed it
      * out. Hidden by anything (a screen, the editor, the synchronisation), its images are
      * forgotten.

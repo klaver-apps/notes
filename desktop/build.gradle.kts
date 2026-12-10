@@ -12,7 +12,7 @@ import java.util.zip.ZipOutputStream
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// App Linux (Compose Desktop). Options de lancement : voir LaunchOptions.kt et
+// Linux app (Compose Desktop). Launch options: see LaunchOptions.kt and
 // docs/agent/desktop-commandes.md.
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -24,7 +24,7 @@ plugins {
 
 val javaTarget = commonsLibs.versions.app.build.kotlinJVMTarget.get()
 
-// Ardoise (sous-étape 08) : le générateur est un jeu de sources à part, lancé avant la compilation
+// Ardoise (sous-étape 08): the generator is a separate source set, run before the compilation
 val ardoiseGenerator: SourceSet = sourceSets.create("ardoiseGenerator")
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.fromTarget(javaTarget)) } }
@@ -40,34 +40,34 @@ dependencies {
     // Ardoise (sous-étape 08)
     implementation(libs.compose.desktop.material3)
     implementation(libs.compose.components.resources)
-    // Base de données chiffrée (sous-étape 06)
+    // Encrypted database (sous-étape 06)
     implementation(libs.sqlite.jdbc.crypt)
-    // Sauvegardes au format de Notes Android (sous-étape 15) : ZIP protégé par mot de passe (AES),
-    // la bibliothèque dont Android se sert
+    // Backups in the format of Notes Android (sous-étape 15): password-protected ZIP (AES),
+    // the library Android uses
     implementation(libs.zip4j)
-    // Traitement d'images des documents (archive/document-scanning, sous-étape 03), avec OpenCV JVM
-    // (jar d'openpnp) ; la bibliothèque native est chargée par OpenCvNative, jamais depuis /tmp
+    // Image processing of the documents (archive/document-scanning, sous-étape 03), with OpenCV JVM
+    // (openpnp jar); the native library is loaded by OpenCvNative, never from /tmp
     implementation(project(":scan-core"))
-    // PDF des documents (sous-étape 14) : Apache PDFBox 2.0, sous le même code qu'Android
-    // (scan-core/src/pdfbox/, alias dans documentpdf/PdfBoxLibrary.kt)
+    // PDF of the documents (sous-étape 14): Apache PDFBox 2.0, with the same code as Android
+    // (scan-core/src/pdfbox/, alias in documentpdf/PdfBoxLibrary.kt)
     implementation(libs.pdfbox)
 
     testImplementation(libs.junit)
-    // Les tests du recadrage, communs avec Android (scan-core/src/cropTest/, repris de FairScan)
+    // The crop tests, shared with Android (scan-core/src/cropTest/, taken from FairScan)
     testImplementation(libs.assertj)
     testImplementation(libs.compose.desktop.ui.test.junit4)
     testImplementation(libs.roborazzi.compose.desktop)
     testImplementation(libs.kotlinx.coroutines.test)
-    // Ardoise (sous-étape 08) : le compilateur Compose, appliqué à tout le module, exige le runtime
-    // Compose sur le classpath du générateur (qui ne s'en sert pas) ; tests du générateur
+    // Ardoise (sous-étape 08): the Compose compiler, applied to the whole module, requires the
+    // Compose runtime on the classpath of the generator (which does not use it); generator tests
     "ardoiseGeneratorCompileOnly"(compose.runtime)
     testImplementation(ardoiseGenerator.output)
 }
 
 val mainClassName = "com.klaver.notes.desktop.MainKt"
 
-// Options de la JVM de l'app (run, captureWindow, launcher, paquet) : la classe X11 des fenêtres
-// est nommée comme l'entrée du menu des applications (sous-étape 16, Main.kt, nameWindowClass)
+// JVM options of the app (run, captureWindow, launcher, package): the X11 class of the windows
+// is named like the entry of the applications menu (sous-étape 16, Main.kt, nameWindowClass)
 val appJvmArgs = listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
 
 compose.desktop {
@@ -77,11 +77,10 @@ compose.desktop {
     }
 }
 
-// OpenCV (archive/document-scanning, sous-étape 03) : la bibliothèque native de Linux x86-64 sort
-// du
-// jar d'openpnp vers build/native, d'où la chargent run, launcher, captureWindow et les tests
-// (propriété notes.opencv.library, OpenCvNative) ; le paquet la met dans son dossier native/.
-// Jamais nu.pattern.OpenCV.loadLocally(), qui l'extrait dans /tmp à chaque lancement.
+// OpenCV (archive/document-scanning, sous-étape 03): the native library of Linux x86-64 is
+// extracted from the openpnp jar into build/native, from where run, launcher, captureWindow and the
+// tests load it (property notes.opencv.library, OpenCvNative); the package puts it in its native/
+// folder. Never nu.pattern.OpenCV.loadLocally(), which extracts it into /tmp at every launch.
 val openCvJarPrefix = "opencv-"
 val openCvNativeEntry = "nu/pattern/opencv/linux/x86_64/libopencv_java490.so"
 val openCvLibraryName = openCvNativeEntry.substringAfterLast('/')
@@ -111,7 +110,7 @@ val extractOpenCvNative =
 /** `-Dnotes.opencv.library=<build/native/…>`, for what runs the app or its tests from Gradle. */
 fun openCvLibraryArgument() = "-Dnotes.opencv.library=${openCvNativeFile.get().asFile.absolutePath}"
 
-// (run est déclarée par le plugin Compose après ce script)
+// (run is declared by the Compose plugin after this script)
 tasks
     .withType<JavaExec>()
     .matching { it.name == "run" }
@@ -121,7 +120,7 @@ tasks
     }
 
 roborazzi {
-    // Images de référence des tests d'interface (rendu hors écran), comme android/src/screenshots
+    // Reference images of the interface tests (offscreen rendering), like android/src/screenshots
     outputDir.set(file("src/screenshots"))
     compare { outputDir.set(file("build/outputs/screenshots_comparison")) }
 }
@@ -129,17 +128,17 @@ roborazzi {
 tasks.test {
     dependsOn(extractOpenCvNative)
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf(openCvLibraryArgument()) })
-    // DesktopDropTest : un faux pair d'AWT pour le glisser-déposer (ce que la fenêtre répond au
-    // bureau), posé dans le DropTargetContext de la vraie cible de Compose
+    // DesktopDropTest: a fake AWT peer for drag and drop (what the window answers to the
+    // desktop), set in the DropTargetContext of the real Compose target
     jvmArgs("--add-opens=java.desktop/java.awt.dnd=ALL-UNNAMED")
-    // Les tests ne doivent jamais toucher au vrai dossier de données de l'utilisateur
+    // The tests must never touch the real data folder of the user
     val testDataDir = layout.buildDirectory.dir("tmp/test-data")
     environment("NOTES_DATA_DIR", testDataDir.get().asFile.absolutePath)
-    // … ni à sa configuration (démarrage avec la session : ~/.config/autostart, sous-étape 16)
+    // … nor their configuration (start with the session: ~/.config/autostart, sous-étape 16)
     val testConfigDir = layout.buildDirectory.dir("tmp/test-config")
     environment("XDG_CONFIG_HOME", testConfigDir.get().asFile.absolutePath)
-    // … ni à son dossier personnel : le cache des polices de PDFBox (~/.pdfbox.cache sinon, A8 de
-    // la revue finale de archive/document-scanning)
+    // … nor their home folder: the font cache of PDFBox (~/.pdfbox.cache otherwise, A8 of
+    // the final review of archive/document-scanning)
     val pdfBoxCacheDir = layout.buildDirectory.dir("tmp/test-cache/pdfbox")
     systemProperty("pdfbox.fontcache", pdfBoxCacheDir.get().asFile.absolutePath)
     doFirst {
@@ -147,7 +146,7 @@ tasks.test {
         testConfigDir.get().asFile.mkdirs()
         pdfBoxCacheDir.get().asFile.mkdirs()
     }
-    // Les modules de l'app, pour CreditsModulesTest (chacun est dans les crédits de :shared)
+    // The modules of the app, for CreditsModulesTest (each one is in the credits of :shared)
     val runtimeClasspath = configurations.runtimeClasspath
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
@@ -164,18 +163,18 @@ tasks.test {
             listOf("-Dnotes.runtimeModules=" + modules.joinToString(","))
         }
     )
-    // Schéma de la base (sous-étape 06) : -Pnotes.schema.record enregistre
+    // Database schema (sous-étape 06): -Pnotes.schema.record records
     // desktop/schemas/<version>.sql
     if (providers.gradleProperty("notes.schema.record").isPresent) {
         systemProperty("notes.schema.record", "true")
     }
 }
 
-// Lance la vraie fenêtre, enregistre une capture PNG de son contenu (rendu de l'app elle-même, pas
-// une capture d'écran) dans desktop/build/captures/window.png, puis ferme l'app. Dossier de données
-// temporaire dans build/. Paramètres : -Pcapture.file=<png>, -Pcapture.delay=<ms>,
-// -Pcapture.devices (écran des appareils), -Pcapture.sampleData (jeu d'essai),
-// -Pcapture.theme=dark, -Pcapture.note=<identité> (une note dans l'éditeur).
+// Launches the real window, records a PNG capture of its content (rendered by the app itself, not
+// a screenshot) in desktop/build/captures/window.png, then closes the app. Temporary data folder
+// in build/. Parameters: -Pcapture.file=<png>, -Pcapture.delay=<ms>,
+// -Pcapture.devices (devices screen), -Pcapture.sampleData (sample data),
+// -Pcapture.theme=dark, -Pcapture.note=<identity> (a note in the editor).
 tasks.register<JavaExec>("captureWindow") {
     group = "verification"
     description = "Ouvre l'app, capture le contenu de sa fenêtre en PNG, puis la ferme."
@@ -195,14 +194,14 @@ tasks.register<JavaExec>("captureWindow") {
     val delay = providers.gradleProperty("capture.delay").orElse("1500")
     val dataDir = layout.buildDirectory.dir("tmp/capture-data")
     val devicesScreen = providers.gradleProperty("capture.devices")
-    // Écran principal (sous-étape 09) : -Pcapture.sampleData remplit la base (vide) du jeu d'essai,
-    // -Pcapture.theme=light|dark force le thème
+    // Main screen (sous-étape 09): -Pcapture.sampleData fills the (empty) database with the sample
+    // data, -Pcapture.theme=light|dark forces the theme
     val sampleData = providers.gradleProperty("capture.sampleData")
     val theme = providers.gradleProperty("capture.theme")
-    // Éditeur (sous-étape 10) : -Pcapture.note=<identité> ouvre cette note (avec le jeu d'essai :
-    // 5a3b1e00000000000000000000000001 pour la première)
+    // Editor (sous-étape 10): -Pcapture.note=<identity> opens that note (with the sample data:
+    // 5a3b1e00000000000000000000000001 for the first one)
     val note = providers.gradleProperty("capture.note")
-    // Réglages (sous-étape 14) : -Pcapture.settings ouvre les réglages
+    // Settings (sous-étape 14): -Pcapture.settings opens the settings
     val settingsScreen = providers.gradleProperty("capture.settings")
     argumentProviders.add(
         CommandLineArgumentProvider {
@@ -218,8 +217,8 @@ tasks.register<JavaExec>("captureWindow") {
                 (if (theme.isPresent) listOf("--theme", theme.get()) else emptyList()) +
                 (if (note.isPresent) listOf("--open-note", note.get()) else emptyList()) +
                 (if (settingsScreen.isPresent) listOf("--settings") else emptyList()) +
-                // La capture n'annonce rien sur le réseau ; avec -Pcapture.devices, l'écran des
-                // appareils, sur un port choisi par le système
+                // The capture announces nothing on the network; with -Pcapture.devices, the devices
+                // screen, on a port chosen by the system
                 if (devicesScreen.isPresent) {
                     listOf("--devices", "--sync-port", "0", "--no-discovery")
                 } else {
@@ -227,8 +226,8 @@ tasks.register<JavaExec>("captureWindow") {
                 }
         }
     )
-    // Dossier d'essai (sous-étape 23) : la marque qui y autorise --sample-data, posée ici pour un
-    // dossier de capture fait avant elle aussi
+    // Trial folder (sous-étape 23): the mark that allows --sample-data in it, set here for a
+    // capture folder made before it too
     doFirst {
         val folder = dataDir.get().asFile
         folder.mkdirs()
@@ -237,9 +236,9 @@ tasks.register<JavaExec>("captureWindow") {
     outputs.upToDateWhen { false }
 }
 
-// Script de lancement direct (sans Gradle entre l'app et le shell) :
-// desktop/build/launcher/notes-desktop
-// [options]. Utile au mode sans fenêtre, que l'on arrête par SIGTERM (kill) ou Ctrl+C.
+// Direct launch script (no Gradle between the app and the shell):
+// desktop/build/launcher/notes-desktop [options]. Useful for the mode without a window, which is
+// stopped with SIGTERM (kill) or Ctrl+C.
 tasks.register("launcher") {
     group = "application"
     description = "Écrit build/launcher/notes-desktop, qui lance l'app avec la JVM de Gradle."
@@ -266,25 +265,25 @@ tasks.register("launcher") {
 
 ktfmt { kotlinLangStyle() }
 
-// Utilisée par le hook .scripts/pre-commit (chemins relatifs à ce module)
+// Used by the .scripts/pre-commit hook (paths relative to this module)
 tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
     source = project.fileTree(projectDir)
     include("**/*.kt")
     exclude("build/**")
 }
 
-// --- Ardoise en Compose (sous-étape 08) ---
-// Le design system Ardoise est généré depuis les sources de ../commons (jamais recopié à la main) :
-// couleurs, dimensions, typographie, courbes, icônes (Kotlin), chaînes de Notes et police
-// (ressources Compose). Sortie dans build/generated/ardoise, refaite dès qu'une source change.
-// Le générateur échoue sur toute ressource Ardoise qu'il ne sait pas traduire.
-// Détails : archive/app-linux-synchro/08-ardoise-compose.md.
+// --- Ardoise in Compose (sous-étape 08) ---
+// The Ardoise design system is generated from the sources of ../commons (never copied by hand):
+// colours, dimensions, typography, curves, icons (Kotlin), strings of Notes and font
+// (Compose resources). Output in build/generated/ardoise, made again as soon as a source changes.
+// The generator fails on any Ardoise resource it cannot translate.
+// Details: archive/app-linux-synchro/08-ardoise-compose.md.
 val commonsModuleDir = rootProject.layout.projectDirectory.dir("../commons/commons")
 val commonsResDir = commonsModuleDir.dir("src/main/res")
 val notesResDir = rootProject.layout.projectDirectory.dir("android/src/main/res")
 val ardoiseKotlinDir = layout.buildDirectory.dir("generated/ardoise/kotlin")
 val ardoiseResourcesDir = layout.buildDirectory.dir("generated/ardoise/composeResources")
-// Code et ressources où chercher les chaînes de Commons dont Notes se sert
+// Code and resources where to look for the Commons strings that Notes uses
 val ardoiseScanDirs =
     listOf(
         rootProject.layout.projectDirectory.dir("android/src/main/java"),
@@ -345,28 +344,28 @@ val generateArdoise =
 
 kotlin.sourceSets.named("main") { kotlin.srcDir(files(ardoiseKotlinDir).builtBy(generateArdoise)) }
 
-// PDF d'un document (archive/document-scanning, sous-étape 14) : le même code et les mêmes tests
-// qu'Android, compilés ici sur Apache PDFBox
+// PDF of a document (archive/document-scanning, sous-étape 14): the same code and the same tests
+// as Android, compiled here on Apache PDFBox
 kotlin.sourceSets.named("main") {
     kotlin.srcDir("../scan-core/src/pdfbox/kotlin")
-    // Le recadrage d'une page, le même que sur Android (sous-étape 19) : sur Compose, donc compilé
-    // par chaque app, comme le PDF
+    // The crop of a page, the same as on Android (sous-étape 19): on Compose, so compiled
+    // by each app, like the PDF
     kotlin.srcDir("../scan-core/src/crop/kotlin")
 }
 
 kotlin.sourceSets.named("test") {
     kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
     kotlin.srcDir("../scan-core/src/cropTest/kotlin")
-    // Les pages de référence (photos de FairScan, pages du PC comparées sur le Pixel 7) : une page
-    // retravaillée par l'app PC est celle de ces relevés (DocumentReworksTest)
+    // The reference pages (FairScan photos, pages of the computer compared on the Pixel 7): a page
+    // reworked by the Linux app is the one of these records (DocumentReworksTest)
     kotlin.srcDir("../scan-core/src/reworkContract/kotlin")
 }
 
 sourceSets.named("test") { resources.srcDir("../scan-core/src/fixtures") }
 
-// Textes de « Crédits et licences » (sous-étape 20b de archive/document-scanning) : licences et
-// mentions de shared/credits/, et la GPL v3 depuis LICENSE.md, dans les ressources sous credits/
-// (les mêmes textes que l'app Android, tâche creditTexts d'android/build.gradle.kts)
+// Texts of "Credits and licenses" (sous-étape 20b of archive/document-scanning): licences and
+// notices of shared/credits/, and the GPL v3 from LICENSE.md, in the resources under credits/
+// (the same texts as the Android app, creditTexts task of android/build.gradle.kts)
 val creditTexts =
     tasks.register<Sync>("creditTexts") {
         into(layout.buildDirectory.dir("generated/creditTexts"))
@@ -392,9 +391,9 @@ compose.resources {
     )
 }
 
-// Les composants Compose du PC sont écrits à la main d'après ceux de Commons. Toute modification de
-// ces sources de Commons fait échouer checkArdoiseSources (dans :desktop:check) : revoir les
-// composants de desktop/src/main/kotlin/…/ardoise, puis ./gradlew :desktop:updateArdoiseSources.
+// The Compose components of the computer are written by hand after those of Commons. Any change of
+// these Commons sources makes checkArdoiseSources fail (in :desktop:check): review the
+// components of desktop/src/main/kotlin/…/ardoise, then ./gradlew :desktop:updateArdoiseSources.
 val ardoiseFollowedSources =
     fileTree(commonsModuleDir) {
         include(
@@ -456,29 +455,29 @@ tasks.register("updateArdoiseSources") {
 
 tasks.named("check") { dependsOn(checkArdoiseSources) }
 
-// --- Paquet Debian (sous-étape 16) ---
-// ./gradlew :desktop:packageDebian → build/package/notes-desktop_<version>_amd64.deb (construit,
-// jamais installé). Contenu : /usr/lib/notes-desktop (lanceur natif, JVM réduite à ce que l'app
-// utilise, jar de l'app et de ses bibliothèques, bibliothèques natives de SQLite et d'OpenCV),
-// /usr/bin/notes-desktop,
-// l'entrée du menu des applications, l'icône, l'action polkit des notes masquées (13), et l'entrée
-// de démarrage avec la session que l'app copie dans ~/.config/autostart quand l'utilisateur
-// l'active. La JVM et le lanceur viennent d'un JDK qui a jlink, ses jmods et jpackage (le JBR
-// d'Android Studio n'en a pas) : -Pnotes.packageJdk=<dossier>, NOTES_PACKAGE_JDK, sinon le JBR 21
-// installé par mise (mise install java@jetbrains-21.0.11-b1163.125).
+// --- Debian package (sous-étape 16) ---
+// ./gradlew :desktop:packageDebian → build/package/notes-desktop_<version>_amd64.deb (built,
+// never installed). Content: /usr/lib/notes-desktop (native launcher, JVM reduced to what the app
+// uses, jar of the app and of its libraries, native libraries of SQLite and OpenCV),
+// /usr/bin/notes-desktop, the entry of the applications menu, the icon, the polkit action of the
+// hidden notes (13), and the entry for starting with the session that the app copies into
+// ~/.config/autostart when the user turns it on. The JVM and the launcher come from a JDK that has
+// jlink, its jmods and jpackage (the JBR of Android Studio has none): -Pnotes.packageJdk=<folder>,
+// NOTES_PACKAGE_JDK, otherwise the JBR 21 installed by mise
+// (mise install java@jetbrains-21.0.11-b1163.125).
 val packageName = "notes-desktop"
 val packageVersion = providers.gradleProperty("app.versionName")
 val packageInstallDir = "/usr/lib/$packageName"
 val packageDir = layout.buildDirectory.dir("package")
-// Ce que l'app utilise du JDK (jdeps par :desktop:suggestRuntimeModules, plus les données des
-// langues et les clés EC du TLS de la synchro)
+// What the app uses of the JDK (jdeps by :desktop:suggestRuntimeModules, plus the language data
+// and the EC keys of the TLS of the sync)
 val packageModules =
     listOf(
         "java.base",
         "java.desktop",
         "java.logging",
         "java.sql",
-        // XML du JDK : imports Evernote et anciennes sauvegardes XML (sous-étape 15), jsoup
+        // XML of the JDK: Evernote imports and old XML backups (sous-étape 15), jsoup
         "java.xml",
         "jdk.unsupported",
         "jdk.crypto.ec",
@@ -513,7 +512,7 @@ fun packageTool(name: String): String {
     return tool.absolutePath
 }
 
-/** Une chaîne de Notes Android dans toutes ses langues : `""` (défaut), `fr`, `pt_BR`… */
+/** A string of Notes Android in all its languages: `""` (default), `fr`, `pt_BR`… */
 fun androidTranslations(name: String): Map<String, String> {
     val regex = Regex("<string name=\"$name\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
     return notesResDir.asFile
@@ -539,7 +538,7 @@ fun androidTranslations(name: String): Map<String, String> {
         .toSortedMap()
 }
 
-/** `Clé=texte` puis `Clé[fr]=texte`… pour une entrée de bureau. */
+/** `Key=text` then `Key[fr]=text`… for a desktop entry. */
 fun desktopEntryKey(key: String, texts: Map<String, String>): String =
     texts.entries.joinToString("\n") { (locale, text) ->
         if (locale.isEmpty()) "$key=$text" else "$key[$locale]=$text"
@@ -547,7 +546,7 @@ fun desktopEntryKey(key: String, texts: Map<String, String>): String =
 
 val packageEntries = layout.buildDirectory.dir("package/entries")
 
-// Entrée du menu des applications et entrée de démarrage avec la session, avec les traductions de
+// Entry of the applications menu and entry for starting with the session, with the translations of
 // Notes (desktop_app_comment, new_note)
 val packageDesktopEntries =
     tasks.register("packageDesktopEntries") {
@@ -585,8 +584,8 @@ val packageDesktopEntries =
                     |"""
                         .trimMargin()
                 )
-            // Copiée par l'app (Réglages > Bureau > Lancer avec la session) dans
-            // ~/.config/autostart/com.klaver.notes.desktop : l'app démarre dans la barre système
+            // Copied by the app (Settings > Desktop > Start with the session) into
+            // ~/.config/autostart/com.klaver.notes.desktop: the app starts in the system tray
             File(dir, "com.klaver.notes-autostart.desktop")
                 .writeText(
                     """
@@ -606,10 +605,9 @@ val packageDesktopEntries =
         }
     }
 
-// Le jar de l'app et ses bibliothèques ; ceux de SQLite et d'OpenCV sans leurs bibliothèques
-// natives
-// (16 Mo et 350 Mo pour tous les systèmes), leurs bibliothèques natives de Linux x86-64 à part
-// (chargées depuis le paquet, jamais extraites dans /tmp à chaque lancement)
+// The jar of the app and its libraries; those of SQLite and OpenCV without their native
+// libraries (16 MB and 350 MB for all systems), their native libraries of Linux x86-64 apart
+// (loaded from the package, never extracted into /tmp at every launch)
 val sqliteJarName = "sqlite-jdbc"
 val packageInput = layout.buildDirectory.dir("package/input")
 val packageInputTask =
@@ -632,8 +630,8 @@ val packageInputTask =
             (jars - sqlite - openCv + appJar.get().archiveFile.get().asFile).forEach {
                 it.copyTo(File(dir, it.name))
             }
-            // Copie le jar sans ses bibliothèques natives (dossier nativeFolder), et met à part
-            // celle de Linux x86-64 (entrée native) dans native/<library>
+            // Copies the jar without its native libraries (folder nativeFolder), and puts apart
+            // the one of Linux x86-64 (entry native) in native/<library>
             fun splitNatives(jar: File, nativeFolder: String, native: String, library: String) {
                 ZipFile(jar).use { zip ->
                     zip.getInputStream(zip.getEntry(native)).use { input ->
@@ -667,8 +665,8 @@ val packageRuntime =
         description = "JVM réduite aux modules dont l'app se sert (jlink)."
         val output = packageDir.map { it.dir("runtime") }
         inputs.property("modules", packageModules)
-        // Les données de langue (dates, nombres) des langues de Notes seulement : jdk.localedata
-        // les a toutes (une trentaine de Mo)
+        // The language data (dates, numbers) of the languages of Notes only: jdk.localedata
+        // has them all (about thirty MB)
         val locales =
             listOf("en", "en-*") +
                 notesResDir.asFile
@@ -720,7 +718,7 @@ val packageAppFolder =
                 val javaOptions =
                     appJvmArgs +
                         listOf(
-                            // $APPDIR : lib/app de l'app installée, remplacé par le lanceur
+                            // $APPDIR: lib/app of the installed app, replaced by the launcher
                             "-Dorg.sqlite.lib.path=\$APPDIR/native",
                             "-Dorg.sqlite.lib.name=libsqlitejdbc.so",
                             "-Dnotes.opencv.library=\$APPDIR/native/$openCvLibraryName",
@@ -768,14 +766,14 @@ tasks.register("packageDebian") {
         fun into(path: String) = File(root, path.removePrefix("/")).apply { mkdirs() }
         val image = packageDir.get().dir("app-image/$packageName").asFile
         val installDir = into(packageInstallDir)
-        // cp -a : les droits d'exécution (lanceur, java, jspawnhelper) restent
+        // cp -a: the execute permissions (launcher, java, jspawnhelper) stay
         providers
             .exec { commandLine("cp", "-a", "${image.absolutePath}/.", installDir.absolutePath) }
             .result
             .get()
             .assertNormalExitValue()
-        // Le lanceur natif retrouve son dossier par /proc/self/exe : un lien suffit (relatif, comme
-        // le veut Debian, et valable dans le dossier du paquet, que Gradle parcourt)
+        // The native launcher finds its folder through /proc/self/exe: a link is enough (relative,
+        // as Debian wants, and valid in the package folder, which Gradle walks through)
         Files.createSymbolicLink(
             File(into("/usr/bin"), packageName).toPath(),
             Path.of("../lib/$packageName/bin/$packageName"),
@@ -793,7 +791,7 @@ tasks.register("packageDebian") {
                 "Notes (app PC), fork de NotallyX.\n\nLicence : GNU GPL v3.\n\n" +
                     license.asFile.readText()
             )
-        // Droits : 755 pour les dossiers et les exécutables, 644 pour le reste
+        // Permissions: 755 for folders and executables, 644 for the rest
         root.walkTopDown().forEach { file ->
             if (Files.isSymbolicLink(file.toPath())) return@forEach
             val executable = file.isDirectory || file.canExecute()
@@ -805,8 +803,8 @@ tasks.register("packageDebian") {
         val installedKb =
             root.walkTopDown().filter { it.isFile }.sumOf { it.length() }.div(1024).toInt()
         val debian = into("/DEBIAN")
-        // Mainteneur neutre (sous-étape 21) : aucune adresse personnelle ; « .invalid » (RFC 2606)
-        // dit que ce n'est pas une adresse à écrire. À remplacer si le paquet est diffusé
+        // Neutral maintainer (sous-étape 21): no personal address; ".invalid" (RFC 2606)
+        // says it is not an address to write to. To be replaced if the package is distributed
         File(debian, "control")
             .writeText(
                 """
@@ -840,7 +838,7 @@ tasks.register("packageDebian") {
             .result
             .get()
             .assertNormalExitValue()
-        // Vérifie les entrées de bureau quand l'outil est là (desktop-file-utils)
+        // Checks the desktop entries when the tool is there (desktop-file-utils)
         if (File("/usr/bin/desktop-file-validate").canExecute()) {
             val check = providers.exec {
                 commandLine(

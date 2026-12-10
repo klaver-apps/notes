@@ -39,33 +39,32 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
 /*
- * Barre d'outils de l'éditeur et sélecteur grille / liste de la colonne des notes (maquette,
- * classes `.edbar`, `.ibtn`, `.ibtn.on`, `.ibtn.fmt`, `.vsep`, `.seg`). Les boutons de 32 dp
- * (control-sm) sont ceux de la souris ; `ArdoiseIconButton` reste le bouton tactile de 48 dp.
+ * Toolbar of the editor and grid / list selector of the notes column (mockup, classes `.edbar`,
+ * `.ibtn`, `.ibtn.on`, `.ibtn.fmt`, `.vsep`, `.seg`). The 32 dp buttons (control-sm) are those of
+ * the mouse; `ArdoiseIconButton` stays the 48 dp touch button.
  */
 
-/** Trait de 1 dp en bas d'un élément, dans [color] (bord bas des barres d'onglets et d'outils). */
+/** 1 dp stroke at the bottom of an element, in [color] (bottom border of tab bars and toolbars). */
 internal fun Modifier.ardoiseBottomLine(color: Color): Modifier = drawBehind {
     val width = ArdoiseDimens.lineWidth.toPx()
     drawRect(color, Offset(0f, size.height - width), Size(size.width, width))
 }
 
-/** La forme d'un [ArdoiseToolButton] : ronde (`.ibtn`) ou aux coins radius-sm (`.ibtn.fmt`). */
+/** The shape of an [ArdoiseToolButton]: round (`.ibtn`) or with radius-sm corners (`.ibtn.fmt`). */
 enum class ArdoiseToolButtonShape {
-    /** Bouton d'action : rond, icône ink-secondary. */
+    /** Action button: round, ink-secondary icon. */
     Round,
-    /** Bouton de mise en forme du texte : coins radius-sm, icône ink. */
+    /** Text formatting button: radius-sm corners, ink icon. */
     Format,
 }
 
 /**
- * Bouton icône de la barre d'outils, carré de control-sm. [label] est son nom accessible et son
- * infobulle. [selected] : `null` pour une action simple ; `true` / `false` pour un bouton à deux
- * états (gras, italique), actif en accent-soft avec l'icône [selectedIcon] et annoncé comme
- * sélectionné. [open] : le popup du bouton (menu, rangée, dialogue) est ouvert, fond discret
- * [openColor] (hover sans couleur donnée), sans l'accent d'un bouton allumé. Survol : fond hover.
- * [tooltip] `false` : pas d'infobulle, [label] reste son nom (« − » et « + » du zoom des documents,
- * P17 de 21c).
+ * Icon button of the toolbar, a control-sm square. [label] is its accessible name and its tooltip.
+ * [selected]: `null` for a simple action; `true` / `false` for a two-state button (bold, italic),
+ * active in accent-soft with the [selectedIcon] icon and announced as selected. [open]: the popup
+ * of the button (menu, row, dialog) is open, discreet [openColor] background (hover without a given
+ * colour), without the accent of a button that is on. Hover: hover background. [tooltip] `false`:
+ * no tooltip, [label] stays its name ("−" and "+" of the zoom of the documents, P17 of 21c).
  */
 @Composable
 fun ArdoiseToolButton(
@@ -135,10 +134,10 @@ fun ArdoiseToolButton(
     if (tooltip) ArdoiseTooltip(label, content = button) else button()
 }
 
-/** Pour les tests : le popup d'un [ArdoiseToolButton] (menu, rangée, dialogue) est-il ouvert ? */
+/** For the tests: is the popup of an [ArdoiseToolButton] (menu, row, dialog) open? */
 val ToolButtonOpenKey = SemanticsPropertyKey<Boolean>("ToolButtonOpen")
 
-/** Séparateur vertical d'une barre d'outils (`.vsep`) : trait line de la hauteur d'une icône. */
+/** Vertical separator of a toolbar (`.vsep`): line stroke the height of an icon. */
 @Composable
 fun ArdoiseToolbarSeparator(modifier: Modifier = Modifier) {
     Box(
@@ -151,8 +150,8 @@ fun ArdoiseToolbarSeparator(modifier: Modifier = Modifier) {
 }
 
 /**
- * Barre d'outils de l'éditeur (`.edbar`) : toolbar-height, boutons à la suite avec un écart de
- * space-1, trait line en bas. Le fond est celui de son parent (la couleur de la note).
+ * Toolbar of the editor (`.edbar`): toolbar-height, buttons in a row with a space-1 gap, line
+ * stroke at the bottom. The background is that of its parent (the colour of the note).
  */
 @Composable
 fun ArdoiseToolbar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
@@ -169,13 +168,13 @@ fun ArdoiseToolbar(modifier: Modifier = Modifier, content: @Composable RowScope.
     )
 }
 
-/** Une option d'un [ArdoiseIconSegmented] : son icône et son nom (accessible et infobulle). */
+/** An option of an [ArdoiseIconSegmented]: its icon and its name (accessible and tooltip). */
 data class ArdoiseIconSegment(val icon: ImageVector, val label: String)
 
 /**
- * Sélecteur segmenté à boutons icônes (`.seg`, grille / liste) : piste surface-high en pilule,
- * segment actif accent-soft, chaque bouton carré de control-sm. [label] nomme le groupe. Un clic
- * sur le segment déjà actif ne fait rien.
+ * Segmented selector of icon buttons (`.seg`, grid / list): surface-high pill track, accent-soft
+ * active segment, each button a control-sm square. [label] names the group. A click on the segment
+ * already active does nothing.
  */
 @Composable
 fun ArdoiseIconSegmented(

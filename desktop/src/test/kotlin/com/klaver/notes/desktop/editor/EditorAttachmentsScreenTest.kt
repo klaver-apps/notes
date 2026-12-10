@@ -322,7 +322,7 @@ class EditorAttachmentsScreenTest {
 
     /**
      * The row of a recording has the focus ring of Ardoise as the other elements: shown with the
-     * keyboard, never after a click (11, rapport de revue, remarque 7).
+     * keyboard, never after a click (11, rapport de revue, remark 7).
      */
     @Test
     fun theRowOfARecordingHasTheFocusRingOnlyWithTheKeyboard() =

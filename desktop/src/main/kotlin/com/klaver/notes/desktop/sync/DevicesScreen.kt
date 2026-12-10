@@ -266,7 +266,7 @@ private fun PairedDevices(
         devices.forEachIndexed { index, device ->
             if (index > 0) ArdoiseListDivider()
             // Apps of versions that can't talk: "Synchronisation stopped" in warning, and a banner
-            // that says which app to update (C4 of 21e of archive/document-scanning, maquette P7)
+            // that says which app to update (C4 of 21e of archive/document-scanning, mockup P7)
             val version = device.problem?.isVersion == true
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ArdoiseListRow(
@@ -322,7 +322,7 @@ private fun PairedDevices(
 
 /**
  * Which app to update for [device], whose app can't talk with this one, and that nothing is lost
- * (C4 of 21e, maquette P7): "Update Notes on Pixel 7" or "… on this computer".
+ * (C4 of 21e, mockup P7): "Update Notes on Pixel 7" or "… on this computer".
  */
 @Composable
 private fun UpdateBanner(device: DeviceRow) {

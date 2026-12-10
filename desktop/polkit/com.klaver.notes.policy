@@ -2,15 +2,14 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
   "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!--
-  Actions polkit de Notes (app PC, sous-étape 13) : les notes masquées et le verrouillage de l'app
-  s'ouvrent avec le mot de passe de la session. L'app demande seulement si l'utilisateur l'a tapé
-  (pkcheck) ; l'agent d'authentification du bureau affiche le dialogue. auth_self sans _keep : le
-  mot de passe est demandé à chaque fois, polkit ne garde rien. Aucun programme n'est lancé avec
-  des droits en plus.
+  Polkit actions of Notes (Linux app, sous-étape 13): the hidden notes and the app lock open
+  with the session password. The app only asks whether the user typed it (pkcheck); the desktop
+  authentication agent shows the dialog. auth_self without _keep: the password is asked every
+  time, polkit keeps nothing. No program is run with extra privileges.
 
-  Installation (par le paquet, ou à la main pendant les essais) :
+  Installation (by the package, or by hand during trials):
     sudo install -m 644 desktop/polkit/com.klaver.notes.policy /usr/share/polkit-1/actions/
-  Retrait :
+  Removal:
     sudo rm /usr/share/polkit-1/actions/com.klaver.notes.policy
 -->
 <policyconfig>

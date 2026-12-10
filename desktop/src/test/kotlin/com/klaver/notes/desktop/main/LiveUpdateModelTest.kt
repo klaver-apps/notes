@@ -24,8 +24,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Nouveau design, sous-étape 08: what the frame shows follows the database without any action of
- * the user. The phone is played by writes of another origin (what the synchronisation does to the
+ * New design, sous-étape 08: what the frame shows follows the database without any action of the
+ * user. The phone is played by writes of another origin (what the synchronisation does to the
  * database of the computer), the model has no interface.
  */
 class LiveUpdateModelTest {

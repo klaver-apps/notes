@@ -37,8 +37,8 @@ import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.unit.dp
 
 /**
- * En-tête de section au-dessus d'un groupe : caption en capitales
- * (`TextAppearance.Ardoise.Caption.Section`), ink-secondary, jamais l'accent ; annoncé comme titre.
+ * Section header above a group: caption in capitals (`TextAppearance.Ardoise.Caption.Section`),
+ * ink-secondary, never the accent; announced as a heading.
  */
 @Composable
 fun ArdoiseSectionHeader(text: String, modifier: Modifier = Modifier) {
@@ -59,9 +59,9 @@ fun ArdoiseSectionHeader(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Liste groupée en encart (ListGroup) : le modèle des réglages. Surface `surface`, radius-lg,
- * marges space-4, space-6 sous le groupe ; [header] au-dessus, [footer] (subtext) en dessous.
- * [choice] : les lignes forment un choix exclusif.
+ * Inset grouped list (ListGroup): the model of the settings. `surface` surface, radius-lg, space-4
+ * margins, space-6 under the group; [header] above, [footer] (subtext) below. [choice]: the rows
+ * form an exclusive choice.
  */
 @Composable
 fun ArdoiseListGroup(
@@ -103,9 +103,9 @@ fun ArdoiseListGroup(
 }
 
 /**
- * Séparateur entre deux lignes d'un groupe, aligné sur le texte : en retrait de space-4 des deux
- * côtés ; avec une icône de tête, aligné sur le texte au début (après l'icône) et jusqu'au bord de
- * fin (« Ardoise separators » de Commons).
+ * Separator between two rows of a group, aligned on the text: inset by space-4 on both sides; with
+ * a leading icon, aligned on the text at the start (after the icon) and up to the end edge
+ * (Commons' "Ardoise separators").
  */
 @Composable
 fun ArdoiseListDivider(modifier: Modifier = Modifier, hasLeadingIcon: Boolean = false) {
@@ -120,33 +120,32 @@ fun ArdoiseListDivider(modifier: Modifier = Modifier, hasLeadingIcon: Boolean = 
     )
 }
 
-/** L'élément de fin d'une ligne : un seul par ligne. */
+/** The trailing element of a row: only one per row. */
 sealed interface ArdoiseRowTrailing {
-    /** Ouvre un écran. */
+    /** Opens a screen. */
     data object Chevron : ArdoiseRowTrailing
 
-    /** Choix exclusif dans un groupe `choice` (coche quand sélectionné). */
+    /** Exclusive choice in a `choice` group (check mark when selected). */
     data class Selected(val selected: Boolean) : ArdoiseRowTrailing
 
-    /** Interrupteur : toute la ligne le bascule. */
+    /** Switch: the whole row toggles it. */
     data class SwitchControl(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit) :
         ArdoiseRowTrailing
 
-    /** Case à cocher : toute la ligne la bascule. */
+    /** Checkbox: the whole row toggles it. */
     data class CheckboxControl(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit) :
         ArdoiseRowTrailing
 
-    /** Un élément à soi, touchable seul (bouton d'icône, petit bouton), comme dans Commons. */
+    /** An element of its own, touchable alone (icon button, small button), as in Commons. */
     class Content(val content: @Composable () -> Unit) : ArdoiseRowTrailing
 }
 
 /**
- * Ligne de liste (ListRow) et ligne de réglage : row-min (row-min-two-line avec sous-titre), titre
- * en body, sous-titre et [value] en subtext ink-secondary, icône de tête en lead-tile, un seul
- * élément de fin. Un interrupteur ou une case est basculé par toute la ligne. [error] : la ligne
- * dit un échec (icône de tête et sous-titre en danger, titre en ink) ; [warning] : le sous-titre en
- * warning (un état qui demande d'agir, sans échec) ; [below] : sous le texte (une barre de
- * progression), comme dans Commons.
+ * List row (ListRow) and settings row: row-min (row-min-two-line with a subtitle), title in body,
+ * subtitle and [value] in subtext ink-secondary, leading icon in lead-tile, a single trailing
+ * element. A switch or a checkbox is toggled by the whole row. [error]: the row tells of a failure
+ * (leading icon and subtitle in danger, title in ink); [warning]: the subtitle in warning (a state
+ * that asks for action, without failure); [below]: under the text (a progress bar), as in Commons.
  */
 @Composable
 fun ArdoiseListRow(
@@ -214,7 +213,7 @@ fun ArdoiseListRow(
     }
 }
 
-/** Le comportement de toute la ligne : bascule, choix exclusif ou simple clic. */
+/** The behaviour of the whole row: toggle, exclusive choice or simple click. */
 private fun Modifier.rowInteraction(
     trailing: ArdoiseRowTrailing?,
     enabled: Boolean,
@@ -277,7 +276,7 @@ private fun RowTrailing(trailing: ArdoiseRowTrailing?, enabled: Boolean) {
     }
 }
 
-/** Ligne de réglage à interrupteur (`SettingsHolder` avec interrupteur sur Android). */
+/** Settings row with a switch (`SettingsHolder` with a switch on Android). */
 @Composable
 fun ArdoiseSwitchRow(
     title: String,
@@ -297,7 +296,7 @@ fun ArdoiseSwitchRow(
         enabled = enabled,
     )
 
-/** Ligne de réglage à valeur (titre, valeur actuelle, ouvre un choix au clic). */
+/** Settings row with a value (title, current value, opens a choice on click). */
 @Composable
 fun ArdoiseValueRow(
     title: String,
@@ -317,9 +316,9 @@ fun ArdoiseValueRow(
     )
 
 /**
- * Carte (Card) : `surface` (ou [containerColor], la couleur d'une note), radius-lg, padding
- * space-4, sans bordure ni ombre ; bord surface-edge en contraste élevé. [contentPadding] : sans
- * marge pour une image d'un bord à l'autre (carte d'une note), le contenu pose alors les siennes.
+ * Card (Card): `surface` (or [containerColor], the colour of a note), radius-lg, space-4 padding,
+ * without border nor shadow; surface-edge border in high contrast. [contentPadding]: without margin
+ * for an image from edge to edge (card of a note), the content then sets its own.
  */
 @Composable
 fun ArdoiseCard(
@@ -369,9 +368,7 @@ fun ArdoiseCard(
     }
 }
 
-/**
- * Le titre d'une carte (headline) et son texte (subtext ink-secondary), pour les cartes simples.
- */
+/** The title of a card (headline) and its text (subtext ink-secondary), for simple cards. */
 @Composable
 fun ArdoiseCardText(title: String?, body: String?, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1)) {

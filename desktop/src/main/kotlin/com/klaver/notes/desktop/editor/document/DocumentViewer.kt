@@ -817,7 +817,7 @@ private class NoteFields(
 
 /**
  * "4 pages · modified at 09:12": the line above the title, "modified" in lower case after the
- * bullet, as the maquette writes it (21d, MP9).
+ * bullet, as the mockup writes it (21d, MP9).
  */
 @Composable
 private fun datesAndPages(fields: NoteFields, pageCount: Int): String {
@@ -960,7 +960,7 @@ private fun DocumentBody(
 
 // --- Bars ---
 
-/** The bar of the reading mode (`rbar` of the maquette). */
+/** The bar of the reading mode (`rbar` of the mockup). */
 @Composable
 private fun ReadBar(
     state: NoteEditorState,
@@ -1020,8 +1020,8 @@ private fun ReadBar(
 }
 
 /**
- * The bar of the edition mode (`ebar` of the maquette): undo, redo, then the tools of the page
- * chosen ([PageTools]), then "Add pages…", "Done" and the menu.
+ * The bar of the edition mode (`ebar` of the mockup): undo, redo, then the tools of the page chosen
+ * ([PageTools]), then "Add pages…", "Done" and the menu.
  */
 @Composable
 private fun EditBar(
@@ -1038,7 +1038,7 @@ private fun EditBar(
     ArdoiseToolbar {
         HistoryButtons(state, onUndo, onRedo)
         if (editable) PageTools(viewer, windowColors, openColor)
-        // Against the right edge, small buttons (`.dbtn.s` of the maquette): "Add pages…" gives way
+        // Against the right edge, small buttons (`.dbtn.s` of the mockup): "Add pages…" gives way
         // first (its icon alone), so that "Done" and the menu stay whole in the tab at the default
         // size of the window or in a longer language (21c P1, 21c.1 of 21e)
         Row(
@@ -1404,9 +1404,9 @@ private fun ReadBody(
 }
 
 /**
- * A document without pages (P7, `emptyPane` of the maquette): no panel, the title, the labels and
- * "0 pages" under the bar, its text only when it has one, then the zone of the drop in the middle
- * of the whole tab (21d, MP11).
+ * A document without pages (P7, `emptyPane` of the mockup): no panel, the title, the labels and "0
+ * pages" under the bar, its text only when it has one, then the zone of the drop in the middle of
+ * the whole tab (21d, MP11).
  */
 @Composable
 private fun EmptyBody(
@@ -1427,7 +1427,7 @@ private fun EmptyBody(
             DocumentLabels(fields) {
                 SubLine(pluralStringResource(Res.plurals.pages_count, 0, 0), fields)
             }
-            // Never hide a text the document has (the maquette shows none)
+            // Never hide a text the document has (the mockup shows none)
             if (fields.state.note.body.isNotBlank()) DocumentBody(fields)
         }
         Box(Modifier.fillMaxWidth().height(ArdoiseDimens.lineWidth).background(line))
@@ -1495,8 +1495,8 @@ internal fun Reader(
 
 /**
  * A page drawn [width] wide, its height from its own size (A4 until it is drawn), a sheet of paper
- * with square corners (`.pg` of the maquette, 21d MP14). No number is drawn on it (P14 of 21c,
- * asked by the user: "Page X of N" next to the zoom says it).
+ * with square corners (`.pg` of the mockup, 21d MP14). No number is drawn on it (P14 of 21c, asked
+ * by the user: "Page X of N" next to the zoom says it).
  */
 @Composable
 private fun PageImage(
@@ -1697,7 +1697,7 @@ private fun NotePanel(
 ) {
     BoxWithConstraints(modifier = Modifier.width(width).fillMaxHeight().background(background)) {
         // At least as high as the panel: "Recognized text of the pages" at its foot, whatever the
-        // length of the text (`margin-top: auto` of the maquette, 21d MP8)
+        // length of the text (`margin-top: auto` of the mockup, 21d MP8)
         Column(
             modifier =
                 Modifier.fillMaxWidth()

@@ -1,11 +1,10 @@
 package com.klaver.notes.desktop.ardoise.generator
 
 /**
- * Dimensions, valeurs entières et booléennes d'Ardoise (`<dimen>`, `<item type="dimen">`,
- * `<integer>`, `<bool>` de tous les fichiers `ardoise_*.xml`) vers `ArdoiseDimens.kt` :
- * - `ArdoiseDimens`, `ArdoiseIntegers`, `ArdoiseBools` : les valeurs identiques en clair et en
- *   sombre ;
- * - `ArdoiseModeTokens.Light` / `.Dark` : celles que `values-night` redéfinit.
+ * Ardoise dimensions, integer and boolean values (`<dimen>`, `<item type="dimen">`, `<integer>`,
+ * `<bool>` of all the `ardoise_*.xml` files) to `ArdoiseDimens.kt`:
+ * - `ArdoiseDimens`, `ArdoiseIntegers`, `ArdoiseBools`: the values identical in light and dark;
+ * - `ArdoiseModeTokens.Light` / `.Dark`: those that `values-night` redefines.
  */
 class DimensGenerator(private val sources: ArdoiseSources, private val packageName: String) {
     private val kinds = setOf("dimen", "integer", "bool")
@@ -14,7 +13,7 @@ class DimensGenerator(private val sources: ArdoiseSources, private val packageNa
 
     private fun String.token() = removePrefix("ardoise_").toCamelCase()
 
-    /** Type Kotlin et littéral d'une valeur. */
+    /** Kotlin type and literal of a value. */
     private fun kotlinValue(resource: ValueResource): Pair<String, String> {
         val text = resource.text
         return when (resource.type) {

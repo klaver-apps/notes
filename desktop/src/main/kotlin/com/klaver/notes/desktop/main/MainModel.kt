@@ -58,15 +58,15 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * What the main window shows, chosen in the menu on its left (nouveau design, sous-étape 04): the
- * root screens (the notes or the lists of the overview, a label, the reminders) have the search
- * bar; the archived notes, the bin and the hidden notes are lists of notes too; the others
- * (settings, devices, management of the labels) take the place of the list and of the editor. No
- * screen of the notes without label: Android has no way to it any more (no drawer, start view fixed
- * since its preferences schema 4).
+ * What the main window shows, chosen in the menu on its left (new design, sous-étape 04): the root
+ * screens (the notes or the lists of the overview, a label, the reminders) have the search bar; the
+ * archived notes, the bin and the hidden notes are lists of notes too; the others (settings,
+ * devices, management of the labels) take the place of the list and of the editor. No screen of the
+ * notes without label: Android has no way to it any more (no drawer, start view fixed since its
+ * preferences schema 4).
  *
- * The editor is not a screen: the notes open in it are the tabs of [MainModel.editors] (nouveau
- * design, sous-étape 03), shown beside the list of the screens of notes ([hasNoteList]).
+ * The editor is not a screen: the notes open in it are the tabs of [MainModel.editors] (new design,
+ * sous-étape 03), shown beside the list of the screens of notes ([hasNoteList]).
  */
 sealed interface Screen {
     /** The notes overview: the notes or the lists ([MainModel.overviewType]). */
@@ -890,7 +890,7 @@ class MainModel(
         clearSelection()
         val now = clock()
         // A note the user puts in the bin closes its tab, once what is typed in it is saved
-        // (nouveau design, sous-étape 11); put there by the synchronisation, or archived, it keeps
+        // (new design, sous-étape 11); put there by the synchronisation, or archived, it keeps
         // its tab
         val tabs =
             if (folder == NoteFolder.DELETED) before.mapNotNull { editors.tabOf(it.id) }
@@ -1411,7 +1411,7 @@ class MainModel(
     val editorStore = EditorStore(database)
 
     /**
-     * The notes open in the editor, one a tab (nouveau design, sous-étape 03): their editors live
+     * The notes open in the editor, one a tab (new design, sous-étape 03): their editors live
      * there, out of the composition. The tabs of the hidden notes close when these are locked
      * again; the app locked, every tab is saved at once and stays (the window then shows only the
      * lock screen).

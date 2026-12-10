@@ -178,7 +178,7 @@ class DevicesScreenTest {
         )
 
     /**
-     * C4 of 21e of `archive/document-scanning` (Q9, maquette P7): apps of versions that can't talk.
+     * C4 of 21e of `archive/document-scanning` (Q9, mockup P7): apps of versions that can't talk.
      * The row says "Synchronisation stopped" (in `warning`), a banner `warning` under it says which
      * app to update and that nothing is lost; still said while the phone tries again (connected).
      */

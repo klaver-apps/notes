@@ -1,13 +1,13 @@
 package com.klaver.notes.desktop.ardoise.generator
 
 /**
- * Couleurs d'Ardoise (`ardoise_colors.xml` clair et sombre, `ardoise_accent_seeds.xml`) vers
- * `ArdoiseColorTokens.kt` :
- * - les couleurs neutres (surfaces, textes, statuts…) et leur variante `_hc` (contraste élevé) ;
- * - les rôles d'accent : ceux que Commons lie au schéma dynamique du téléphone
- *   (`@android:color/system_*`) n'existent pas sur le PC, seuls les préréglages
- *   (`ardoise_<préréglage>_<rôle>`) sont générés ;
- * - les alias (`@color/ardoise_…`) deviennent des propriétés calculées.
+ * Ardoise colours (`ardoise_colors.xml` light and dark, `ardoise_accent_seeds.xml`) to
+ * `ArdoiseColorTokens.kt`:
+ * - the neutral colours (surfaces, texts, statuses…) and their `_hc` variant (high contrast);
+ * - the accent roles: those that Commons binds to the dynamic scheme of the phone
+ *   (`@android:color/system_*`) do not exist on the computer, only the presets
+ *   (`ardoise_<preset>_<role>`) are generated;
+ * - the aliases (`@color/ardoise_…`) become computed properties.
  */
 class ColorsGenerator(private val sources: ArdoiseSources, private val packageName: String) {
     private sealed interface ColorValue {
@@ -57,14 +57,14 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
             .firstOrNull { it !in light }
             ?.let { throw GenerationException("$it n'existe qu'en thème sombre ($colorsFile)") }
 
-        // Rôles d'accent : liés directement au schéma dynamique du téléphone dans Commons
+        // Accent roles: bound directly to the dynamic scheme of the phone in Commons
         val roles =
             names
                 .filter { light.getValue(it).text.startsWith("@android:color/") }
                 .map { it.token() }
         if (roles.isEmpty())
             throw GenerationException("Aucun rôle d'accent trouvé dans $colorsFile")
-        // Préréglages : préfixes P tels que ardoise_P_<rôle> existe pour chaque rôle
+        // Presets: prefixes P such that ardoise_P_<role> exists for each role
         val presets =
             names
                 .mapNotNull { name ->
@@ -101,7 +101,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
                 }
             }
 
-        // Alias neutres : même alias en clair et en sombre, variante _hc alignée
+        // Neutral aliases: same alias in light and dark, _hc variant aligned
         val neutralAliases =
             neutrals
                 .associateWith { name -> aliasTarget(name) }
@@ -109,7 +109,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
                 .mapValues { it.value!! }
         val fields = neutrals.filter { it !in neutralAliases }
 
-        // Couleurs sources des préréglages
+        // Source colours of the presets
         val seeds = sources.file("values", "ardoise_accent_seeds.xml")
         val seedByPreset = seeds.associate { seed ->
             if (seed.type != "color" || !seed.name.startsWith("${PREFIX}seed_")) {
@@ -138,7 +138,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
             )
         file.import("androidx.compose.runtime.Immutable", "androidx.compose.ui.graphics.Color")
 
-        // Rôles d'accent
+        // Accent roles
         file.line(kdoc("Les rôles d'accent d'Ardoise (${roles.joinToString { PREFIX + it }}).", ""))
         file.line("@Immutable")
         file.line("data class ArdoiseAccentRoles(")
@@ -146,7 +146,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
         file.line(")")
         file.line()
 
-        // Préréglages
+        // Presets
         file.line(
             kdoc(
                 "Préréglages d'accent d'Ardoise. L'accent du fond d'écran du téléphone (rôles `@android:color/system_*` dans Commons) n'existe pas sur le PC.",
@@ -192,7 +192,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
         file.line("}")
         file.line()
 
-        // Couleurs du thème
+        // Theme colours
         file.line(
             kdoc(
                 "Les couleurs d'Ardoise pour un thème (clair ou sombre, standard ou contrasté) et un accent.",
@@ -253,7 +253,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
     }
 
     /**
-     * La couleur dont [name] est l'alias en clair, en sombre et en contraste élevé, sinon `null`.
+     * The colour that [name] is the alias of in light, in dark and in high contrast, else `null`.
      */
     private fun aliasTarget(name: String): String? {
         fun ref(resource: ValueResource?) =
@@ -276,7 +276,7 @@ class ColorsGenerator(private val sources: ArdoiseSources, private val packageNa
         const val HC_SUFFIX = "_hc"
         const val MAX_ALIAS_DEPTH = 8
 
-        /** (sombre, contraste élevé) */
+        /** (dark, high contrast) */
         val MODES = listOf(false to false, false to true, true to false, true to true)
     }
 }

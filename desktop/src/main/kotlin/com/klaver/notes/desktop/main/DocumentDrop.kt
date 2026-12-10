@@ -241,7 +241,7 @@ private fun fileCount(event: DragAndDropEvent): Int? =
     }
 
 /**
- * A zone (`.dz .zone` of the maquette): a dashed frame, in the accent under the pointer, dimmed
+ * A zone (`.dz .zone` of the mockup): a dashed frame, in the accent under the pointer, dimmed
  * otherwise, with its icon, its name and what a drop does there.
  */
 @Composable
@@ -309,6 +309,6 @@ private fun Zone(
 private const val ZONE_ALPHA = 0.88f
 private const val DIM_ALPHA = 0.8f
 
-// Dimensions of the zones that Ardoise does not name (`.dz .zone` of the maquette)
+// Dimensions of the zones that Ardoise does not name (`.dz .zone` of the mockup)
 private val ZONE_BORDER = 2.5.dp
 private val DASH = 8.dp

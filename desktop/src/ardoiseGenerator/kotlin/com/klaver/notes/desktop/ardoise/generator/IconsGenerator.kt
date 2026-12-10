@@ -4,9 +4,9 @@ import java.io.File
 import org.w3c.dom.Element
 
 /**
- * Icônes d'Ardoise (vector drawables `ardoise_ic_*.xml` de Commons et de Notes) vers
- * `ArdoiseIcons.kt` (des `ImageVector`, blancs et teintés à l'usage comme sur Android), et alias
- * d'icônes de Notes (`values/ardoise_icon_aliases.xml` de Notes) vers `NotesIcons.kt`.
+ * Ardoise icons (vector drawables `ardoise_ic_*.xml` of Commons and of Notes) to `ArdoiseIcons.kt`
+ * (`ImageVector`s, white and tinted where used as on Android), and icon aliases of Notes
+ * (`values/ardoise_icon_aliases.xml` of Notes) to `NotesIcons.kt`.
  */
 class IconsGenerator(
     private val sources: ArdoiseSources,
@@ -202,9 +202,7 @@ class IconsGenerator(
             else -> throw GenerationException("Taille d'icône non gérée $value ($xml)")
         }
 
-    /**
-     * Alias d'icônes de Notes (`add` → `ardoise_ic_add`) : seuls ceux qui visent une icône Ardoise.
-     */
+    /** Icon aliases of Notes (`add` → `ardoise_ic_add`): only those that target an Ardoise icon. */
     fun generateNotesAliases(): KotlinFile {
         val aliasesFile = File(notesResDir, "values/ardoise_icon_aliases.xml")
         val aliases = readValues(aliasesFile)
@@ -234,7 +232,7 @@ class IconsGenerator(
         }
         file.line("}")
 
-        // Les alias de Commons (ic_*_vector) ne servent qu'aux anciens écrans de Fossify
+        // The aliases of Commons (ic_*_vector) only serve the old screens of Fossify
         sources.file("values", "ardoise_icon_aliases.xml").forEach {
             sources.skip(
                 it,

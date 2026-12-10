@@ -4,20 +4,20 @@ import java.awt.Toolkit
 import java.awt.Window as AwtWindow
 
 /**
- * Fermeture d'une fenêtre agrandie sous X11 sans clignotement.
+ * Closing a maximised window under X11 without flickering.
  *
- * AWT retire toujours une fenêtre (unmap) avant de la détruire, même par `removeNotify()`. KWin
- * rend alors sa taille normale à une fenêtre agrandie qu'on lui retire (`_NET_WM_STATE` vidé,
- * `ConfigureNotify` à la taille d'avant), et cela se voit pendant l'animation de fermeture : la
- * fenêtre semble se désagrandir avant de disparaître. Rendue transparente juste avant
- * (`_NET_WM_WINDOW_OPACITY`, par le pair X11 d'AWT, que `Frame.setOpacity` refuse à une fenêtre
- * décorée), elle disparaît d'un coup, sans animation.
+ * AWT always removes a window (unmap) before destroying it, even through `removeNotify()`. KWin
+ * then gives its normal size back to a maximised window that is removed (`_NET_WM_STATE` emptied,
+ * `ConfigureNotify` at the previous size), and this shows during the closing animation: the window
+ * seems to unmaximise before it disappears. Made transparent just before (`_NET_WM_WINDOW_OPACITY`,
+ * through the X11 peer of AWT, which `Frame.setOpacity` refuses to a decorated window), it
+ * disappears at once, without animation.
  *
- * Le paquet `sun.awt.X11` est ouvert à l'app (`--add-opens`, comme pour la classe X11 des fenêtres)
- * ; sans lui, ou si AWT change, la fenêtre se ferme comme avant.
+ * The package `sun.awt.X11` is opened to the app (`--add-opens`, as for the X11 class of the
+ * windows); without it, or if AWT changes, the window closes as before.
  */
 internal object X11Close {
-    /** Rend [window] transparente, à appeler sur le fil de l'interface juste avant sa fermeture. */
+    /** Makes [window] transparent; to call on the UI thread just before it closes. */
     fun makeTransparent(window: AwtWindow) {
         try {
             val toolkit = Toolkit.getDefaultToolkit()
@@ -30,17 +30,17 @@ internal object X11Close {
         } catch (e: ReflectiveOperationException) {
             AppLog.info("Fenêtre fermée sans transparence (${e.javaClass.simpleName})")
         } catch (e: RuntimeException) {
-            // InaccessibleObjectException : sans --add-opens
+            // InaccessibleObjectException: without --add-opens
             AppLog.info("Fenêtre fermée sans transparence (${e.javaClass.simpleName})")
         }
     }
 
-    /** Le pair X11 (`XWindowPeer`) de [window], parmi les fenêtres X que connaît `XToolkit`. */
+    /** The X11 peer (`XWindowPeer`) of [window], among the X windows `XToolkit` knows. */
     private fun peerOf(toolkit: Class<*>, window: AwtWindow): Any? {
         val windows =
             toolkit.getDeclaredField("winMap").apply { isAccessible = true }.get(null) as Map<*, *>
-        // Copie lue hors du verrou d'AWT : un changement simultané (rare) lève une exception,
-        // et la fenêtre se ferme comme avant
+        // Copy read outside the AWT lock: a simultaneous change (rare) throws an exception,
+        // and the window closes as before
         return windows.values.toList().firstOrNull { peer ->
             peer != null &&
                 peer.javaClass.name in PEER_CLASSES &&

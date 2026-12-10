@@ -110,8 +110,8 @@ object NavigationTags {
 val COMPACT_MENU_WIDTH: Dp = ArdoiseDimens.navIndicatorWidth + ArdoiseDimens.space2 * 2
 
 /**
- * The menu of the window, on its left (nouveau design, maquette `.side`): Notes, Lists, Documents
- * and Reminders with their counts; the labels (those hidden from home left out, as on Android) with
+ * The menu of the window, on its left (new design, mockup `.side`): Notes, Lists, Documents and
+ * Reminders with their counts; the labels (those hidden from home left out, as on Android) with
  * theirs and the way to their management; then the archived notes, the bin, the hidden notes, the
  * settings and one row a paired device, which opens the screen of the devices. The row of the
  * screen shown is selected.

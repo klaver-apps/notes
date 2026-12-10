@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** Sous-étape 24b : choix de la boîte à outils de la fenêtre, options, raccourcis. */
+/** Sous-étape 24b: choice of the window toolkit, options, shortcuts. */
 class WindowSystemTest {
     private val runtime: File = Files.createTempDirectory("notes-wayland").toFile()
     private val session = mapOf("XDG_RUNTIME_DIR" to runtime.path, "WAYLAND_DISPLAY" to "wl-test")
@@ -20,11 +20,11 @@ class WindowSystemTest {
 
     @Test
     fun waylandIsUsedOnlyInAWaylandSessionWithTheToolkitOfTheJbr() {
-        // Pas de socket : pas de session Wayland
+        // No socket: no Wayland session
         assertEquals(WindowSystem.X11, resolve(WindowSystem.WAYLAND, WaylandToolkit.COMPLETE))
         File(runtime, "wl-test").createNewFile()
         assertEquals(WindowSystem.WAYLAND, resolve(WindowSystem.WAYLAND, WaylandToolkit.COMPLETE))
-        // Demandé : même avec le WLToolkit d'Android Studio
+        // Asked for: even with the WLToolkit of Android Studio
         assertEquals(WindowSystem.WAYLAND, resolve(WindowSystem.WAYLAND, WaylandToolkit.BASIC))
         assertEquals(WindowSystem.X11, resolve(WindowSystem.WAYLAND, WaylandToolkit.ABSENT))
         assertEquals(WindowSystem.X11, resolve(WindowSystem.X11, WaylandToolkit.COMPLETE))
@@ -32,7 +32,7 @@ class WindowSystemTest {
             WindowSystem.X11,
             WindowSystems.resolve(WindowSystem.WAYLAND, emptyMap(), WaylandToolkit.COMPLETE),
         )
-        // Un chemin absolu dans WAYLAND_DISPLAY
+        // An absolute path in WAYLAND_DISPLAY
         val socket = File(runtime, "wayland-abs").apply { createNewFile() }
         assertEquals(
             WindowSystem.WAYLAND,
@@ -66,7 +66,7 @@ class WindowSystemTest {
             WindowSystem.X11,
             LaunchOptions.parse(emptyArray(), mapOf(WindowSystem.ENV to "X11")).windowSystem,
         )
-        // L'option l'emporte sur la variable
+        // The option wins over the variable
         assertEquals(
             WindowSystem.AUTO,
             LaunchOptions.parse(

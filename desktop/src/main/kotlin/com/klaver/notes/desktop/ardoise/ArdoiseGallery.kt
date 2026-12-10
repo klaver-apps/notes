@@ -91,13 +91,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Galerie d'Ardoise (écran de debug) : tous les composants de base, dans le thème courant. Les tests
- * d'images (ArdoiseGalleryScreenshotTest) en tirent une image par section, en clair et en sombre.
- * Les noms de section sont ceux des composants du design system (non traduits) ; les textes des
- * composants sont des chaînes de Notes, pour montrer aussi les traductions.
+ * Ardoise gallery (debug screen): all the base components, in the current theme. The image tests
+ * (ArdoiseGalleryScreenshotTest) take one image per section from it, in light and in dark. The
+ * section names are those of the components of the design system (not translated); the texts of
+ * the components are strings of Notes, to show the translations too.
  */
 
-/** Les sections de la galerie, chacune avec son tag de test (`gallery-<nom>`). */
+/** The sections of the gallery, each with its test tag (`gallery-<name>`). */
 enum class ArdoiseGallerySection(val title: String) {
     Foundations("Tokens"),
     Buttons("Button · Fab · FloatingToolbar"),
@@ -116,7 +116,7 @@ enum class ArdoiseGallerySection(val title: String) {
         get() = "gallery-${name.lowercase()}"
 }
 
-/** La galerie complète, qui défile. */
+/** The whole gallery, which scrolls. */
 @Composable
 fun ArdoiseGallery(modifier: Modifier = Modifier) {
     Column(
@@ -126,7 +126,7 @@ fun ArdoiseGallery(modifier: Modifier = Modifier) {
     }
 }
 
-/** Une section de la galerie, titrée, sur le fond de l'app. */
+/** A section of the gallery, with a title, on the background of the app. */
 @Composable
 fun GallerySection(section: ArdoiseGallerySection, modifier: Modifier = Modifier) {
     Column(
@@ -693,7 +693,7 @@ private fun Tabs() {
             )
         }
     }
-    // Trop d'onglets : la barre défile.
+    // Too many tabs: the bar scrolls.
     ArdoiseTabBar {
         repeat(8) { index ->
             ArdoiseTab(

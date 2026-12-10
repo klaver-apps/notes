@@ -90,28 +90,27 @@ fun main(args: Array<String>) {
         println(LaunchOptions.USAGE)
         return
     }
-    // Avant tout accès à AWT : le mode sans fenêtre ne doit pas se connecter à l'affichage
+    // Before any access to AWT: the mode without a window must not connect to the display
     if (options.headless) System.setProperty("java.awt.headless", "true")
 
     val dataDir = resolveDataDirectory(options.dataDir)
     options.control?.let { exitProcess(sendControlCommand(dataDir, it)) }
-    // Une seule app par dossier de données (sous-étape 16) : un second lancement montre la fenêtre
-    // de la première, puis s'arrête
+    // A single app per data folder (sous-étape 16): a second launch shows the window of the first
+    // one, then stops
     handOver(dataDir, options)?.let { exitProcess(it) }
-    // rwx------ (sous-étape 21) : avant le journal, qui y écrit
+    // rwx------ (sous-étape 21): before the log, which writes in it
     prepareDataDirectory(dataDir)
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
     // The font cache of PDFBox in the cache of the app, not ~/.pdfbox.cache (A8 of the final
     // review of archive/document-scanning): before any PDF is read
     usePdfBoxFontCache(resolveCacheDirectory(dataDir))
-    // La boîte à outils de la fenêtre (sous-étape 24b) : avant tout accès à AWT
+    // The toolkit of the window (sous-étape 24b): before any access to AWT
     if (!options.headless) {
         val windowSystem = WindowSystems.configure(options.windowSystem)
         AppLog.info("Système de fenêtres : ${windowSystem.name.lowercase()}")
     }
-    // Dossier d'essai (sous-étape 23) : dit par une marque dans le dossier, jamais par son
-    // emplacement
+    // Trial folder (sous-étape 23): told by a mark in the folder, never by its location
     if (options.trial && !NotesStorage.markTrialDirectory(dataDir)) {
         AppLog.error(
             "--trial refusé : ce dossier est celui de l'utilisateur, ou contient déjà des données " +
@@ -121,11 +120,11 @@ fun main(args: Array<String>) {
     }
 
     val storage = openStorage(dataDir, options)
-    // Pièces jointes en clair le temps d'un usage (enregistrement, lecture, fichier ouvert
-    // ailleurs) : dans la mémoire de la session, vidées à l'arrêt (sous-étape 12)
+    // Attachments in clear for the time of a use (recording, playback, file opened elsewhere): in
+    // the memory of the session, emptied at shutdown (sous-étape 12)
     PrivateTemp.sweep(dataDir)
     val temp = PrivateTemp.forThisProcess(dataDir)
-    // La clé de cet ordinateur est fermée par la clé des données
+    // The key of this computer is sealed by the data key
     val sync =
         if (options.sync) {
             SyncService(
@@ -135,27 +134,26 @@ fun main(args: Array<String>) {
                 storage,
             )
         } else null
-    // Le dernier enregistrement de l'éditeur se fait quand la fenêtre se ferme : attendu avant
-    // de fermer les données
+    // The last save of the editor happens when the window closes: awaited before closing the data
     val writes = PendingWrites()
-    // Réglages (sous-étape 14) : settings.json du dossier de données ; la langue choisie s'applique
-    // avant la fenêtre
+    // Settings (sous-étape 14): settings.json of the data folder; the chosen language applies
+    // before the window
     val settings = SettingsStore.inDataDir(dataDir)
     AppLanguage.apply(settings[AppSettings.Language])
-    // Dates, heures, premier jour de la semaine et nombres suivent les préférences de la session,
-    // pas la langue de l'app (qui ne donne que les mots) ; une capture garde ceux de sa langue
+    // Dates, times, first day of the week and numbers follow the preferences of the session, not
+    // the language of the app (which only gives the words); a capture keeps those of its language
     if (options.captureFile == null) SystemFormats.detect()
-    // La fenêtre va et vient, l'app reste (sous-étape 16) : barre système, demandes d'un second
-    // lancement
+    // The window comes and goes, the app stays (sous-étape 16): system tray, requests of a second
+    // launch
     val windows = AppWindows()
     val headless = if (options.headless) HeadlessRunner() else null
     val tray =
         if (options.headless || options.captureFile != null) null
         else DesktopTray(windows, sync?.state, settings).also { it.start() }
-    // Sauvegardes (sous-étape 15) : les sauvegardes automatiques tournent avec ou sans fenêtre
+    // Backups (sous-étape 15): the automatic backups run with or without a window
     val backups = BackupService(storage, settings, temp, storage.backupPassword())
-    // Rappels (sous-étape 17) : notifications du bureau, avec ou sans fenêtre ; un clic ouvre la
-    // note. Ni en mode sans fenêtre, ni pour une capture
+    // Reminders (sous-étape 17): desktop notifications, with or without a window; a click opens the
+    // note. Neither in the mode without a window, nor for a capture
     val reminders =
         if (options.headless || options.captureFile != null) null
         else
@@ -180,8 +178,8 @@ fun main(args: Array<String>) {
     reminders?.start()
     val running =
         RunningApp(storage, sync, control, tray, writes, temp, settings, backups, reminders)
-    // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
-    // réseau, retire son canal de commandes et ferme sa base
+    // Stopped by a signal while the window is open: the app still says goodbye to the network,
+    // removes its command channel and closes its database
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
     var openedWindow = false
     val success =
@@ -190,12 +188,12 @@ fun main(args: Array<String>) {
                 headless.run()
                 true
             } else {
-                // Notes masquées et verrouillage de l'app (sous-étape 13) : mot de passe de la
-                // session demandé par polkit, options dans lock.properties du dossier de données.
-                // Gardé d'une fenêtre à l'autre : une fenêtre fermée compte comme réduite.
+                // Hidden notes and lock of the app (sous-étape 13): password of the session
+                // asked by polkit, options in lock.properties of the data folder.
+                // Kept from one window to the next: a closed window counts as minimised.
                 val lock =
                     NotesLock(PolkitAuthenticator(), FileLockSettingsStore.inDataDir(dataDir))
-                // Une capture n'a pas de barre système : sa fenêtre fermée arrête l'app
+                // A capture has no system tray: closing its window stops the app
                 val desktop =
                     DesktopIntegration(
                         Autostart.fromEnvironment(),
@@ -221,14 +219,14 @@ fun main(args: Array<String>) {
         }
     AppLog.info("Arrêt de $APP_NAME")
     if (openedWindow) letWindowSystemSettle()
-    // Explicite : sans cela les fils d'AWT retiennent le processus quelques secondes
+    // Explicit: without it the threads of AWT hold the process for a few seconds
     exitProcess(if (success) 0 else 1)
 }
 
 /**
- * Un second lancement avec le même dossier de données : demande à l'app déjà lancée de montrer sa
- * fenêtre (sur une nouvelle note avec `--new-note`) ; rien avec `--background`. Renvoie le code de
- * sortie, ou `null` si aucune app ne tourne avec ce dossier.
+ * A second launch with the same data folder: asks the app already launched to show its window (on a
+ * new note with `--new-note`); nothing with `--background`. Returns the exit code, or `null` if no
+ * app runs with this folder.
  */
 private fun handOver(dataDir: File, options: LaunchOptions): Int? {
     if (options.headless || options.captureFile != null) return null
@@ -254,7 +252,7 @@ private fun handOver(dataDir: File, options: LaunchOptions): Int? {
     return EXIT_ALREADY_RUNNING
 }
 
-/** Ce que le canal de commandes demande à la fenêtre et à l'app. */
+/** What the command channel asks of the window and of the app. */
 private class AppControl(
     private val windows: AppWindows,
     private val tray: DesktopTray?,
@@ -271,7 +269,7 @@ private class AppControl(
 
     override fun window(request: AppRequest): Boolean {
         if (headless != null) return false
-        // Fermer une fenêtre qui n'est pas ouverte : rien à faire (pas de demande en attente)
+        // Closing a window that is not open: nothing to do (no pending request)
         if (request == AppRequest.CLOSE_WINDOW && !windows.windowOpen.value) return true
         windows.request(request)
         return true
@@ -290,30 +288,29 @@ private class AppControl(
 }
 
 /**
- * Attend que la boîte à outils ait fini de traiter la fermeture de la fenêtre avant d'arrêter le
- * processus. Sans cela l'arrêt se bloque une fois sur deux, pour toujours : juste après la
- * destruction de la fenêtre, le fil d'AWT (`AWT-XAWT`) traite encore ses derniers événements dans
- * Xlib, verrou de l'affichage tenu ; l'arrêt de la JVM le fige là, puis la bibliothèque OpenGL, en
- * se déchargeant, attend ce verrou (constaté avec gdb sur le processus bloqué, avec ou sans
- * synchro). Ce n'est qu'une attente, pas une garantie : elle couvre largement les quelques
- * millisecondes que prend ce traitement.
+ * Waits for the toolkit to finish handling the closing of the window before stopping the process.
+ * Without it the shutdown hangs one time out of two, forever: just after the window is destroyed,
+ * the AWT thread (`AWT-XAWT`) is still handling its last events in Xlib, holding the display lock;
+ * the shutdown of the JVM freezes it there, then the OpenGL library, while unloading, waits for
+ * that lock (seen with gdb on the hung process, with or without sync). It is only a wait, not a
+ * guarantee: it amply covers the few milliseconds this handling takes.
  */
 private fun letWindowSystemSettle() {
     try {
         Toolkit.getDefaultToolkit().sync()
         Thread.sleep(WINDOW_SETTLE_MILLIS)
     } catch (_: InterruptedException) {
-        // Arrêt demandé entre-temps
+        // Stop requested meanwhile
     } catch (_: AWTError) {
-        // Pas de boîte à outils : rien à attendre
+        // No toolkit: nothing to wait for
     }
 }
 
 private const val WINDOW_SETTLE_MILLIS = 500L
 
 /**
- * Ce que l'app tient ouvert, fermé dans l'ordre (une seule fois) : les derniers enregistrements
- * attendus, la barre système, le canal de commandes, la synchro, puis les données.
+ * What the app holds open, closed in order (only once): the last saves awaited, the system tray,
+ * the command channel, the sync, then the data.
  */
 private class RunningApp(
     private val storage: NotesStorage,
@@ -334,7 +331,7 @@ private class RunningApp(
             if (!writes.awaitAll(WRITES_TIMEOUT_MILLIS)) {
                 AppLog.warning("Arrêt avant la fin d'un enregistrement")
             }
-            // Avant les réglages et les données : la sauvegarde en cours se termine
+            // Before the settings and the data: the backup in progress finishes
             backups.close()
             reminders?.close()
             settings.close()
@@ -351,18 +348,18 @@ private class RunningApp(
     }
 }
 
-/** Le temps laissé au dernier enregistrement de l'éditeur avant l'arrêt. */
+/** The time left to the last save of the editor before the shutdown. */
 private const val WRITES_TIMEOUT_MILLIS = 5_000L
 
 /**
- * Ouvre les données de l'app (clé, base chiffrée, pièces jointes), en les créant au premier
- * lancement. Dossier déjà utilisé par une autre instance : arrêt, code [EXIT_ALREADY_RUNNING]. Clé
- * introuvable ou base illisible : arrêt, code [EXIT_DATA_UNAVAILABLE] ; rien n'est supprimé.
+ * Opens the data of the app (key, encrypted database, attachments), creating them at the first
+ * launch. Folder already used by another instance: stop, code [EXIT_ALREADY_RUNNING]. Key not found
+ * or database unreadable: stop, code [EXIT_DATA_UNAVAILABLE]; nothing is deleted.
  */
 private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
     val isUserDataDir = NotesStorage.isUserDataDirectory(dataDir)
-    // Démarrée avec la session (--background), l'app peut passer avant le portefeuille du bureau :
-    // elle attend qu'il réponde (sous-étape 16), sauf si l'utilisateur a refusé de l'ouvrir
+    // Started with the session (--background), the app can come before the desktop wallet: it
+    // waits for it to answer (sous-étape 16), unless the user refused to open it
     val deadline = System.nanoTime() + WALLET_WAIT_NANOS
     var storage: NotesStorage? = null
     while (storage == null) {
@@ -419,22 +416,22 @@ private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
 }
 
 /**
- * La clé est dans le portefeuille du bureau, qui ne répond pas encore (pas encore lancé avec la
- * session, ou sa question à l'utilisateur restée sans réponse) : à réessayer. Pas une clé perdue,
- * ni un portefeuille que l'utilisateur a refusé d'ouvrir.
+ * The key is in the desktop wallet, which does not answer yet (not launched with the session yet,
+ * or its question to the user left unanswered): to try again. Not a lost key, nor a wallet the user
+ * refused to open.
  */
 private fun isWaitingForWallet(e: IOException): Boolean {
     if (e !is KeyUnavailableException || e is KeyLostException) return false
     return generateSequence(e.cause) { it.cause }.none { it is WalletRefusedException }
 }
 
-/** Combien de temps l'app démarrée avec la session attend le portefeuille, et entre deux essais. */
+/** How long the app started with the session waits for the wallet, and between two tries. */
 private const val WALLET_WAIT_NANOS = 15 * 60 * 1_000_000_000L
 private const val WALLET_RETRY_MILLIS = 20_000L
 
 /**
- * Supprime en fond les fichiers de pièces jointes qu'aucune note ne désigne plus depuis un jour
- * (note supprimée définitivement, pièce jointe retirée, réception abandonnée).
+ * Deletes in the background the attachment files that no note has referred to for a day (note
+ * deleted for good, attachment removed, reception abandoned).
  */
 private fun cleanAttachments(storage: NotesStorage) {
     Thread(
@@ -442,13 +439,13 @@ private fun cleanAttachments(storage: NotesStorage) {
                 try {
                     val deleted = storage.attachments.deleteUnused()
                     if (deleted > 0) AppLog.info("Pièces jointes inutilisées supprimées : $deleted")
-                    // Le texte des pages des documents que la recherche ne connaît pas encore
-                    // (fichiers arrivés pendant l'arrêt), sans celui des pages supprimées
+                    // The text of the pages of the documents that the search does not know yet
+                    // (files arrived during the shutdown), without that of the deleted pages
                     storage.pageTexts.refresh()
                 } catch (e: IOException) {
                     AppLog.warning("Nettoyage des pièces jointes interrompu", e)
                 } catch (_: IllegalStateException) {
-                    // L'app s'arrête déjà : la base est fermée
+                    // The app is already stopping: the database is closed
                 }
             },
             "notes-attachments-cleanup",
@@ -458,9 +455,8 @@ private fun cleanAttachments(storage: NotesStorage) {
 }
 
 /**
- * Démarre le canal de commandes (les commandes d'essai, et la main passée par un second lancement).
- * Une autre instance déjà lancée avec le même dossier de données : arrêt, code
- * [EXIT_ALREADY_RUNNING].
+ * Starts the command channel (the trial commands, and the hand-over by a second launch). Another
+ * instance already launched with the same data folder: stop, code [EXIT_ALREADY_RUNNING].
  */
 private fun startControl(
     dataDir: File,
@@ -482,7 +478,7 @@ private fun startControl(
     return control
 }
 
-/** Envoie une commande à l'app déjà lancée et affiche sa réponse ; renvoie le code de sortie. */
+/** Sends a command to the app already launched and prints its answer; returns the exit code. */
 private fun sendControlCommand(dataDir: File, command: String): Int =
     try {
         val answer = ControlSocket.send(dataDir, command)
@@ -493,37 +489,34 @@ private fun sendControlCommand(dataDir: File, command: String): Int =
         EXIT_NOT_RUNNING
     }
 
-/**
- * Une option invalide, ou `--trial` refusé (dossier de l'utilisateur, dossier qui a déjà des
- * notes).
- */
+/** An invalid option, or `--trial` refused (folder of the user, folder that already has notes). */
 const val EXIT_USAGE = 2
 
-/** `--control` : aucune app ne tourne avec ce dossier de données. */
+/** `--control`: no app runs with this data folder. */
 const val EXIT_NOT_RUNNING = 3
 
-/** Une autre instance utilise déjà ce dossier de données. */
+/** Another instance already uses this data folder. */
 const val EXIT_ALREADY_RUNNING = 4
 
-/** La clé des données est introuvable ou la base est illisible : rien n'est ouvert ni supprimé. */
+/** The data key cannot be found or the database is unreadable: nothing is opened or deleted. */
 const val EXIT_DATA_UNAVAILABLE = 5
 
-/** Comment une fenêtre s'est fermée. */
+/** How a window was closed. */
 private enum class WindowEnd {
-    /** Fermée, l'app reste dans la barre système. */
+    /** Closed, the app stays in the system tray. */
     CLOSED,
 
-    /** L'app s'arrête. */
+    /** The app stops. */
     QUIT,
 
-    /** La capture demandée par `--capture` a échoué : l'app s'arrête (code 1). */
+    /** The capture asked by `--capture` failed: the app stops (code 1). */
     CAPTURE_FAILED,
 }
 
 /**
- * L'app avec un bureau : ouvre la fenêtre (sauf avec `--background`), la rouvre à chaque demande
- * (barre système, second lancement) tant que l'app n'est pas quittée. Renvoie false si la capture
- * demandée par `--capture` a échoué.
+ * The app with a desktop: opens the window (except with `--background`), opens it again at each
+ * request (system tray, second launch) as long as the app is not quit. Returns false if the capture
+ * asked by `--capture` failed.
  */
 private fun runDesktop(
     options: LaunchOptions,
@@ -538,7 +531,7 @@ private fun runDesktop(
     backups: BackupService,
     onWindow: () -> Unit,
 ): Boolean {
-    // Taille et place de la dernière fenêtre, pour la suivante
+    // Size and position of the last window, for the next one
     val geometry = WindowGeometry()
     var next: AppRequest? =
         when {
@@ -553,14 +546,13 @@ private fun runDesktop(
         next = null
         if (request == AppRequest.QUIT || windows.quitting) return true
         if (request == AppRequest.CLOSE_WINDOW) continue
-        // Ce qui était dû pendant l'absence de fenêtre (verrouillage après son délai), avant que
-        // rien ne s'affiche
+        // What was due while there was no window (lock after its delay), before anything is shown
         lock.onWindowMinimized(false)
         onWindow()
         val end =
             try {
                 openWindow(
-                    // Les écrans et la note demandés au lancement : la première fenêtre seulement
+                    // The screens and the note asked at launch: the first window only
                     if (first) options
                     else LaunchOptions(theme = options.theme, uiScale = options.uiScale),
                     storage,
@@ -594,7 +586,7 @@ private fun runDesktop(
     }
 }
 
-/** Ouvre la fenêtre principale et attend sa fermeture. */
+/** Opens the main window and waits for it to close. */
 private fun openWindow(
     options: LaunchOptions,
     storage: NotesStorage,
@@ -612,17 +604,17 @@ private fun openWindow(
     takeFocus: Boolean,
 ): WindowEnd {
     nameWindowClass()
-    // L'échelle que le bureau demande aux applications X11 qui se mettent à l'échelle elles-mêmes
-    // (sous-étape 24b), sauf --ui-scale
+    // The scale the desktop asks of the X11 applications that scale themselves (sous-étape 24b),
+    // unless --ui-scale
     val uiScale = options.uiScale ?: DesktopScale.fromDesktop()
     if (uiScale != 1f) AppLog.info("Contenu de la fenêtre agrandi ×$uiScale")
     val frame =
         WindowFrame(
-            // Agrandie avec le contenu
+            // Enlarged with the content
             size = DpSize(WINDOW_WIDTH * uiScale, WINDOW_HEIGHT * uiScale),
             geometry = geometry,
-            // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier :
-            // elle s'ouvre pendant que l'utilisateur travaille ailleurs
+            // A capture, or a window opened by a trial script, does not take the keyboard: it opens
+            // while the user works elsewhere
             focusable = options.captureFile == null && takeFocus,
             canStayInBackground = {
                 options.captureFile == null &&
@@ -634,11 +626,11 @@ private fun openWindow(
         CompositionLocalProvider(
             LocalDesktopIntegration provides desktop,
             LocalBackups provides backups,
-            // Ce que Compose n'a pas encore dessiné (premier affichage, fenêtre agrandie ou
-            // étirée) prend le fond du thème au lieu du blanc
+            // What Compose has not drawn yet (first display, window maximised or stretched)
+            // takes the background of the theme instead of white
             LocalWindowBackground provides window::fillWith,
-            // La note affichée dans le titre de la fenêtre (barre des tâches, Alt+Tab). La fenêtre
-            // de Compose ne remet son titre que quand le sien change (jamais : APP_NAME)
+            // The note shown in the title of the window (task bar, Alt+Tab). The Compose window
+            // only sets its title again when its own changes (never: APP_NAME)
             LocalWindowTitle provides { title -> (window as? Frame)?.title = title },
         ) {
             MainWindow(
@@ -661,47 +653,47 @@ private fun openWindow(
             )
         }
     }
-    // Sous Wayland (WLToolkit), la fenêtre de Compose ne peut pas dessiner : une fenêtre de Swing
-    // porte le contenu (sous-étape 24b)
+    // Under Wayland (WLToolkit), the Compose window cannot draw: a Swing window carries the
+    // content (sous-étape 24b)
     return if (WindowSystems.isWaylandToolkit()) runPanelWindow(frame, content)
     else runComposeWindow(frame, content)
 }
 
-/** Ce que la fenêtre principale demande à ce qui la porte (fenêtre de Compose ou de Swing). */
+/** What the main window asks of what carries it (Compose or Swing window). */
 private class WindowFrame(
     val size: DpSize,
     val geometry: WindowGeometry,
     val focusable: Boolean,
     val canStayInBackground: () -> Boolean,
 ) {
-    /** Fermer la fenêtre : l'app reste en fond, ou s'arrête. */
+    /** Close the window: the app stays in the background, or stops. */
     fun closing(): WindowEnd = if (canStayInBackground()) WindowEnd.CLOSED else WindowEnd.QUIT
 
-    /** Ctrl+Q quitte l'app (synchro comprise), d'où que vienne le clavier. */
+    /** Ctrl+Q quits the app (sync included), wherever the keyboard comes from. */
     fun isQuit(event: KeyEvent): Boolean =
         event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.Q
 }
 
-/** Le contenu de la fenêtre principale : la fenêtre AWT, son état, ses raccourcis, sa fin. */
+/** The content of the main window: the AWT window, its state, its shortcuts, its end. */
 private typealias MainWindowContent =
     @Composable (AwtWindow, WindowState, AppShortcuts, (WindowEnd) -> Unit) -> Unit
 
-/** La fenêtre de Compose (X11, XWayland) : rendu OpenGL de Skia sur la surface de la fenêtre. */
+/** The Compose window (X11, XWayland): OpenGL rendering of Skia on the surface of the window. */
 private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): WindowEnd {
     var end = WindowEnd.QUIT
-    // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
-    // (synchro fermée, code de sortie) ou garde la synchro et la barre système
+    // Without Compose stopping the process: the function returns, the app stops by itself (sync
+    // closed, exit code) or keeps the sync and the system tray
     application(exitProcessOnExit = false) {
-        // La taille et la place de la fenêtre fermée avant celle-ci, sinon celles par défaut
+        // The size and position of the window closed before this one, else the default ones
         val state = remember { frame.geometry.newState(frame.size) }
         val shortcuts = remember { AppShortcuts() }
-        // La fenêtre AWT, connue une fois la fenêtre composée (gardée d'une recomposition à
-        // l'autre)
+        // The AWT window, known once the window is composed (kept from one recomposition to the
+        // next)
         val shown = remember { arrayOfNulls<AwtWindow>(1) }
         val onEnd: (WindowEnd) -> Unit = {
             end = it
             frame.geometry.record(state)
-            // Agrandie, elle clignoterait pendant l'animation de fermeture de KWin
+            // Maximised, it would flicker during the closing animation of KWin
             if (state.placement == WindowPlacement.Maximized && !state.isMinimized) {
                 shown[0]?.let(X11Close::makeTransparent)
             }
@@ -711,8 +703,8 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
             snapshotFlow { Triple(state.size, state.position, state.placement) }
                 .collect { frame.geometry.record(state) }
         }
-        // Ouverte agrandie, à la taille de la dernière fenêtre agrandie : KWin la rétablit à cette
-        // taille-là, la taille normale se remet à son premier rétablissement
+        // Opened maximised, at the size of the last maximised window: KWin restores it to that
+        // size, the normal size comes back at its first restore
         val normal = remember {
             frame.geometry.normal().takeIf { state.placement == WindowPlacement.Maximized }
         }
@@ -730,7 +722,7 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
             onPreviewKeyEvent = { event ->
                 frame.isQuit(event).also { if (it) onEnd(WindowEnd.QUIT) }
             },
-            // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
+            // Shortcuts when nothing in the content has the focus (after a dialog)
             onKeyEvent = shortcuts::handle,
         ) {
             shown[0] = window
@@ -741,8 +733,8 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
 }
 
 /**
- * La fenêtre de Swing qui porte Compose ([PanelWindow]), pour la boîte à outils Wayland : ouverte
- * et fermée sur le fil de l'interface, attendue ici.
+ * The Swing window that carries Compose ([PanelWindow]), for the Wayland toolkit: opened and closed
+ * on the UI thread, awaited here.
  */
 private fun runPanelWindow(frame: WindowFrame, content: MainWindowContent): WindowEnd {
     val end = CompletableFuture<WindowEnd>()
@@ -766,16 +758,16 @@ private fun runPanelWindow(frame: WindowFrame, content: MainWindowContent): Wind
                 .also { it.show { content(it.frame, it.state, shortcuts, onEnd) } }
     }
     val result = end.join()
-    // La composition est rendue avec la fenêtre : l'éditeur ouvert enregistre sa note
+    // The composition is disposed with the window: the open editor saves its note
     SwingUtilities.invokeAndWait { window?.dispose() }
     return result
 }
 
 /**
- * Nomme la classe X11 des fenêtres (`WM_CLASS`) comme l'entrée du menu des applications
- * (`com.klaver.notes`) : la barre des tâches de Plasma y trouve le nom et l'icône de l'app. Sans
- * l'option `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` (paquet, `:desktop:run`), le nom
- * reste celui que donne AWT (d'après la classe principale).
+ * Names the X11 class of the windows (`WM_CLASS`) as the entry of the applications menu
+ * (`com.klaver.notes`): the Plasma task bar finds there the name and the icon of the app. Without
+ * the option `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` (package, `:desktop:run`), the name
+ * stays the one AWT gives (from the main class).
  */
 private fun nameWindowClass() {
     try {
@@ -790,17 +782,17 @@ private fun nameWindowClass() {
     } catch (e: ReflectiveOperationException) {
         AppLog.info("Classe des fenêtres X11 laissée à AWT (${e.javaClass.simpleName})")
     } catch (e: RuntimeException) {
-        // InaccessibleObjectException : sans --add-opens
+        // InaccessibleObjectException: without --add-opens
         AppLog.info("Classe des fenêtres X11 laissée à AWT (${e.javaClass.simpleName})")
     }
 }
 
-/** La classe X11 des fenêtres, le nom de l'entrée du menu des applications. */
+/** The X11 class of the windows, the name of the entry of the applications menu. */
 const val WINDOW_CLASS = "com.klaver.notes"
 
 /**
- * Le contenu de la fenêtre principale, quelle que soit la fenêtre qui le porte : l'app, les
- * demandes de la barre système et d'un second lancement, l'icône, la capture de `--capture`.
+ * The content of the main window, whatever the window that carries it: the app, the requests of the
+ * system tray and of a second launch, the icon, the capture of `--capture`.
  */
 @Composable
 private fun MainWindow(
@@ -821,15 +813,15 @@ private fun MainWindow(
     close: () -> Unit,
     onEnd: (WindowEnd) -> Unit,
 ) {
-    // Ce que la barre système et un second lancement demandent à la fenêtre ouverte
+    // What the system tray and a second launch ask of the open window
     val actions = remember { Channel<(MainModel) -> Unit>(Channel.UNLIMITED) }
     val actionFlow = remember(actions) { actions.receiveAsFlow() }
     LaunchedEffect(lock, state) {
         var known: Boolean? = null
         snapshotFlow { state.isMinimized }
             .collect { minimized ->
-                // Au journal : sous Wayland, le compositeur ne dit pas toujours qu'il a réduit la
-                // fenêtre (sous-étape 24b)
+                // To the log: under Wayland, the compositor does not always say it minimised the
+                // window (sous-étape 24b)
                 if (known != null)
                     AppLog.info(if (minimized) "Fenêtre réduite" else "Fenêtre rétablie")
                 known = minimized
@@ -838,7 +830,7 @@ private fun MainWindow(
     }
     UiScale(uiScale) {
         NotesApp(
-            // Forcé par --theme, sinon celui des réglages
+            // Forced by --theme, else the one of the settings
             darkTheme = options.theme?.isDark(isSystemInDarkTheme()),
             storage = storage,
             sync = sync,
@@ -854,7 +846,7 @@ private fun MainWindow(
         )
     }
     LaunchedEffect(Unit) {
-        // L'icône de l'app (barre des tâches, alt+tab), dessinée hors du fil de l'interface
+        // The icon of the app (task bar, alt+tab), drawn off the UI thread
         window.iconImages =
             withContext(Dispatchers.Default) { AppIcon.WINDOW_SIZES.map(AppIcon::image) }
     }
@@ -880,19 +872,19 @@ private fun MainWindow(
         }
     }
     LaunchedEffect(Unit) {
-        // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
+        // Below this, the search bar and a column of cards no longer fit
         window.minimumSize =
             Dimension(
                 (MIN_WINDOW_WIDTH * uiScale).roundToInt(),
                 (MIN_WINDOW_HEIGHT * uiScale).roundToInt(),
             )
-        // Taille et échelle connues seulement une fois la fenêtre affichée
+        // Size and scale known only once the window is shown
         while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
         windows.setWindowOpen(true)
         AppLog.info(describeWindow(window))
     }
     LaunchedEffect(Unit) {
-        // Le fond de la fenêtre X (X11Background) : le thème l'a donné avant qu'elle existe
+        // The background of the X window (X11Background): the theme gave it before it existed
         while (!window.isShowing) delay(WINDOW_POLL_MILLIS)
         if (X11Background.apply(window, window.background)) {
             AppLog.info("Fond X11 de la fenêtre : celui du thème")
@@ -911,8 +903,8 @@ private fun MainWindow(
 }
 
 /**
- * La couleur dont la fenêtre est remplie où Compose n'a pas encore dessiné : celle de la fenêtre et
- * de son contenu Swing (blanche par défaut), et le fond de sa fenêtre X ([X11Background]).
+ * The colour the window is filled with where Compose has not drawn yet: that of the window and of
+ * its Swing content (white by default), and the background of its X window ([X11Background]).
  */
 private fun AwtWindow.fillWith(color: Color) {
     val awt = AwtColor(color.toArgb())
@@ -921,7 +913,7 @@ private fun AwtWindow.fillWith(color: Color) {
     X11Background.apply(this, awt)
 }
 
-/** Montre la fenêtre au premier plan (réduite : rétablie). */
+/** Shows the window in the foreground (minimised: restored). */
 private fun raise(window: AwtWindow, state: WindowState) {
     state.isMinimized = false
     window.isVisible = true
@@ -946,7 +938,7 @@ private suspend fun captureAndReport(window: AwtWindow, file: File): Boolean =
     }
 
 private const val WINDOW_POLL_MILLIS = 50L
-// Wide enough for the menu, the list and the editor side by side (nouveau design, sous-étape 04)
+// Wide enough for the menu, the list and the editor side by side (new design, sous-étape 04)
 private val WINDOW_WIDTH = 1280.dp
 private val WINDOW_HEIGHT = 680.dp
 private const val MIN_WINDOW_WIDTH = 400

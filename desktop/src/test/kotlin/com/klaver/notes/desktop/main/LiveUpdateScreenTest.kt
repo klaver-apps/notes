@@ -44,7 +44,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Nouveau design, sous-étape 08: the window follows the database and the synchronisation by itself,
+ * New design, sous-étape 08: the window follows the database and the synchronisation by itself,
  * rendered off screen on the sample notes, in French. The phone is played by writes of another
  * origin (what the synchronisation does to the database of the computer); `SyncSynchronisationTest`
  * does the same through a real synchronisation.
@@ -290,7 +290,7 @@ class LiveUpdateScreenTest {
             waitForIdle()
             row().assertTextEquals("Pixel 7", "À jour")
             onNodeWithTag(NavigationTags.DEVICE_PROGRESS_PREFIX + pixel.id).assertDoesNotExist()
-            // An app to update (C4 of 21e, maquette P7), in warning: said while the phone tries
+            // An app to update (C4 of 21e, mockup P7), in warning: said while the phone tries
             // again; another problem is to look at on the screen of the devices
             devices.value = listOf(pixel.copy(problem = SyncProblem.UPDATE_THIS_APP))
             waitForIdle()

@@ -30,7 +30,7 @@ class ThumbnailsTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 9): the editor kept the images of a hidden note in its
+     * Sous-étape 23 (review 22, remark 9): the editor kept the images of a hidden note in its
      * caches. A cache that may not keep (the note of its editor is hidden) reads each time and
      * keeps nothing, and forgets what it kept as soon as the note is hidden.
      */

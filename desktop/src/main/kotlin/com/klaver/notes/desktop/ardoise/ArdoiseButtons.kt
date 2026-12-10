@@ -49,8 +49,8 @@ import com.klaver.notes.desktop.resources.loading_progress
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Variantes du bouton Ardoise : un seul [Filled] par écran, une action destructrice jamais en
- * principal.
+ * Variants of the Ardoise button: a single [Filled] per screen, a destructive action never as the
+ * main one.
  */
 enum class ArdoiseButtonVariant {
     Filled,
@@ -62,9 +62,9 @@ enum class ArdoiseButtonVariant {
 }
 
 /**
- * Tailles : [Large] control-lg (52dp), [Medium] control-md (40dp), [Small] control-sm (32dp) : le
- * bouton d'une barre d'outils (`.dbtn.s` de la maquette des documents), texte subtext en graisse de
- * label sur une ligne (coupé par « … » s'il manque de place), marges space-2 côté icône et space-3.
+ * Sizes: [Large] control-lg (52dp), [Medium] control-md (40dp), [Small] control-sm (32dp): the
+ * button of a toolbar (`.dbtn.s` of the documents mockup), subtext text in label weight on one line
+ * (cut with "…" when short of room), margins space-2 on the icon side and space-3.
  */
 enum class ArdoiseButtonSize {
     Large,
@@ -72,7 +72,7 @@ enum class ArdoiseButtonSize {
     Small,
 }
 
-/** Épaisseurs de trait des indicateurs de progression (comme le Compose de Commons). */
+/** Stroke widths of the progress indicators (as in Commons' Compose). */
 object ArdoiseProgressDefaults {
     val stroke = 3.dp
     val smallStroke = 2.5.dp
@@ -80,11 +80,10 @@ object ArdoiseProgressDefaults {
 }
 
 /**
- * Le bouton Ardoise, en pilule (Button) : [text] est un verbe à l'infinitif (« Créer la liste »).
- * [loading] remplace l'icône par un indicateur et désactive le bouton. [compact] : marges de
- * space-4 au lieu de space-5, pour un bouton de colonne ou de barre (« Nouvelle note » de la
- * maquette). [tooltip] : son infobulle et son nom accessible, avec le raccourci (« Nouvelle note
- * (Ctrl+N) »).
+ * The Ardoise button, as a pill (Button): [text] is a verb in the infinitive ("Créer la liste").
+ * [loading] replaces the icon with an indicator and disables the button. [compact]: margins of
+ * space-4 instead of space-5, for a column or bar button ("New note" of the mockup). [tooltip]: its
+ * tooltip and its accessible name, with the shortcut ("New note (Ctrl+N)").
  */
 @Composable
 fun ArdoiseButton(
@@ -220,9 +219,9 @@ fun ArdoiseButton(
 }
 
 /**
- * Les boutons [ArdoiseButtonVariant.Plain] de [content] écrits en encre, pas en accent : un bouton
- * texte à côté d'un bouton plein (`.dbtn.t` de la maquette des documents : « Ajouter des pages… »,
- * « Annuler » à côté de « Terminé », « Appliquer », « Exporter… »).
+ * The [ArdoiseButtonVariant.Plain] buttons of [content] written in ink, not in accent: a text
+ * button next to a filled button (`.dbtn.t` of the documents mockup: "Add pages…", "Cancel" next to
+ * "Done", "Apply", "Export…").
  */
 @Composable
 fun ArdoiseInkButtons(content: @Composable () -> Unit) {
@@ -271,9 +270,9 @@ private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean, sm
 }
 
 /**
- * Bouton icône (48dp touchables) en ink, jamais l'accent sauf [selected] (action à deux états :
- * icône [selectedIcon] et annoncée comme sélectionnée). [label] est le nom accessible et
- * l'infobulle. [tint] et [disabledTint] : sur une couleur de note, l'encre qui s'y lit.
+ * Icon button (48dp touch target) in ink, never the accent except [selected] (two-state action:
+ * [selectedIcon] icon and announced as selected). [label] is the accessible name and the tooltip.
+ * [tint] and [disabledTint]: on a note colour, the ink that reads on it.
  */
 @Composable
 fun ArdoiseIconButton(
@@ -316,13 +315,13 @@ fun ArdoiseIconButton(
 }
 
 /**
- * Infobulle du PC (survol de la souris) : [text] en subtext, inverse-surface, radius-sm. Le design
- * system ne la décrit pas (le téléphone n'a pas de survol) : mêmes couleurs que le snackbar.
+ * Tooltip of the computer (mouse hover): [text] in subtext, inverse-surface, radius-sm. The design
+ * system does not describe it (the phone has no hover): same colours as the snackbar.
  *
- * Elle est posée à côté de l'élément, centrée sur lui, jamais dessus (P17 de 21c) : sous lui, ou
- * au-dessus avec [above] ; du côté opposé s'il manque de place dans la fenêtre. Posée près du
- * pointeur (placement par défaut de `TooltipArea`), elle était remontée sur le pointeur en bas de
- * la fenêtre et prenait les clics de l'élément.
+ * It is laid beside the component, centred on it, never over it (P17 of 21c): under it, or above it
+ * with [above]; on the opposite side when there is no room in the window. Laid near the pointer
+ * (default placement of `TooltipArea`), it came up over the pointer at the bottom of the window and
+ * took the clicks of the component.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
