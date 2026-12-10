@@ -113,7 +113,7 @@ réglages que la clé a été déplacée dans le portefeuille (choix 2 de la 21)
    anomalie N », dont deux ajoutés à des classes existantes d'Android. À retirer de l'`@Ignore` avec chaque correction.
    `TransportReview22Test` occupe tous les processeurs pendant environ 30 s quand ses tests ne sont plus ignorés.
 3. **Tests instrumentés Android et `backup-e2e.sh` non relancés** (ils vident ou désinstallent l'app du Pixel 7), comme à la 20.
-4. **Le Pixel 7 garde le build de `a3bc279f`** (réinstallé par `--build` du bout en bout, même code que `24441251`), ses notes,
+4. **Le Pixel 7 garde le build de `68d55bd9`** (réinstallé par `--build` du bout en bout, même code que `24252b7a`), ses notes,
    la liste « Essai17d » et l'appairage « laptop ».
 
 ### Statut

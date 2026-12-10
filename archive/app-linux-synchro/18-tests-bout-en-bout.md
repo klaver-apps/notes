@@ -350,7 +350,7 @@ Pixel 7 y arriveront avec l'appairage (vous pourrez les supprimer ensuite, le t�
 
 `done` côté sous-agent : suite de bout en bout rejouable (`scripts/sync-e2e.sh --usb --window`, 22 scénarios, 102 vérifications
 vertes ; 84 en Wi-Fi), critères d'acceptation vérifiés un par un, tous les tests verts, liste finale prête. Aucune anomalie de
-l'app trouvée. Commits `5aaecd6d`, `f0aa8d32`, `d629e30d`, puis « test: essais de bout en bout… » (celui qui contient ce
+l'app trouvée. Commits `2877a222`, `9a1aaa11`, `a6383d41`, puis « test: essais de bout en bout… » (celui qui contient ce
 statut), non poussés. Reste l'action de l'utilisateur (liste ci-dessus).
 
 ## Questions pour l'utilisateur

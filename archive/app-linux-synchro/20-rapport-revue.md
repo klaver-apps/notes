@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| Commit vérifié | `2b6a1096` (`main`), chantier depuis `850a3a6b` (66 commits, ~1 180 fichiers) |
+| Commit vérifié | `3426f4fc` (`main`), chantier depuis `ea36f9b6` (66 commits, ~1 180 fichiers) |
 | Date | 2026-11-13, 12:40 à 13:30 |
 | Revue par | sous-agent `opus` / `high`, sans le contexte des autres sous-agents |
 | Méthode | lecture de `CLAUDE.md`, `AGENTS.md`, de la spec et de chaque fichier de sous-étape (consignes, conditions de succès, questions, choix à vérifier ; notes survolées) ; lecture ciblée du code à risque (transport et appairage, `ControlSocket`, clé et stockage du PC, notes masquées, migrations Room, `AndroidSyncStore`, récepteur de debug, pièces jointes reçues, manifeste) ; commandes relancées (tableau ci-dessous) ; deux anomalies reproduites par un essai (dossier d'essai du PC, Pixel 7) ; suite de bout en bout rejouée sur le Pixel 7. Aucun code corrigé. |
@@ -61,7 +61,7 @@ Wi-Fi (la suite par le câble couvre le code ; le réseau a été mesuré par la
 
 ### Bout en bout (tâche 4)
 
-`ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` (Pixel 7 seul branché, build de `2b6a1096` installé
+`ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` (Pixel 7 seul branché, build de `3426f4fc` installé
 par-dessus, app PC en fond fenêtre fermée sur un bus D-Bus privé, 22 scénarios) : **102 vérifications réussies, 0 en échec**, code 0.
 Le téléphone a gardé ses 7 notes et ses appairages. Seule mention « attendu » : la tâche de fond n'envoie pas la modification faite
 app fermée, le Pixel 7 étant sur un Wi-Fi mesuré (partage de connexion) ; elle part à l'ouverture, comme prévu par la 18. Même résultat que la 18

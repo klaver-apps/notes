@@ -89,7 +89,7 @@ l'orchestrateur).
 - Vérifications (JBR) : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug` : compilation et `ktfmtCheck` verts ;
   `testDebugUnitTest` : 668 tests, **5 échecs, tous des écarts d'images Roborazzi** (`ScreenshotTests.hiddenNotes`, `redesignEditorLight`,
   `redesignEditorDark`, `EditListCheckedSubtasksTest` « checked subtasks are folded… » et « a task folds its subtasks… »). **Ces 5 échecs
-  existent déjà avant la restructuration** : reproduits à l'identique sur un worktree temporaire du commit `850a3a6b` (`:app:verifyRoborazziDebug
+  existent déjà avant la restructuration** : reproduits à l'identique sur un worktree temporaire du commit `ea36f9b6` (`:app:verifyRoborazziDebug
   --tests '*ScreenshotTests' --tests '*EditListCheckedSubtasksTest'`, 5 échecs sur 13, mêmes tests), puis worktree supprimé. Les captures de
   référence ne sont donc plus à jour (vraisemblablement après les derniers correctifs d'interface sur les sous-tâches et l'éditeur) ;
   je n'ai pas réenregistré les références (hors périmètre, à décider par l'utilisateur ou l'orchestrateur : `./gradlew recordRoborazziDebug`

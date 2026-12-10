@@ -62,7 +62,7 @@ Aucune (la revue du rapport avec l'utilisateur est faite par l'orchestrateur).
 
 ## Notes du sous-agent
 
-Fait le 16/11/2026 sur `22a719bd` (Commons `574228a87`, `0cb40d680`). Rapport : [10-rapport-revue.md](10-rapport-revue.md).
+Fait le 16/11/2026 sur `8257c72e` (Commons `574228a87`, `0cb40d680`). Rapport : [10-rapport-revue.md](10-rapport-revue.md).
 
 - **Relancé** (`JAVA_HOME` d'Android Studio) : un premier passage de `:desktop:test :desktop:verifyRoborazziJvm :desktop:check
   ktfmtCheck assembleDebug` n'a rien testé (tâches à jour) ; relancé avec `:desktop:test --rerun` en mode vérification Roborazzi :

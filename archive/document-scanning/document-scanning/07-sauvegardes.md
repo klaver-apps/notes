@@ -111,7 +111,7 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 **Statut** : `done` — commentaire : « documents entiers dans les sauvegardes des deux apps (fichiers des pages dans `Images/` et
 `Files/`), restauration qui ajoute sans jamais changer un document connu, sauvegardes de référence refaites avec un document,
 `backup-e2e.sh` des documents passé sur Pixel 7 ↔ PC (21 vérifications, 32 avec `--reset-phone`) ». Commits sur `main`, non
-poussés : `62688ae6` (code, tests, sauvegardes de référence, script, documentation), puis le commit de fin (script : compte des
+poussés : `59c8ecfd` (code, tests, sauvegardes de référence, script, documentation), puis le commit de fin (script : compte des
 fichiers, notes, statut). Commons inchangé. Référence à jour : `docs/agent/documents-scan.md`, « Sauvegardes des documents ».
 
 **Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) :
@@ -186,7 +186,7 @@ fichiers, notes, statut). Commons inchangé. Référence à jour : `docs/agent/d
   ```
 
   Sans option (`scripts/backup-e2e.sh`), les deux premières parties et le ménage : « Tout passe. » aussi. État laissé :
-  0 note sur le téléphone (comme au départ), debug de l'arbre de `62688ae6` installé, tampon `crash` sans Notes, aucune app
+  0 note sur le téléphone (comme au départ), debug de l'arbre de `59c8ecfd` installé, tampon `crash` sans Notes, aucune app
   PC d'essai en marche, dossier d'essai effacé. Le Pixel 9a n'était pas branché.
 
 **Fait, par module** :

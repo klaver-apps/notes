@@ -46,7 +46,7 @@ d'office.
 | 21b.5 | une note, liste ou document vide laissé par un processus tué est supprimé au démarrage suivant | A6 de 21e |
 | 10.13, 11.3, 16.3, 16.12, 21c.9 | garder l'app d'aujourd'hui | rien |
 | 16.5 | **A** (revue 22, 2026-12-09) : garder le comportement, corriger le texte | 22b (L3) : politique, site, 16, `documents-scan.md` |
-| 02.6 | à changer (revue 22) : l'écran de démonstration Compose est retiré | 22b (L1), `d58a142b` |
+| 02.6 | à changer (revue 22) : l'écran de démonstration Compose est retiré | 22b (L1), `a61bd09e` |
 | 14.7, 18.8 | texte périmé, à changer (revue 22, D9) | texte des lignes corrigé ci-dessous |
 
 Les autres choix : validés (d'office ou par l'utilisateur), sans changement. Ceux que des décisions ou des essais ont ensuite
@@ -382,7 +382,7 @@ _Laissé de côté : « un PDF importé part entier » (19.3 d'origine), remplac
 
 | # | Choix | Capture | Valide | Remarque |
 |---|-------|---------|--------|----------|
-| 21.1 | Ancienne app des essais de mise à jour : le commit `07ceeb97`, dernier à ignorer le format 3. | — | [ ] | |
+| 21.1 | Ancienne app des essais de mise à jour : le commit `be0dd58e`, dernier à ignorer le format 3. | — | [ ] | |
 | 21.2 | Liste de l'utilisateur en une seule (108 points), libellés en anglais, point 15.15 laissé aux tests. | — | [ ] | |
 
 ## 21b Essais de l'interface Android

@@ -76,7 +76,7 @@ vérifié, annexe avec la source de chaque test de preuve et sa commande).
   téléphone réel) et le site promet le contraire ; (2) `devices.json` du PC illisible au lancement : le téléphone s'entend dire
   « oublié » et retire le PC. 6 remarques (message d'oubli seulement sur l'écran « Appareils », charge de `TransportReview22Test`
   pendant la suite parallèle, tenue de `setState` sans test, widgets, `VACUUM` à chaque sauvegarde en quittant une note, divers).
-- Commit `83152343` de l'orchestrateur arrivé pendant la revue (décision : migration Room 16) : documentation seulement, pris en
+- Commit `2b956285` de l'orchestrateur arrivé pendant la revue (décision : migration Room 16) : documentation seulement, pris en
   compte dans le rapport.
 - Pixel 7 seulement (par `sync-e2e.sh`) ; aucune capture d'écran ; rien sur le Pixel 9a.
 

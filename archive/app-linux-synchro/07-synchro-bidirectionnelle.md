@@ -256,7 +256,7 @@ Risques et limites connus :
 ### Statut
 
 `done` côté sous-agent, avec un point non résolu (gros fichiers sur le Pixel 7, « Problèmes rencontrés » point 1). Commits
-`7fb730e2` (intermédiaire) puis « feat: synchro bidirectionnelle entre le téléphone et le PC » (celui qui contient ce statut),
+`1220e569` (intermédiaire) puis « feat: synchro bidirectionnelle entre le téléphone et le PC » (celui qui contient ce statut),
 non poussés. Reste l'action de l'utilisateur ci-dessous.
 
 ### Ce que la suite doit savoir
@@ -317,7 +317,7 @@ Avant de commencer :
 11. Fermer la fenêtre du PC. Dire ce qui s'est passé à chaque point, ou seulement « tout est bon ».
 
 **Résultat (ajouté par l'orchestrateur, 2026-11-12, soir)** : refait par l'utilisateur sur le Wi-Fi stable (laptop 192.0.2.10), build
-`main` 67886f03 (jusqu'à la 16b) depuis le worktree `Notes-essai`, dossier `/tmp/notes-essai-2` : points 0 à 10 validés, « tout
+`main` 6169595e (jusqu'à la 16b) depuis le worktree `Notes-essai`, dossier `/tmp/notes-essai-2` : points 0 à 10 validés, « tout
 fonctionne parfaitement » ; point 9 : synchro faite app fermée et téléphone verrouillé.
 
 Si la synchro reste sur « Synchronising… » plus d'une minute : noter si le pourcentage avance, puis lancer
