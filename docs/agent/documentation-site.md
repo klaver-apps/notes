@@ -10,10 +10,29 @@ FairScan), et une section dans les pages du PC et des sauvegardes. `README.md`, 
 
 `README.md` (en anglais) présente le produit sans technique ; téléchargement par les Releases du dépôt (liens relatifs
 `../../releases/latest`), pas de store ni de F-Droid. Ses images sont des références Roborazzi sur des notes d'exemple en
-anglais : `ReadmeScreenshotTests` (Android, `android/src/screenshots/ReadmeScreenshotTests/`) et `ReadmeScreenshotTest` (PC,
-`desktop/src/screenshots/Readme_*.png`) ; `recordRoborazziDebug` / `:desktop:recordRoborazziJvm` les mettent à jour. Les
-images du PC du README sont ces références mises dans un cadre de fenêtre (barre de titre façon Breeze sombre, fond) par
-`python3 -I scripts/readme-desktop-frames.py`, dans `docs/readme/` : relancer le script après les avoir réenregistrées.
+anglais, écrites dans les tests (pas `SampleData`, qui est en français) : `ReadmeScreenshotTests` (Android, 4 images,
+`android/src/screenshots/ReadmeScreenshotTests/`) et `ReadmeScreenshotTest` (PC, `desktop/src/screenshots/Readme_*.png` :
+note, liste, documents). Les images du PC du README sont ces références mises dans un cadre de fenêtre (barre de titre façon
+Breeze sombre, fond) par `scripts/readme-desktop-frames.py` (Pillow, police Noto Sans), dans `docs/readme/`, avec
+`docs/readme/sources.sha256` (empreintes des références et des images encadrées).
+
+**Ne jamais les refaire à la main** : une seule commande les enregistre et les encadre, une autre les contrôle.
+
+```bash
+# Enregistrer les images du README (Android et PC) et encadrer celles du PC ; puis les regarder une à une avant le commit
+./gradlew updatePublishedScreenshots
+# Contrôler qu'elles sont ce que les apps dessinent (Roborazzi) et que les images encadrées viennent des références actuelles
+./gradlew checkPublishedScreenshots
+```
+
+Avec l'une de ces deux tâches dans la ligne de commande, les tests unitaires d'Android et du PC ne lancent que les tests
+du README (filtre dans `android/build.gradle.kts` et `desktop/build.gradle.kts`) : ne pas y ajouter d'autres tâches de test.
+`:desktop:checkReadmeFrames` (dans `:desktop:check`, sans Python) échoue si une référence `Readme_*` ou une image de
+`docs/readme/` ne correspond plus à `sources.sha256` (référence réenregistrée sans relancer le cadre, image retouchée à la
+main, nouvelle référence sans cadre) ; une nouvelle image du PC s'ajoute à `IMAGES` dans le script. Cause du contrôle : les
+images encadrées du 17/11/2026 sont restées avec l'ancienne épingle (pastille couleur d'accent) et sans l'entrée
+« Documents » pendant trois semaines, les références ayant été réenregistrées sans relancer le script.
+Les images de `documentation/static/img/phoneScreenshots/` (site) ne passent pas par ce mécanisme (anciennes captures).
 
 ```bash
 # Vérifier le site : un lien cassé fait échouer le build ; un lien Markdown ou une ancre cassés ne donnent qu'un

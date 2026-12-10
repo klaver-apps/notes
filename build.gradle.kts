@@ -32,3 +32,25 @@ plugins {
 tasks.register<Delete>("clean") {
     delete(layout.buildDirectory.asFile)
 }
+
+// Images published with the apps (README.md): Roborazzi references of the README tests, the
+// computer ones framed into docs/readme (docs/agent/documentation-site.md)
+tasks.register("updatePublishedScreenshots") {
+    group = "documentation"
+    description = "Enregistre les images du README (Android et PC) et met celles du PC dans leur cadre."
+    dependsOn(
+        ":android:recordRoborazziDebug",
+        ":desktop:recordRoborazziJvm",
+        ":desktop:frameReadmeScreenshots",
+    )
+}
+
+tasks.register("checkPublishedScreenshots") {
+    group = "verification"
+    description = "Vérifie que les images du README sont celles que les apps dessinent."
+    dependsOn(
+        ":android:verifyRoborazziDebug",
+        ":desktop:verifyRoborazziJvm",
+        ":desktop:checkReadmeFrames",
+    )
+}

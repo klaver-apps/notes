@@ -149,7 +149,7 @@ object SampleData {
             )
 
     /** An image page of a document: a photo, the page made of it, and its text (if read). */
-    private fun imagePage(
+    internal fun imagePage(
         number: Int,
         photo: String,
         done: String,

@@ -1,14 +1,21 @@
 package com.klaver.notes.desktop.editor
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.editor.document.DOCUMENT_PAGE_TAG
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
+import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
+import com.klaver.notes.desktop.main.showMainWindow
+import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteColor
 import com.klaver.notes.shared.model.NoteItem
@@ -16,6 +23,8 @@ import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import io.github.takahirom.roborazzi.captureRoboImage
+import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
@@ -25,8 +34,8 @@ import org.junit.Test
 
 /**
  * The computer images of `README.md` (desktop/src/screenshots/Readme_*), on made-up notes in
- * English: `./gradlew :desktop:recordRoborazziJvm` records them, `./gradlew
- * :desktop:verifyRoborazziJvm` compares, so the README follows the interface.
+ * English: `./gradlew updatePublishedScreenshots` records them and frames them into docs/readme,
+ * `./gradlew checkPublishedScreenshots` compares (docs/agent/documentation-site.md).
  */
 @OptIn(ExperimentalTestApi::class)
 class ReadmeScreenshotTest {
@@ -57,6 +66,44 @@ class ReadmeScreenshotTest {
     /** The groceries open, with the meeting and the trip in other tabs. */
     @Test fun listEditorDark() = editor("Readme_list_dark", dark = true, shown = GROCERIES)
 
+    /** The documents, the lease open to read, with the groceries in another tab. */
+    @Test
+    fun documentsDark() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val thumbnails =
+                Thumbnails(data.storage.attachments).also {
+                    runBlocking { DOCUMENT_FIRST_PAGES.forEach { name -> it.load(name) } }
+                }
+            val model =
+                showMainWindow(
+                    data,
+                    darkTheme = true,
+                    thumbnails = thumbnails,
+                    documentExports =
+                        DocumentExports(data.storage, PrivateTemp(File(data.storage.dataDir, "t"))),
+                    setUp = { it.showType(NoteType.DOCUMENT) },
+                )
+            val groceries = runBlocking { data.database.note(id(GROCERIES)) }!!
+            runOnIdle { model.openNote(groceries) }
+            runOnIdle { runBlocking { model.openNote(id(LEASE)) } }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == id(LEASE) }
+            val viewer = model.editors.active.value!!.viewer!!
+            // Every page on screen drawn: stable images
+            waitForIdle()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                viewer.pages.all { page ->
+                    onAllNodesWithTag(DOCUMENT_PAGE_TAG + page.number)
+                        .fetchSemanticsNodes()
+                        .isEmpty() ||
+                        onAllNodesWithContentDescription("Page ${page.number}")
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
+                }
+            }
+            waitForIdle()
+            onNodeWithTag(APP_ROOT_TAG).captureRoboImage("Readme_documents_dark.png")
+        }
+
     private fun editor(name: String, dark: Boolean, shown: Int) =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val order = listOf(TRIP, GROCERIES, MEETING).filter { it != shown } + shown
@@ -71,6 +118,12 @@ class ReadmeScreenshotTest {
     private fun fill() {
         val now = SampleData.NOW
         val notes = notes(now)
+        // The pages of the documents: the made-up pages of the sample data (no text on them)
+        SampleData.files
+            .filter { it.name in DOCUMENT_FILES }
+            .forEach {
+                data.storage.attachments.add(it.kind, it.name, ByteArrayInputStream(it.content()))
+            }
         data.storage.database.writeBlocking {
             LABELS.forEachIndexed { index, value -> addLabel(value, labelId(index + 1)) }
             reorderLabels(LABELS)
@@ -103,10 +156,11 @@ class ReadmeScreenshotTest {
                 items =
                     listOf(
                         NoteItem("Fruit and vegetables"),
-                        NoteItem("Apples", isChild = true),
+                        // In progress: a subtask (its task shown in progress), a task
+                        NoteItem("Apples", isChild = true, startedTimestamp = now - 20 * MINUTE),
                         NoteItem("Carrots", checked = true, isChild = true, checkedTimestamp = now),
                         NoteItem("Leeks", isChild = true),
-                        NoteItem("Wholemeal bread"),
+                        NoteItem("Wholemeal bread", startedTimestamp = now - DAY),
                         NoteItem("Oat milk", checked = true, checkedTimestamp = now - DAY),
                         NoteItem("Coffee beans"),
                     ),
@@ -123,7 +177,7 @@ class ReadmeScreenshotTest {
                     listOf(
                         NoteItem("Passport"),
                         NoteItem("Charger"),
-                        NoteItem("Book the airport shuttle"),
+                        NoteItem("Book the airport shuttle", startedTimestamp = now - HOUR),
                         NoteItem("Sunscreen", checked = true, checkedTimestamp = now - DAY),
                     ),
                 color = NoteColor.SAND.light,
@@ -181,6 +235,42 @@ class ReadmeScreenshotTest {
                 timestamp = now - 7 * DAY,
                 modifiedTimestamp = now - 2 * DAY,
             ),
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Apartment lease",
+                body = "Signed on October 3. Deposit back after the final inspection.",
+                pages =
+                    listOf(
+                        SampleData.imagePage(
+                            1,
+                            SampleData.PAGE_LEASE_1,
+                            SampleData.PAGE_LEASE_1_DONE,
+                        ),
+                        SampleData.imagePage(
+                            2,
+                            SampleData.PAGE_LEASE_2,
+                            SampleData.PAGE_LEASE_2_DONE,
+                        ),
+                    ),
+                labels = listOf(LABEL_HOME),
+                timestamp = now - 19 * DAY,
+                modifiedTimestamp = now - 3 * HOUR,
+            ),
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Insurance policy",
+                body = "Received by post on November 2.",
+                pages =
+                    listOf(
+                        SampleData.imagePage(
+                            3,
+                            SampleData.PAGE_INSURANCE,
+                            SampleData.PAGE_INSURANCE_DONE,
+                        )
+                    ),
+                timestamp = now - 8 * DAY,
+                modifiedTimestamp = now - 8 * DAY,
+            ),
         )
 
     private fun String.span(part: String): NoteSpan {
@@ -203,6 +293,20 @@ class ReadmeScreenshotTest {
         const val MEETING = 0
         const val GROCERIES = 1
         const val TRIP = 2
+        const val LEASE = 8
+
+        /** The files of the pages of the documents, and the first page of each (thumbnails). */
+        val DOCUMENT_FILES =
+            setOf(
+                SampleData.PAGE_LEASE_1,
+                SampleData.PAGE_LEASE_1_DONE,
+                SampleData.PAGE_LEASE_2,
+                SampleData.PAGE_LEASE_2_DONE,
+                SampleData.PAGE_INSURANCE,
+                SampleData.PAGE_INSURANCE_DONE,
+            )
+        val DOCUMENT_FIRST_PAGES =
+            listOf(SampleData.PAGE_LEASE_1_DONE, SampleData.PAGE_INSURANCE_DONE)
 
         const val MEETING_LINK = "https://example.org/roadmap"
         const val MEETING_BODY =

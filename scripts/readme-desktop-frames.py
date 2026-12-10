@@ -3,14 +3,17 @@
 rounded corners, shadow) on a background, as if they were real screenshots of the desktop.
 
 The images come from the Roborazzi references (desktop/src/screenshots/Readme_*.png, recorded by
-ReadmeScreenshotTest); the framed ones go to docs/readme/. Run it again after
-`./gradlew :desktop:recordRoborazziJvm`:
+ReadmeScreenshotTest); the framed ones go to docs/readme/, with docs/readme/sources.sha256 (the
+fingerprints of the references and of the framed images) that `:desktop:checkReadmeFrames` (in
+`:desktop:check`) compares. Run by `./gradlew updatePublishedScreenshots`, after the references;
+alone:
 
     python3 -I scripts/readme-desktop-frames.py
 
 Needs Pillow and the Noto Sans font.
 """
 
+import hashlib
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -24,7 +27,9 @@ FONT = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 IMAGES = {
     "Readme_editor_dark.png": "desktop_note.png",
     "Readme_list_dark.png": "desktop_list.png",
+    "Readme_documents_dark.png": "desktop_documents.png",
 }
+MANIFEST = OUT / "sources.sha256"
 
 # Drawn at SCALE times the size, then reduced: smooth corners and glyphs
 SCALE = 3
@@ -115,12 +120,19 @@ def frame(source: Image.Image) -> Image.Image:
     return canvas.convert("RGB").resize((width // s, height // s), Image.LANCZOS)
 
 
+def fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.relative_to(ROOT).as_posix()
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    lines = []
     for source, target in IMAGES.items():
         framed = frame(Image.open(SOURCES / source))
         framed.save(OUT / target, optimize=True)
+        lines += [fingerprint(SOURCES / source), fingerprint(OUT / target)]
         print(f"{OUT / target} ({framed.width}x{framed.height})")
+    MANIFEST.write_text("\n".join(sorted(lines, key=lambda line: line.split("  ", 1)[1])) + "\n")
 
 
 if __name__ == "__main__":
