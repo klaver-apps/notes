@@ -280,6 +280,10 @@ tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
 // Details: archive/app-linux-synchro/08-ardoise-compose.md.
 val commonsModuleDir = rootProject.layout.projectDirectory.dir("../commons/commons")
 val commonsResDir = commonsModuleDir.dir("src/main/res")
+// Other Commons modules read as part of Commons: :credits holds Figtree and the strings of the
+// credits since its commit 4db405856
+val commonsExtraResDirs =
+    listOf(rootProject.layout.projectDirectory.dir("../commons/credits/src/main/res"))
 val notesResDir = rootProject.layout.projectDirectory.dir("android/src/main/res")
 val ardoiseKotlinDir = layout.buildDirectory.dir("generated/ardoise/kotlin")
 val ardoiseResourcesDir = layout.buildDirectory.dir("generated/ardoise/composeResources")
@@ -314,6 +318,14 @@ val generateArdoise =
             .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs
             .files(
+                commonsExtraResDirs.map { dir ->
+                    fileTree(dir) { include("values*/**", "font/**") }
+                }
+            )
+            .withPropertyName("commonsExtraResources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs
+            .files(
                 ardoiseScanDirs.map { dir ->
                     fileTree(dir) { include("**/*.kt", "**/*.java", "**/*.xml") }
                 }
@@ -337,7 +349,9 @@ val generateArdoise =
                     ardoisePackage,
                     "--res-package",
                     resourcesPackage,
-                ) + ardoiseScanDirs.flatMap { listOf("--scan", it.asFile.absolutePath) }
+                ) +
+                    ardoiseScanDirs.flatMap { listOf("--scan", it.asFile.absolutePath) } +
+                    commonsExtraResDirs.flatMap { listOf("--extra-res", it.asFile.absolutePath) }
             }
         )
     }

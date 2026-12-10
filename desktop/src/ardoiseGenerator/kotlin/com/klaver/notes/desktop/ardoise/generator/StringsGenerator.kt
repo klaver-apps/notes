@@ -18,6 +18,8 @@ class StringsGenerator(
     private val notesResDir: File,
     private val commonsResDir: File,
     private val scanDirs: List<File>,
+    /** Resource folders of other Commons modules (`:credits`), read as part of Commons. */
+    private val extraResDirs: List<File> = emptyList(),
 ) {
     private class Entry(val type: String, val name: String, val element: Element)
 
@@ -41,7 +43,13 @@ class StringsGenerator(
 
     fun generate(outputDir: File) {
         val notes = readStrings(notesResDir, requireLanguageQualifiers = true)
-        val commons = readStrings(commonsResDir, requireLanguageQualifiers = false)
+        // The Commons module wins over the other modules for a string they both have
+        val commons = mutableMapOf<String, MutableMap<String, Entry>>()
+        (extraResDirs + commonsResDir).forEach { dir ->
+            readStrings(dir, requireLanguageQualifiers = false).forEach { (qualifier, entries) ->
+                commons.getOrPut(qualifier) { mutableMapOf() }.putAll(entries)
+            }
+        }
         val notesDefault =
             notes["values"] ?: throw GenerationException("Notes n'a pas de chaînes par défaut")
         val commonsDefault = commons.getValue("values")
