@@ -45,8 +45,10 @@
 # and 5353/udp open in ufw (except --usb), Network permission of Notes granted on the phone (the
 # script grants it through adb). Exit code: 0 if everything passes, 1 otherwise.
 #
-# Variables: ANDROID_SERIAL, NOTES_E2E_DIR (the computer's trial data folder), NOTES_E2E_PORT
-# (port of the Linux app: 47231 by default, 47300 with --usb).
+# Variables: PIXEL7_SERIAL and PIXEL9A_SERIAL (serial numbers of the test Pixel 7 and of the Pixel 9a, both
+# required), ANDROID_SERIAL (the Pixel 7 by default), NOTES_E2E_DIR (the computer's trial data folder),
+# NOTES_E2E_PORT (port of the Linux app: 47231 by default, 47300 with --usb), WIFI_IFACE (Wi-Fi interface of
+# the laptop: the first wl* one by default).
 #
 # On a "metered" Wi-Fi (hotspot), the phone's background tasks do not run: the end of the
 # "arriere-plan" scenario (edit with the app closed) then fails, this is expected.
@@ -55,6 +57,12 @@
 # forgotten by the script.
 set -uo pipefail
 
+# Serial numbers of the phones: environment variables (see CLAUDE.local.md), never written in the repository
+if [ -z "${PIXEL7_SERIAL:-}" ] || [ -z "${PIXEL9A_SERIAL:-}" ]; then
+    echo "PIXEL7_SERIAL et PIXEL9A_SERIAL doivent être définis (numéros de série du Pixel 7 de test et du Pixel 9a," >&2
+    echo "jamais visé ; voir CLAUDE.local.md)." >&2
+    exit 2
+fi
 SERIAL=${ANDROID_SERIAL:-$PIXEL7_SERIAL}
 FORBIDDEN=$PIXEL9A_SERIAL # Personal Pixel 9a: never
 PACKAGE=com.klaver.notes
@@ -63,6 +71,7 @@ DATA=${NOTES_E2E_DIR:-/tmp/notes-sync-e2e}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 LAUNCHER=$ROOT/desktop/build/launcher/notes-desktop
 export JAVA_HOME=${JAVA_HOME:-$HOME/android-studio/jbr}
+WIFI_IFACE=${WIFI_IFACE:-$(ls /sys/class/net 2>/dev/null | grep -m1 '^wl')}
 
 BUILD=0
 KEEP=0
@@ -222,7 +231,7 @@ if [ $USB = 1 ]; then
     adb -s "$SERIAL" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null || { echo "adb reverse impossible" >&2; exit 2; }
 else
     PORT=${NOTES_E2E_PORT:-47231}
-    HOST_IP=$(ip -4 -o addr show $WIFI_IFACE 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
+    HOST_IP=$(ip -4 -o addr show "$WIFI_IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
     [ -n "$HOST_IP" ] || { echo "Pas d'adresse Wi-Fi sur le laptop ($WIFI_IFACE)" >&2; exit 2; }
     PC_OPTIONS=(--sync-port "$PORT")
 fi

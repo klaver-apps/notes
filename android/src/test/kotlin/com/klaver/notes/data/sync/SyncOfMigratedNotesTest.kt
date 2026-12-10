@@ -39,9 +39,8 @@ import org.robolectric.shadows.ShadowEnvironment
  *
  * Seen on a real phone: notes of before, all given the revision 1 by the migration 14; the first
  * message took fifty of them, what followed was read "after the revision 1", and the others were
- * never sent, while both devices said they were up to date. (The migration itself and
- * its test are gone with the migrations of before the version 15: 22b of
- * `archive/document-scanning`.)
+ * never sent, while both devices said they were up to date. (The migration itself and its test are
+ * gone with the migrations of before the version 15: 22b of `archive/document-scanning`.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])

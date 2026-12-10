@@ -28,9 +28,16 @@
 # commands of the app launched without a window, without network, on trial data folders. The
 # backups go through adb (push / run-as), never through the network.
 #
-# Exit code: 0 if everything passes, 1 otherwise. Variables: ANDROID_SERIAL, NOTES_E2E_DIR.
+# Exit code: 0 if everything passes, 1 otherwise. Variables: PIXEL7_SERIAL and PIXEL9A_SERIAL (serial numbers
+# of the test Pixel 7 and of the Pixel 9a, both required), ANDROID_SERIAL (the Pixel 7 by default), NOTES_E2E_DIR.
 set -uo pipefail
 
+# Serial numbers of the phones: environment variables (see CLAUDE.local.md), never written in the repository
+if [ -z "${PIXEL7_SERIAL:-}" ] || [ -z "${PIXEL9A_SERIAL:-}" ]; then
+    echo "PIXEL7_SERIAL et PIXEL9A_SERIAL doivent être définis (numéros de série du Pixel 7 de test et du Pixel 9a," >&2
+    echo "jamais visé ; voir CLAUDE.local.md)." >&2
+    exit 2
+fi
 SERIAL=${ANDROID_SERIAL:-$PIXEL7_SERIAL}
 TEST_PHONE=$PIXEL7_SERIAL
 FORBIDDEN=$PIXEL9A_SERIAL # Personal Pixel 9a: never

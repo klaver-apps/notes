@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Voir aussi `AGENTS.md` pour les conventions du projet.
+Voir aussi `AGENTS.md` pour les conventions du projet, et **`CLAUDE.local.md`** (non suivi par git, à la racine) : numéros de série
+des téléphones (`PIXEL7_SERIAL`, `PIXEL9A_SERIAL`), chemin du JBR et autres valeurs propres à la machine, qui ne vont jamais dans le
+dépôt.
 
 Ce fichier ne tient que ce qui sert **à chaque session** : règles impératives, dépôt, commandes courantes. Le détail de chaque
 sujet est dans `docs/agent/` : **lire la page du sujet avant d'y toucher** (table « Où lire quoi » en fin de fichier), pas avant.
@@ -48,14 +50,16 @@ des documents, JVM pur sur OpenCV, commun aux deux apps, `scan-core/`). Les tâc
 - **Scripts d'essai** : `scripts/` (`sync-e2e.sh`, `backup-e2e.sh`, `e2e-desktop/`) ; `scripts/*.sh` est ignoré par `.gitignore`,
   un nouveau script s'ajoute avec `git add -f`.
 - **Téléphones** : essais et tests instrumentés sur le **Pixel 7 seulement** (`ANDROID_SERIAL=$PIXEL7_SERIAL`, toujours vérifier
-  `adb devices -l`, `adb -s`) ; jamais le Pixel 9a (`installDebug` sans série installe sur tous les téléphones branchés).
+  `adb devices -l`, `adb -s`) ; jamais le Pixel 9a (`installDebug` sans série installe sur tous les téléphones branchés). Les
+  numéros de série sont dans `CLAUDE.local.md` (variables `PIXEL7_SERIAL`, `PIXEL9A_SERIAL`, lues aussi par `scripts/*-e2e.sh`) :
+  jamais de numéro de série, de nom de réseau Wi-Fi, d'adresse IP réelle ni de chiffre tiré des vraies données dans un fichier suivi.
 - **Documentation utilisateur** : site Docusaurus dans `documentation/` (page [documentation-site](docs/agent/documentation-site.md)).
 - **Nouveau design de l'app PC** (menu à gauche, colonne, éditeur à onglets, chantier clos le 17/11/2026) : historique dans `archive/design/app-linux/`
   (`implementation.md`, une page par sous-étape avec ses notes et choix, `maquette.html`).
 
 ## Règles impératives (toujours valables)
 
-- **Compilation** : `export JAVA_HOME=~/android-studio/jbr` (le JDK 25 système n'a pas de compilateur Java utilisable
+- **Compilation** : `export JAVA_HOME=~/android-studio/jbr` (voir `CLAUDE.local.md` ; le JDK 25 système n'a pas de compilateur Java utilisable
   par Gradle). Pas de flavor `foss` : `assembleDebug`, `installDebug`, etc. (pas `assembleFossDebug`).
 - **App Linux, essais** : toujours un dossier de données isolé et marqué (`--data-dir /tmp/notes-essai --trial`), jamais le vrai
   dossier de l'utilisateur (`~/.local/share/com.klaver.notes`) ; refermer la fenêtre ensuite. Une seule app par dossier de données.
