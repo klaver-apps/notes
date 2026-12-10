@@ -248,7 +248,14 @@ fun ContextWrapper.readBaseNotes(
         val safeColumns = getOptionalColumns(database, "BaseNote")
 
         val baseNoteCursor = database.query("BaseNote", safeColumns, null, null, null, null, null)
-        val (labels, _) = labelCursor.toList { cursor -> cursor.toLabel() }
+        // The lowest order first: numbered again in this order by the restore, they keep the order
+        // the lists show (the highest first, then by text). Read in the order of their rows, a
+        // phone given its own backup back showed its labels in another order (22b, L4)
+        val labels =
+            labelCursor
+                .toList { cursor -> cursor.toLabel() }
+                .first
+                .sortedWith(compareBy<Label> { it.order }.thenByDescending { it.value })
         val charset = databaseCharset(database)
 
         val total = baseNoteCursor.count
