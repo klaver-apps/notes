@@ -43,7 +43,7 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | [21c Essais de l'app PC](document-scanning/21c-essais-app-pc.md) | boucle : un agent essaie les points PC de la liste finale (`--control`, capture de la fenêtre), un autre corrige | `done` | P1 à P18 : vérifiées, ou corrigées et validées par l'utilisateur (P12 : pas un défaut, P16 : non reproduite) ; ajoutée le 2026-12-03 ; clôturée le 2026-12-10 | `sonnet` / `high` puis `opus` / `high` |
 | [21d Conformité à la maquette](document-scanning/21d-conformite-maquette.md) | chaque écran Android et PC comparé à la maquette, écarts écrits puis corrigés par les tours de 21b et 21c | `done` | ajoutée le 2026-12-03 ; écarts MA et MP vérifiés, et toutes leurs questions tranchées par l'utilisateur (Q1 à Q13) | `sonnet` / `high` (comparaison) |
 | [21e Corrections des choix](document-scanning/21e-corrections-choix.md) | réponses de l'utilisateur aux choix et questions Q1–Q17 : lots A (Android), B (PC), C (commun) | `done` | lancée le 2026-12-07 ; lots A, B, C faits, « Tout vérifier » vert, tests de l'utilisateur OK (voir « Résultat » du fichier) ; ses retours dans 21f | `opus` / `high` |
-| [21f Corrections après le test de 21e](document-scanning/21f-corrections-test-21e.md) | retours des tests de 21e : lots A (Android), B (PC, corbeille), C (progression de la synchro) | `done` | lots A, B, C faits, « Tout vérifier » vert, tests de l'utilisateur OK ; en plus : saut de l'en-tête de l'accueil corrigé (`5f642540`) | `opus` / `high` |
+| [21f Corrections après le test de 21e](document-scanning/21f-corrections-test-21e.md) | retours des tests de 21e : lots A (Android), B (PC, corbeille), C (progression de la synchro) | `done` | lots A, B, C faits, « Tout vérifier » vert, tests de l'utilisateur OK ; en plus : saut de l'en-tête de l'accueil corrigé (`0ac8308a`) | `opus` / `high` |
 | [21g Icônes du menu et images d'une note](document-scanning/21g-icones-menu-images.md) | icônes du menu ⋮ de l'accueil (Android), indice des images d'une note (points et « 2 / 5 », deux apps) | `done` | G1 à G4 faits et validés par l'utilisateur (2026-12-09) | `opus` / `medium` |
 | [22 Revue finale](document-scanning/22-revue-finale.md)                             | revue complète sans contexte, rapport `22-rapport-revue.md`                                                         | `done` | [`22-rapport-revue.md`](document-scanning/22-rapport-revue.md) : 0 bloquant, 20 à corriger (11 code et tests, 9 doc), 31 remarques ; e2e non relancés (appairage) | `opus` / `high`   |
 | [22b Corrections de la revue](document-scanning/22b-corrections-revue.md) | 26 points confirmés de la revue : L1 Android, L2 PC et commun, L3 doc, L4 essais de bout en bout | `done` | 26 points corrigés (L1 à L4), « Tout vérifier » vert le 2026-12-10, mise à jour réelle 7.11.4 → HEAD vérifiée | `opus` / `high` |
@@ -82,12 +82,12 @@ Notes pour l'orchestration :
 - **Points relevés en route, à reprendre à la revue finale (22) ou dans une sous-étape de corrections** :
   - **Réglés depuis (2026-12-10, D5 de la revue 22)** : `Migration14EncryptedTest` (retiré par 22b avec les migrations d'avant la
     version 15, A4) ; build du site sans `yarn` (`NO_UPDATE_NOTIFIER=1 npm run build`, vert en 16, 20 et 22b) ;
-    `:desktop:checkArdoiseSources` (reporté par 21e, B5, `f0b60d26`) ; `MainModelSettingsTest` (`c021e6e7`) ; tas des tests JVM
+    `:desktop:checkArdoiseSources` (reporté par 21e, B5, `7fc99060`) ; `MainModelSettingsTest` (`82bbd11f`) ; tas des tests JVM
     d'Android à **1,5 Go** (`1536m`, `android/build.gradle.kts`), pas 1 Go ; test instrumenté de la caméra lancé en 21 ; message
     vide des notes masquées du PC et `hidden-notes.mdx` (A5 de 22b) ; barre « Ajout des fichiers » (A10) ; Q1 de 20 (D20) ; mesure Wi-Fi
     des 20 pages (2026-12-06 : 68,0 s et 36,6 s). Encore ouvert : Q17 (`Credits.SOURCE_URL`, avant de publier).
   - `Migration14EncryptedTest` (instrumenté) échoue déjà avant 04 : il attend la révision 1 pour chaque note migrée, ce que
-    `SyncTracking.spread` ne donne plus (constaté par 04 sur `4c816d29`). Non corrigé.
+    `SyncTracking.spread` ne donne plus (constaté par 04 sur `c64516d9`). Non corrigé.
   - Build du site non vérifié en 04 (`yarn` absent) : `documentation/docs/linux-app/pairing-and-sync.mdx` est à relire et à construire.
   - Tests de sauvegarde à données aléatoires limités à `NOTE` et `LIST` par 04 : remis à `Type.entries` en 07, avec des
     pages au hasard.
@@ -119,7 +119,7 @@ Notes pour l'orchestration :
     de nvm), vert en 16 ; la page `pairing-and-sync.mdx` de 04 est donc vérifiable (20). Point rouge du PC venu de Commons
     (`b6341b443`, « Paramètres » devenu « Réglages ») : 8 images des réglages (`Settings_*`, `Labels_hidden_light`) et
     `SettingsScreenTest.theLanguageChangesTheTextsAtOnce` échouent ; confié à 17 (réenregistrer, corriger le texte attendu).
-    Fait en 17 (`09962873`) : en réalité 67 images (toutes celles qui montrent le menu) et deux tests (le second :
+    Fait en 17 (`a2b850af`) : en réalité 67 images (toutes celles qui montrent le menu) et deux tests (le second :
     `EditorAttachmentsScreenTest.aRecordingLeftAsksWhetherToSaveIt`, `discard` devenu « Abandonner »).
   - Relevés par 18 : `DocumentTabTest.aVersionReceivedIsShownAtOnce` (PC) a lâché une fois dans la suite complète (attente portée
     à 30 s), à relire en 22 s'il retombe.
@@ -143,7 +143,7 @@ Notes pour l'orchestration :
     son écran ne disait pas « mettez à jour » (`SyncFormat.decode`, à relire en 22).
   - Relevés par 21 (quatrième passage) : la suite JVM d'Android était rouge dans la suite complète seulement (22 tests des écrans
     des documents, verts seuls) : répartiteur de Compose (`AndroidUiDispatcher`) bloqué par un test d'avant ; corrigé dans les
-    tests (`57ca42e1`, `ComposeUiDispatcherTest` rouge d'abord), trois jeux d'images faux réenregistrés. Pour 22 : le message
+    tests (`7e6a3e6f`, `ComposeUiDispatcherTest` rouge d'abord), trois jeux d'images faux réenregistrés. Pour 22 : le message
     vide des notes masquées du PC (`desktop_empty_hidden_notes_message`) et la page `hidden-notes.mdx` du site oublient les
     documents.
 
@@ -207,7 +207,7 @@ ont été décidées au découpage.
 | D30 | P2     | Modèle TFLite et langues  | Le modèle de segmentation (release `v1.2.0` de `pynicolas/fairscan-segmentation-model`) est **téléchargé au build, gardé en cache et contrôlé par une empreinte SHA-256** : le réseau ne sert qu'au premier build, et le dépôt ne contient aucun binaire. Même chose pour les langues embarquées `fra` et `eng` (`tessdata_fast`, commit épinglé). L'agent vérifie et note la licence du modèle.                                                                                       |
 | D31 | P6, P7 | Qualité des pages         | Les pages sont gardées en **haute qualité fixe** : la page traitée en `HIGH` de FairScan, et l'original dans le JPEG d'origine de la caméra (ou l'image importée telle quelle). À l'**export**, on choisit Basse, Équilibrée ou Haute, avec une valeur par défaut dans les réglages (Android et PC).                                                                                                                                                                                       |
 | D32 | P2     | SDK                       | **Seulement si les dépendances l'exigent**, l'agent monte **compileSdk et targetSdk à 37** dans Commons (version catalog `commonsLibs`), dans un commit à part sur `klaver`. Il relit les changements de comportement de l'API 37 pour Notes (permissions, réseau local, arrière-plan), et les autres apps de `~/projects/android-apps` qui dépendent de Commons doivent toujours compiler. Sinon, rien ne change.                                                                          |
-| D33 | P3     | Base Room 16              | **L'agent s'arrête et demande à l'utilisateur** avant de créer la version 16 de la base Room. `AGENTS.md` dit en effet qu'on a décidé de ne pas faire de version 16, à cause des limites connues de la synchro (`SyncKnownLimitsTest`). Il lui présente les choix possibles : une version 16 pour les documents seulement, ou une version 16 qui lève aussi ces limites, ou une autre solution. Il attend la réponse. C'est le **seul arrêt prévu** en dehors du design (P1) et des vérifications à la main. **Réponse (2026-11-21) : une version 16 qui porte les documents et lève aussi les deux limites connues de la synchro, branchées dès 04.** **Mise à jour du 2026-12-10** (22b, décision de l'utilisateur du 2026-12-09) : les anciennes versions de l'app ne sont plus à supporter pour les migrations de la base d'Android. **Minimum = la version installée sur le Pixel 9a** (Notes 7.11.4 debug, `ecbf2d4d`, base **version 15**) : les migrations Room avant la version 15 et leurs tests sont retirés, 15 → 16 garde toutes les données (base chiffrée comprise) ; une base plus ancienne que 15 ne s'ouvre pas, sans être effacée (pas de `fallbackToDestructiveMigration`). Le PC garde ses migrations. |
+| D33 | P3     | Base Room 16              | **L'agent s'arrête et demande à l'utilisateur** avant de créer la version 16 de la base Room. `AGENTS.md` dit en effet qu'on a décidé de ne pas faire de version 16, à cause des limites connues de la synchro (`SyncKnownLimitsTest`). Il lui présente les choix possibles : une version 16 pour les documents seulement, ou une version 16 qui lève aussi ces limites, ou une autre solution. Il attend la réponse. C'est le **seul arrêt prévu** en dehors du design (P1) et des vérifications à la main. **Réponse (2026-11-21) : une version 16 qui porte les documents et lève aussi les deux limites connues de la synchro, branchées dès 04.** **Mise à jour du 2026-12-10** (22b, décision de l'utilisateur du 2026-12-09) : les anciennes versions de l'app ne sont plus à supporter pour les migrations de la base d'Android. **Minimum = la version installée sur le Pixel 9a** (Notes 7.11.4 debug, `caa3a04b`, base **version 15**) : les migrations Room avant la version 15 et leurs tests sont retirés, 15 → 16 garde toutes les données (base chiffrée comprise) ; une base plus ancienne que 15 ne s'ouvre pas, sans être effacée (pas de `fallbackToDestructiveMigration`). Le PC garde ses migrations. |
 | D34 | P2–P10 | Composants dans Commons   | Un composant Compose (ou une ressource) qui manque à Commons, l'agent **l'ajoute lui-même** sur `klaver`, dans des commits à part, avec les samples à jour, sans casser les autres apps.                                                                                                                                                                                                                                                                                                    |
 | D35 | toutes | Pixel 7 de test           | Le **Pixel 7 de test est branché au PC** (`ANDROID_SERIAL=$PIXEL7_SERIAL`). Les agents s'en servent **sans demander** pour installer l'app debug, lancer les tests instrumentés et les essais de bout en bout (`sync-e2e.sh`, `backup-e2e.sh`). **Un seul agent à la fois sur le Pixel 7** (voir « Règles du chantier »).                                                                                                                                                                 |
 | D36 | P3, P6, P9 | Texte des PDF importés | Les pages d'un PDF importé comptent dans la recherche. À l'import (Android et PC), on **extrait le texte du PDF lui-même**. Une page sans texte (PDF scanné ailleurs) passe à l'**OCR sur le téléphone, pour la recherche seulement** : le PDF exporté reste tel quel (D4). Une page sans texte importée sur le PC est marquée « OCR à refaire », comme en D25.                                                                                                                          |
@@ -335,7 +335,7 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 
 État pour reprendre avec `/orchestrateur archive/document-scanning/document-scanning.md` dans une nouvelle session :
 
-- **Faites** : 01 à 20 (`done`). **En cours** : 21, deuxième passage fini (commits `55755a48`, `5450bb42`) ; essais automatiques
+- **Faites** : 01 à 20 (`done`). **En cours** : 21, deuxième passage fini (commits `5418e3e1`, `056feb37`) ; essais automatiques
   faits (`backup-e2e.sh` vert, `sync-e2e.sh --usb` 148/148, D15 passé après la correction de `SyncFormat.decode`). **À faire** : 22.
 - **L'utilisateur fait la liste finale** de `21-essais-bout-en-bout.md` (« Liste de vérifications finale », 108 points). Données
   prêtes : `/tmp/notes-essai-21` (PC, appairé au Pixel 7), « Bail essai 09 » et fichiers dans `Download/essai-notes-21/` et
@@ -373,11 +373,11 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 
 ## Reprise de l'orchestration (2026-12-04, remplace la précédente)
 
-Pour reprendre : `/orchestrateur archive/document-scanning/document-scanning.md`, dans une nouvelle session. État au commit `375611bb` :
+Pour reprendre : `/orchestrateur archive/document-scanning/document-scanning.md`, dans une nouvelle session. État au commit `5a65b1ce` :
 
 - **Faites** : 01 à 20, 20b (crédits et licences, copyright « Klaver »), 21b (boucle d'essais Android par les agents : A1 à A21),
   21c (boucle d'essais du PC : P1 à P5, points 62 à 107), 21d (conformité à la maquette : écarts MA et MP corrigés et vérifiés, sauf
-  ceux en question). « Tout vérifier » vert au commit `57ca42e1`, sauf `:desktop:checkArdoiseSources` (Q14 ci-dessous).
+  ceux en question). « Tout vérifier » vert au commit `7e6a3e6f`, sauf `:desktop:checkArdoiseSources` (Q14 ci-dessous).
 - **21 reste `ongoing`** : il attend les tests manuels de l'utilisateur et ses réponses, tout est dans
   **`archive/document-scanning/tests-manuels.md`** (29 points : téléphone 13, PC 8, les deux appareils 6, design 2 ; 17 questions Q1 à
   Q17). L'utilisateur répond par les numéros de points qui diffèrent et par ses réponses aux questions.

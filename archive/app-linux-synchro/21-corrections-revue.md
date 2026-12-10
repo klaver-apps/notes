@@ -96,16 +96,16 @@ Aucune pendant la sous-étape.
 
 ### Avancement
 
-- [x] 1. Récepteur de debug (`f2f27b99`) : `android:permission="android.permission.DUMP"`, `SyncDebugFiles.resolve` (nom simple de
+- [x] 1. Récepteur de debug (`cb201ced`) : `android:permission="android.permission.DUMP"`, `SyncDebugFiles.resolve` (nom simple de
   `files/sync-debug/` seulement) ; `SyncDebugReceiverTest` (`android/src/testDebug`) : 3/4 rouges avant, 4/4 verts après.
   Pixel 7 (branché en cours d'étape, build installé) : `am broadcast` par adb marche (`status` ok) ; `backup-export` avec
   `file=../escape.zip` refusé (« not a plain file name »), rien écrit hors du dossier ; manifeste fusionné du debug :
   `android:permission="android.permission.DUMP"` (protection `signature|privileged|development` sur le téléphone : aucune
   app ne l'a sans `pm grant` par adb). Pas d'essai avec une autre app (aucune app de test à soi sur le téléphone).
-- [x] 2. `--control` sur le vrai dossier (`ec1ed247`) : `data dump`, `pairing open`, `pairing accept` refusés sur le vrai dossier
+- [x] 2. `--control` sur le vrai dossier (`00d42d4d`) : `data dump`, `pairing open`, `pairing accept` refusés sur le vrai dossier
   (paramètre `userData` de `ControlSocket`) ; `ControlSocketTest` : scénario du rapport rouge avant (dump avec « Codes de la
   maison »), vert après.
-- [x] 3. Tests sensibles au temps (`f7a3217e`, puis `d2cd417d`, `dc5e4393`, `08861f9e`, `cb0e9fd3`, `d8d3e175` : courses trouvées
+- [x] 3. Tests sensibles au temps (`27b95b20`, puis `2794d3b7`, `4a55f537`, `d10e2f25`, `113d2401`, `5164122e` : courses trouvées
   par les boucles « après ») — **en partie** : un test reste fragile sous forte charge (voir la fin du point).
   Méthode : script `loop.sh` / `loop2.sh` du scratchpad, 20 passages `--rerun` par série, sous 12 ou 24 boucles actives
   (`while :; do :; done`) sur 12 cœurs, en même temps qu'une autre série Gradle (worktree `../Notes-21loop` pour Android).
@@ -129,23 +129,23 @@ Aucune pendant la sous-étape.
     entière 5 rouges sur 20 sous charge **double** (série Android en parallèle) — `aChannelCut…` 1 fois (connexion acceptée après
     `stop()`, ligne 577, inexpliqué), et d'autres tests de la classe non listés par la revue (appairages `FAILED` en 0,3 s,
     `Nothing happened in 10 s`). À reprendre par la revue suivante.
-- [x] 4. `--help` (`5601f28d`) : `ControlSocket.COMMANDS` / `TRIAL_COMMANDS`, aide faite de ces listes, toute autre commande refusée
+- [x] 4. `--help` (`4af6d2e7`) : `ControlSocket.COMMANDS` / `TRIAL_COMMANDS`, aide faite de ces listes, toute autre commande refusée
   (« unknown command ») ; `ControlSocketTest.theHelpLists…` rouge avant (`--help without "forget <identity>"`), vert après.
-- [x] 6. Suppressions (`678f08a8`) sans appareil appairé : ce qui est gardé pour un appareil oublié (état, bases, traces) n'est plus
+- [x] 6. Suppressions (`1e16d5fe`) sans appareil appairé : ce qui est gardé pour un appareil oublié (état, bases, traces) n'est plus
   effacé ; purge jusqu'au plus petit accusé des appareils appairés ou gardés. PC : `SyncSynchronisationTest.aForgottenPhone…`
   rouge avant (les deux notes supprimées revenues sur le PC), vert après. Android : `SyncManagerTest.a computer forgotten…`
   (oubli, suppression, redémarrage de l'app, réappairage) rouge avant (la note revient du PC), vert après. Doc et texte du
   dialogue « Oublier » (en, fr) mis à jour.
-- [x] 7. Clé (`54180d35`) en fichier : `"walletLater"` dans `key.json` quand le portefeuille ne répondait pas (auto, vrai dossier) ; clé
+- [x] 7. Clé (`6fee9a77`) en fichier : `"walletLater"` dans `key.json` quand le portefeuille ne répondait pas (auto, vrai dossier) ; clé
   déplacée au premier lancement où il répond (écrite, relue, `key.json` changé, `master.key` supprimé). `KeyVaultTest` rouge
   avant (ligne 278), vert après.
-- [x] 8. Permissions (`54180d35`) : `prepareDataDirectory` (rwx------ à la création, remis à rwx------ au lancement, avec `attachments`,
+- [x] 8. Permissions (`6fee9a77`) : `prepareDataDirectory` (rwx------ à la création, remis à rwx------ au lancement, avec `attachments`,
   `sync`, `logs`). `NotesStorageTest` rouge avant (`rwxrwxr-x`), vert après.
-- [x] 9. Divers (`ee0d9915`) : miniatures oubliées au reverrouillage (`Thumbnails.clear`, `HiddenNotesScreenTest.theirImagesAre…` rouge
+- [x] 9. Divers (`3d5dd345`) : miniatures oubliées au reverrouillage (`Thumbnails.clear`, `HiddenNotesScreenTest.theirImagesAre…` rouge
   avant, vert après) ; visionneuse aux couleurs d'Ardoise sombre (`ardoiseColors(isDark = true)`) ; mainteneur neutre ;
   `PrivateTemp` dans `/dev/shm` sans `XDG_RUNTIME_DIR` (`AttachmentImportTest.withoutARuntimeFolder…` rouge avant, vert
   après) ; `NO_UPDATE_NOTIFIER=1` dans `CLAUDE.md`.
-- [x] 10. Restauration (`c5b35239`) Android : une note qui garde son identité garde les noms de ses fichiers (si aucun fichier de ce nom
+- [x] 10. Restauration (`36cf226a`) Android : une note qui garde son identité garde les noms de ses fichiers (si aucun fichier de ce nom
   n'existe). `RestoreKeepsAttachmentNamesTest` rouge avant (noms changés), vert après.
 
 ### Remarques
@@ -157,10 +157,10 @@ Aucune pendant la sous-étape.
 - Boucle Android « avant » arrêtée après 3 passages (~4 min chacun sous charge) : 1 échec de `DevicesViewModelTest` ;
   `EditListCheckedSubtasksTest` non reproduit (cause notée par la 10 : enregistrement en fond pas encore fait).
 - Premier passage complet après les corrections : deux images `Main_*` du PC sans la photo d'une carte (les miniatures
-  étaient aussi oubliées au lancement, notes masquées déjà verrouillées) : corrigé (`baf9ac49`) ; image
+  étaient aussi oubliées au lancement, notes masquées déjà verrouillées) : corrigé (`39228f51`) ; image
   `DevicesScreenTest/05_forget` d'Android réenregistrée (texte du dialogue « Oublier »).
 
-### Vérifications finales (HEAD `d8d3e175`)
+### Vérifications finales (HEAD `5164122e`)
 
 - `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
   :desktop:verifyRoborazziJvm --continue` : **vert deux fois de suite** (14 min 19 s, puis 12 min 47 s avec les résultats de tests
@@ -170,7 +170,7 @@ Aucune pendant la sous-étape.
   réservé à adb compris) ; `scripts/backup-e2e.sh` (sans `--reset-phone`) : tout passe.
 - Site Docusaurus construit sans lien cassé (`NO_UPDATE_NOTIFIER=1 npm run build`) ; `:desktop:packageDebian` construit
   (`notes-desktop_7.11.4_amd64.deb`, mainteneur `Notes for Linux <noreply@notes.invalid>`), non installé.
-- Build de `d8d3e175` installé sur le Pixel 7 (par `--build`), liste « Essai17d », notes et appairage « laptop » gardés.
+- Build de `5164122e` installé sur le Pixel 7 (par `--build`), liste « Essai17d », notes et appairage « laptop » gardés.
 - Worktree temporaire `../Notes-21loop` (boucles Android) retiré ; `../Notes-essai` laissé (celui de l'orchestrateur).
 
 ## Questions pour l'utilisateur
@@ -205,4 +205,4 @@ Aucune.
 ### Statut
 
 `done` avec une réserve (point 3, `DevicesViewModelTest.forgetting…` et la classe `TransportTest` encore fragiles sous forte charge,
-voir le point 3) ; commits de `f2f27b99` à celui de la fin de sous-étape, non poussés.
+voir le point 3) ; commits de `cb201ced` à celui de la fin de sous-étape, non poussés.

@@ -1,6 +1,6 @@
 # Améliorations inspirées des Human Interface Guidelines d'Apple
 
-> Branche `redesign/dark-first`, état au commit `de15b343` · 2 novembre 2026
+> Branche `redesign/dark-first`, état au commit `f6fc57d3` · 2 novembre 2026
 > Références : [`maquette.html`](./maquette.html) (v1) · [`maquette-v2.html`](./maquette-v2.html) (nouvelle) · [`ECARTS_MAQUETTE.md`](./ECARTS_MAQUETTE.md) · [`ANALYSE_UX.md`](./ANALYSE_UX.md)
 > Pages HIG analysées : [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) · [Menus](https://developer.apple.com/design/human-interface-guidelines/menus) · [Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons) · [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons) · [Settings](https://developer.apple.com/design/human-interface-guidelines/settings)
 

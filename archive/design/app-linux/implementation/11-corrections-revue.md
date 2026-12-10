@@ -67,11 +67,11 @@ corbeille depuis la colonne, Ctrl+W en fenêtre étroite, anneau au clavier sur 
 
 ## Notes du sous-agent
 
-Commits (Notes, branche `archive/design/app-linux-maquette`) : `f50e09b9` (translations.xlsx) puis le commit « fix: Ctrl+W sans effet… (sous-étape 11) » (corrections, tests, images, documentation ; ce
+Commits (Notes, branche `archive/design/app-linux-maquette`) : `671a2aac` (translations.xlsx) puis le commit « fix: Ctrl+W sans effet… (sous-étape 11) » (corrections, tests, images, documentation ; ce
 fichier y est inclus) ; Commons : `362f3acad` (style `DocumentTitle`, branche `klaver`, non poussé).
 
 1. **`translations.xlsx`** : seule différence avec `HEAD`, vérifiée en comparant les chaînes partagées des deux classeurs : 20 entrées
-   ajoutées (les `desktop_*` du chantier, en et fr), aucune retirée ni changée. Committé tel quel, commit à part (`f50e09b9`).
+   ajoutées (les `desktop_*` du chantier, en et fr), aucune retirée ni changée. Committé tel quel, commit à part (`671a2aac`).
 2. **Ctrl+W en fenêtre étroite** : `App.kt` garde un `editorShown` (écrit à côté de `listShown`, valeur de `withEditor`), et Ctrl+W
    n'agit que s'il est vrai. Test `MainFrameTest.ctrlWLeavesTheTabAloneWhileTheListIsInFrontOfTheEditor` : **rouge avant** (`expected:<[…01]>
    but was:<[]>` : l'onglet caché était fermé), **vert après** ; il vérifie aussi que Ctrl+W ferme de nouveau l'onglet une fois l'éditeur

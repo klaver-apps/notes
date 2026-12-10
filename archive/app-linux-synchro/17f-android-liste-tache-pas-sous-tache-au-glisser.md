@@ -106,7 +106,7 @@ la tire maintenant à droite sur place (sous « Marché » replié), image réen
 
 ### Tests (rouges avant, verts après)
 
-Android `EditListDragTaskTest` (vrais gestes envoyés à la fenêtre, liste « Essai17d ») ; sur le code d'avant (d6e0bf02), échec
+Android `EditListDragTaskTest` (vrais gestes envoyés à la fenêtre, liste « Essai17d ») ; sur le code d'avant (3f625d98), échec
 « montrée indentée » (88 px) puis, sans cette vérification, la tâche posée en sous-tâche (`>Banque`, `>Poste`) :
 
 | Test | Avant |

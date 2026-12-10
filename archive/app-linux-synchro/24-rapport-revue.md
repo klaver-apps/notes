@@ -9,10 +9,10 @@
 
 | | |
 | --- | --- |
-| Commit vérifié | `174060c2` puis `c52483f2` (`main`, commits de documentation seulement) ; code de l'app identique à `c9300efc` (fin de la 23) |
+| Commit vérifié | `dfe9f251` puis `31d9999f` (`main`, commits de documentation seulement) ; code de l'app identique à `c208ae60` (fin de la 23) |
 | Date | 2026-11-13 |
 | Revue par | sous-agent `opus` / `high`, sans le contexte des autres sous-agents |
-| Méthode | lecture de `CLAUDE.md`, `AGENTS.md`, de la spec, des fichiers 20, 22-rapport, 23 ; lecture ligne à ligne de ce que la 24 désigne (liste dans « Ce qui a été lu ») et du diff de la 23 (`44171d2c..c9300efc`) ; pour chaque doute, un test ou une simulation lancé sur le code actuel puis retiré ; chaque correction clé de la 23 retirée le temps d'un essai pour voir son test échouer ; suite complète deux fois ; bout en bout, site, paquet. Dépôt remis dans son état après chaque essai (`git status` propre). |
+| Méthode | lecture de `CLAUDE.md`, `AGENTS.md`, de la spec, des fichiers 20, 22-rapport, 23 ; lecture ligne à ligne de ce que la 24 désigne (liste dans « Ce qui a été lu ») et du diff de la 23 (`867f8ce4..c208ae60`) ; pour chaque doute, un test ou une simulation lancé sur le code actuel puis retiré ; chaque correction clé de la 23 retirée le temps d'un essai pour voir son test échouer ; suite complète deux fois ; bout en bout, site, paquet. Dépôt remis dans son état après chaque essai (`git status` propre). |
 
 ## Synthèse
 
@@ -30,7 +30,7 @@ Ce qui reste :
    dans le dossier public », la base du téléphone est dans `Android/media/com.klaver.notes`, synchronisée par FolderSync ou
    Syncthing. Et (b) perd la version que le téléphone gardait seul dès que le PC modifie la note le premier. Le site promet le
    contraire. Avec un téléphone qui garderait `sentRevision` / `seenRevision`, les deux mêmes tests passent : c'est la migration
-   Room 16 que l'utilisateur a décidée le 2026-11-13 (`c52483f2`). **Ces tests sont les tests rouges de départ de cette migration.**
+   Room 16 que l'utilisateur a décidée le 2026-11-13 (`31d9999f`). **Ces tests sont les tests rouges de départ de cette migration.**
 2. **La simulation des copies remises en place ne simule pas le téléphone réel.** Les 120 000 scénarios de la 23 sont joués avec
    deux appareils qui gardent tous deux `sentRevision` et `seenRevision`. Avec un téléphone comme Notes Android, la même simulation
    échoue (anomalie 1, preuve 3).
@@ -122,7 +122,7 @@ Gravités : **bloquant** (à corriger avant l'usage réel concerné), **à corri
   « notice it and compare all their notes again, so that what you wrote since on either device is kept », ce qui est faux pour le
   téléphone. La fréquence est faible : il faut que la copie soit plus ancienne que la dernière synchro, sans rien reçu du PC depuis,
   puis assez d'écritures hors réseau.
-- **Correctif** : la migration Room 16 décidée le 2026-11-13 (`c52483f2`). Les preuves 1 et 2 en sont les tests rouges et leurs
+- **Correctif** : la migration Room 16 décidée le 2026-11-13 (`31d9999f`). Les preuves 1 et 2 en sont les tests rouges et leurs
   témoins. Jusque-là, retirer la promesse du site pour le téléphone et le dire dans le choix 1 de la 23. Ajouter à la simulation de
   la 23 une variante où le téléphone ne garde rien (preuve 3), pour qu'elle couvre les appareils réels après la migration.
 
@@ -243,7 +243,7 @@ ferme les deux cas.
 
 | Choix | Avis |
 | --- | --- |
-| 1. Pas de migration Room 16 | **À changer** (fait : décision de l'utilisateur, `c52483f2`). Prendre les preuves 1 et 2 comme tests rouges et témoins, ajouter la variante « téléphone réel » à la simulation (preuve 3), reprendre `pairing-and-sync.mdx:83`. |
+| 1. Pas de migration Room 16 | **À changer** (fait : décision de l'utilisateur, `31d9999f`). Prendre les preuves 1 et 2 comme tests rouges et témoins, ajouter la variante « téléphone réel » à la simulation (preuve 3), reprendre `pairing-and-sync.mdx:83`. |
 | 2. Format d'échange 2 | **Garder** : lisible par une version 1 (`READABLE_SINCE = 1`, champs ignorés), rien déduit face à une version 1 (`tells`). |
 | 3. Trois mois | **Garder.** |
 | 4. Date de l'oubli dans `devices.json` | **Garder.** |

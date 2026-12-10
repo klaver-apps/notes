@@ -168,7 +168,7 @@ il suffit de le fermer.
 ### Statut
 
 `done`, avec deux réserves : l'affichage d'une notification par Plasma reste à constater par l'utilisateur (liste ci-dessous),
-et `plasmashell` est bloqué sur D-Bus. Commits `270eee55`, puis « fix: rappels de l'app desktop, notification retentée… »
+et `plasmashell` est bloqué sur D-Bus. Commits `5aad10f6`, puis « fix: rappels de l'app desktop, notification retentée… »
 (celui qui contient ce statut), non poussés.
 
 ### Action de l'utilisateur : vérifier les rappels
