@@ -1,46 +1,46 @@
 #!/usr/bin/env bash
-# Essais de bout en bout des sauvegardes entre le Pixel 7 de test et l'app PC (sous-étape 15) :
-# une sauvegarde du téléphone restaurée par le PC, et une sauvegarde du PC restaurée par le
-# téléphone, sans perte. Avec des documents (archive/document-scanning, sous-étape 07) : un document
-# scanné sur le téléphone (deux pages lues, un PDF importé de trois pages) et un document fait sur
-# le PC (une page lue, un PDF de deux pages) vont dans les sauvegardes avec les fichiers de leurs
-# pages et leurs textes, et en reviennent entiers ; un document que le téléphone a changé depuis
-# la sauvegarde n'est jamais écrasé (celui de la sauvegarde s'ajoute à côté).
+# End-to-end trials of the backups between the test Pixel 7 and the Linux app (sous-étape 15):
+# a backup of the phone restored by the computer, and a backup of the computer restored by the
+# phone, without loss. With documents (archive/document-scanning, sous-étape 07): a document
+# scanned on the phone (two recognised pages, an imported three-page PDF) and a document made on
+# the computer (one recognised page, a two-page PDF) go into the backups with the files of their
+# pages and their texts, and come back whole; a document that the phone changed since the backup
+# is never overwritten (the one from the backup is added next to it).
 #
 #   scripts/backup-e2e.sh [--build] [--reset-phone]
 #
-#   --build        compile et installe le debug sur le téléphone, et le lanceur du PC, avant les essais
-#   --reset-phone  fait aussi les essais qui vident Notes sur le téléphone (`pm clear`) : sauvegarde
-#                  du PC restaurée sur un téléphone remis à neuf (les notes gardent leur identité),
-#                  puis jeu d'essai du PC (avec mot de passe) restauré sur le téléphone et
-#                  resauvegardé vers le PC. À la fin, le téléphone retrouve ses notes du début (par
-#                  sa propre sauvegarde) ; ses appairages sont perdus. Seulement sur le Pixel 7 de
-#                  test.
+#   --build        builds and installs the debug build on the phone, and the computer's launcher,
+#                  before the trials
+#   --reset-phone  also runs the trials that wipe Notes on the phone (`pm clear`): backup of the
+#                  computer restored on a phone reset to new (the notes keep their identity), then
+#                  the computer's sample data (with a password) restored on the phone and backed up
+#                  again to the computer. At the end, the phone gets back its notes from the start
+#                  (through its own backup); its pairings are lost. Only on the test Pixel 7.
 #
-# Sans --reset-phone, le téléphone retrouve à la fin les notes qu'il avait : sa sauvegarde est
-# restaurée sur un PC vide (mêmes notes, mêmes identités), la sauvegarde que le PC en fait est
-# restaurée sur le téléphone avec la vérification des doublons (rien ne s'ajoute que le document
-# du PC et le document changé entre-temps). Les documents d'essai créés sur le téléphone sont
-# supprimés à la fin (il en reste les traces de suppression).
+# Without --reset-phone, the phone gets back at the end the notes it had: its backup is restored
+# on an empty computer (same notes, same identities), the backup the computer makes of it is
+# restored on the phone with the duplicate check (nothing is added but the computer's document
+# and the document changed in the meantime). The trial documents created on the phone are
+# deleted at the end (their deletion traces remain).
 #
-# Le téléphone est piloté par adb, sans toucher à l'écran (récepteur SyncDebugReceiver des builds
-# debug : commandes backup-export, backup-restore, dump). Le PC par les commandes `--control` de
-# l'app lancée sans fenêtre, sans réseau, sur des dossiers de données d'essai. Les sauvegardes
-# passent par adb (push / run-as), jamais par le réseau.
+# The phone is driven by adb, without touching the screen (SyncDebugReceiver receiver of the debug
+# builds: backup-export, backup-restore, dump commands). The computer through the `--control`
+# commands of the app launched without a window, without network, on trial data folders. The
+# backups go through adb (push / run-as), never through the network.
 #
-# Code de sortie : 0 si tout passe, 1 sinon. Variables : ANDROID_SERIAL, NOTES_E2E_DIR.
+# Exit code: 0 if everything passes, 1 otherwise. Variables: ANDROID_SERIAL, NOTES_E2E_DIR.
 set -uo pipefail
 
 SERIAL=${ANDROID_SERIAL:-$PIXEL7_SERIAL}
 TEST_PHONE=$PIXEL7_SERIAL
-FORBIDDEN=$PIXEL9A_SERIAL # Pixel 9a personnel : jamais
+FORBIDDEN=$PIXEL9A_SERIAL # Personal Pixel 9a: never
 PACKAGE=com.klaver.notes
 RECEIVER=$PACKAGE/.debug.SyncDebugReceiver
 WORK=${NOTES_E2E_DIR:-/tmp/notes-backup-e2e}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 LAUNCHER=$ROOT/desktop/build/launcher/notes-desktop
 export JAVA_HOME=${JAVA_HOME:-$HOME/android-studio/jbr}
-# Jamais la configuration de l'utilisateur (démarrage avec la session…)
+# Never the user's configuration (startup with the session…)
 export XDG_CONFIG_HOME=$WORK/config
 
 BUILD=0
@@ -80,17 +80,17 @@ ko() {
     echo "  ÉCHEC $1"
     FAILED=1
 }
-check() { # check <description> <commande…>
+check() { # check <description> <command…>
     local what=$1
     shift
     if "$@" >/dev/null 2>&1; then ok "$what"; else ko "$what"; fi
 }
 
-# --- Téléphone ---
+# --- Phone ---
 
-phone() { # phone <commande> [--es clé valeur…] : la réponse (result.json)
+phone() { # phone <command> [--es key value…]: the reply (result.json)
     local tag="b$RANDOM$RANDOM" answer extras="" arg
-    # Chaque valeur entre apostrophes : le shell du téléphone couperait un titre aux espaces
+    # Each value in single quotes: the phone's shell would split a title at the spaces
     for arg in "${@:2}"; do extras+=" '${arg//\'/}'"; done
     adb -s "$SERIAL" shell "am broadcast -n $RECEIVER -a $PACKAGE.debug.SYNC --es do $1 --es tag $tag$extras" >/dev/null
     for _ in $(seq 1 240); do
@@ -105,30 +105,30 @@ phone() { # phone <commande> [--es clé valeur…] : la réponse (result.json)
     echo "pas de réponse du téléphone à « $1 »" >&2
     return 1
 }
-phone_open() { # l'app lancée (sa base ouverte), puis l'accueil du téléphone
+phone_open() { # the app launched (its database open), then the phone's home screen
     adb -s "$SERIAL" shell am start -n $PACKAGE/.presentation.activity.main.MainActivity >/dev/null 2>&1
     sleep 4
     adb -s "$SERIAL" shell run-as $PACKAGE mkdir -p files/sync-debug
 }
-phone_push() { # phone_push <fichier local> : dans files/sync-debug/ de l'app
+phone_push() { # phone_push <local file>: into the app's files/sync-debug/
     local name
     name=$(basename "$1")
     adb -s "$SERIAL" push "$1" "/data/local/tmp/$name" >/dev/null &&
         adb -s "$SERIAL" shell "run-as $PACKAGE cp /data/local/tmp/$name files/sync-debug/$name" &&
         adb -s "$SERIAL" shell rm -f "/data/local/tmp/$name"
 }
-phone_pull() { # phone_pull <nom> <fichier local>
+phone_pull() { # phone_pull <name> <local file>
     adb -s "$SERIAL" exec-out run-as $PACKAGE cat "files/sync-debug/$1" >"$2"
 }
 phone_clean() {
     adb -s "$SERIAL" shell "run-as $PACKAGE sh -c 'rm -f files/sync-debug/*.zip'" 2>/dev/null
 }
 
-# --- PC ---
+# --- Computer ---
 
-pc_start() { # pc_start <dossier> [options] : app sans fenêtre, sans réseau
+pc_start() { # pc_start <folder> [options]: app without a window, without network
     mkdir -p "$1"
-    # --trial : dossier d'essai, où les commandes d'essai de --control sont acceptées (sous-étape 23)
+    # --trial: trial folder, where the trial commands of --control are accepted (sous-étape 23)
     "$LAUNCHER" --headless --no-sync --data-dir "$1" --trial "${@:2}" >"$1.log" 2>&1 &
     PIDS+=($!)
     for _ in $(seq 1 60); do
@@ -139,27 +139,27 @@ pc_start() { # pc_start <dossier> [options] : app sans fenêtre, sans réseau
     return 1
 }
 pc() { "$LAUNCHER" --data-dir "$1" --control "$2"; }
-pc_ok() { pc "$1" "$2" 2>/dev/null | sed '1{/^ok$/d}'; } # la réponse sans sa ligne « ok »
+pc_ok() { pc "$1" "$2" 2>/dev/null | sed '1{/^ok$/d}'; } # the reply without its "ok" line
 stop_all() {
     for pid in "${PIDS[@]}"; do kill -TERM "$pid" 2>/dev/null; done
     for pid in "${PIDS[@]}"; do wait "$pid" 2>/dev/null; done
     phone_clean
-    # L'écran du téléphone comme avant les essais
+    # The phone's screen as before the trials
     [ -n "${STAY_ON:-}" ] && adb -s "$SERIAL" shell settings put global stay_on_while_plugged_in "$STAY_ON"
 }
 trap stop_all EXIT
-# Notes au premier plan sur le téléphone ? (la sortie est lue en entier avant d'y chercher : avec
-# pipefail, « grep -q » qui s'arrête au premier résultat ferait échouer la commande d'avant)
+# Notes in the foreground on the phone? (the output is read in full before searching it: with
+# pipefail, "grep -q", which stops at the first match, would make the previous command fail)
 phone_front() {
     local activities
     activities=$(adb -s "$SERIAL" shell dumpsys activity activities | tr -d '\r')
     grep -q "topResumedActivity=.*$PACKAGE/" <<<"$activities"
 }
 
-# compare <a> <b> [--read-texts] : mêmes notes sous les mêmes identités (dumps du téléphone ou du PC) ;
-# les noms des fichiers des pièces jointes, que la restauration d'Android change, sont laissés de côté.
-# --read-texts : sans le texte des pages de documents qui en attendaient un dans <a> (aucun, plus celui
-# de la page, ou partiel) : l'OCR du téléphone les lit après une restauration (P18 de 21c)
+# compare <a> <b> [--read-texts]: same notes under the same identities (dumps of the phone or the
+# computer); the file names of the attachments, which Android's restore changes, are left aside.
+# --read-texts: without the text of the document pages that were waiting for one in <a> (none, no
+# longer the page's, or partial): the phone's OCR reads them after a restore (P18 of 21c)
 compare() {
     python3 - "$@" <<'PY'
 import json, sys
@@ -207,14 +207,14 @@ PY
 
 # --- Documents (archive/document-scanning) ---
 
-# pages_to_read <dump> : les pages des documents qui attendent leur texte (comme NotePage.needsText)
+# pages_to_read <dump>: the document pages waiting for their text (like NotePage.needsText)
 pages_to_read() {
     sed '1{/^ok$/d}' "$1" | jq '[.notes[].note | select(.type == "DOCUMENT") | .pages[]
         | (if .kind == "PDF" then .original.localName else (.processed // .original.localName) end) as $f
         | select(($f // "") != "" and (.text == null or .text.source != $f or .text.partial == true))] | length'
 }
-# wait_phone_texts <dump> : attend (2 min au plus) que l'OCR du téléphone ait lu toutes les pages ;
-# le dernier dump du téléphone dans <dump>
+# wait_phone_texts <dump>: waits (2 min at most) until the phone's OCR has read all the pages;
+# the phone's last dump in <dump>
 wait_phone_texts() {
     for _ in $(seq 1 60); do
         phone dump >"$1" || return 1
@@ -224,10 +224,10 @@ wait_phone_texts() {
     return 1
 }
 
-# page_files <dump> <identité> [--sha-only] : les fichiers des pages du document (photo, page
-# traitée, PDF, texte lu), un par ligne, « genre nom empreinte » ; échoue si l'un manque. Lit un
-# dump du téléphone (pageFiles) comme un dump du PC (pages de la note et table des fichiers).
-# --sha-only : sans les noms, pour un document restauré comme un autre document (fichiers à lui).
+# page_files <dump> <identity> [--sha-only]: the files of the document's pages (photo, processed
+# page, PDF, recognised text), one per line, "kind name fingerprint"; fails if one is missing.
+# Reads a phone dump (pageFiles) as well as a computer dump (pages of the note and file table).
+# --sha-only: without the names, for a document restored as another document (its own files).
 page_files() {
     python3 - "$@" <<'PY'
 import json, sys
@@ -264,12 +264,12 @@ print("\n".join(sorted(
 )))
 PY
 }
-# same_page_files <dump> <dump> <identité> : mêmes fichiers, mêmes noms, mêmes empreintes
+# same_page_files <dump> <dump> <identity>: same files, same names, same fingerprints
 same_page_files() {
     local a b
     a=$(page_files "$1" "$3") && b=$(page_files "$2" "$3") && [ -n "$a" ] && [ "$a" = "$b" ]
 }
-# zip_has_page_files <zip> <dump> <identité> : chaque fichier des pages est dans la sauvegarde
+# zip_has_page_files <zip> <dump> <identity>: each file of the pages is in the backup
 zip_has_page_files() {
     local names kind name folder
     names=$(unzip -Z1 "$1") || return 1
@@ -280,14 +280,14 @@ zip_has_page_files() {
         grep -qxF "$folder/$name" <<<"$names" || return 1
     done < <(page_files "$2" "$3")
 }
-# note_of <dump> <identité> : la note, telle que les appareils l'échangent
+# note_of <dump> <identity>: the note, as the devices exchange it
 note_of() { sed '1{/^ok$/d}' "$1" | jq -cS --arg id "$2" '.notes[] | select(.id == $id) | .note'; }
 ids_of() { sed '1{/^ok$/d}' "$1" | jq -r '.notes[].id' | sort; }
 phone_finds() { [ "$(phone search --es keyword "$1" | jq -r --arg t "$2" '.titles | index($t) != null')" = true ]; }
 pc_finds() { [ "$(pc_ok "$1" "data search $2" | jq -r --arg t "$3" 'index($t) != null')" = true ]; }
 new_page_id() { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
-# pc_document <dossier> : un document fait sur le PC, comme à l'import : une image traitée et lue,
-# un PDF de deux pages et son texte ; rend son identité
+# pc_document <folder>: a document made on the computer, as on import: a processed and recognised
+# image, a two-page PDF and its text; returns its identity
 pc_document() {
     local dir=$1 original processed pdf page pdf_page id
     mkdir -p "$WORK/files"
@@ -316,8 +316,8 @@ rm -rf "$WORK"
 mkdir -p "$WORK/config"
 cd "$WORK" || exit 1
 
-# L'écran reste allumé pendant les essais (remis comme avant à la fin). Écran verrouillé (simple
-# balayage sur le téléphone de test) : Notes s'ouvrirait derrière, et le système figerait son processus
+# The screen stays on during the trials (set back as before at the end). Locked screen (simple
+# swipe on the test phone): Notes would open behind it, and the system would freeze its process
 STAY_ON=$(adb -s "$SERIAL" shell settings get global stay_on_while_plugged_in | tr -d '\r')
 adb -s "$SERIAL" shell svc power stayon usb
 adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP
@@ -330,7 +330,7 @@ phone_front || {
     exit 2
 }
 phone dump >phone-start.json || exit 1
-# Un document scanné sur le téléphone : deux pages lues, un PDF importé de trois pages et son texte
+# A document scanned on the phone: two recognised pages, an imported three-page PDF and its text
 made=$(phone document --es title "Scan du téléphone" --es body "Contrat" --es pages 2 --es pdf 3 --es text "Assurance habitation")
 DOC=$(jq -r '.id // empty' <<<"$made")
 PAGE1=$(jq -r '.pages[0] // empty' <<<"$made")
@@ -338,7 +338,7 @@ if [ -n "$DOC" ]; then ok "document d'essai sur le téléphone (deux pages scann
 phone dump >phone-before.json || exit 1
 phone backup-export --es file phone.zip >/dev/null && phone_pull phone.zip "$WORK/phone.zip"
 check "le téléphone écrit sa sauvegarde" test -s phone.zip
-# 8 fichiers : deux photos, les deux pages faites d'elles, leurs deux textes, le PDF et son texte
+# 8 files: two photos, the two pages made from them, their two texts, the PDF and its text
 check "les 8 fichiers des pages du document sont dans la sauvegarde (photos, pages, PDF, textes)" \
     eval 'zip_has_page_files phone.zip phone-before.json "$DOC" && [ "$(page_files phone-before.json "$DOC" | wc -l)" = 8 ]'
 pc_start "$WORK/pc1" || exit 1
@@ -356,7 +356,7 @@ check "document d'essai sur le PC (une page lue, un PDF de deux pages)" page_fil
 check "le PC écrit sa sauvegarde" pc "$WORK/pc1" "backup export $WORK/pc.zip"
 check "les fichiers des pages des deux documents sont dans la sauvegarde du PC" \
     eval 'zip_has_page_files pc.zip pc1-document.json "$DOC" && zip_has_page_files pc.zip pc1-document.json "$PC_DOC"'
-# Depuis sa sauvegarde, le téléphone a retravaillé une page de son document
+# Since its backup, the phone has reworked a page of its document
 phone page-rework --es id "$DOC" --es page "$PAGE1" --es rotation 270 >/dev/null
 phone dump >phone-changed.json
 phone_push "$WORK/pc.zip"
@@ -373,7 +373,7 @@ else ko "document du PC sur le téléphone"; fi
 check "fichiers de ses pages sur le téléphone, mêmes noms, mêmes empreintes" same_page_files pc1-document.json phone-after.json "$PC_DOC"
 check "texte écrit sur le PC trouvé par la recherche du téléphone" phone_finds garagiste "Importé sur le PC"
 check "texte de son PDF trouvé par la recherche du téléphone" phone_finds pneus "Importé sur le PC"
-# Le document de la sauvegarde, à côté de celui que le téléphone a changé : un autre document
+# The document from the backup, next to the one the phone changed: another document
 COPY=$(comm -13 <(ids_of phone-changed.json) <(ids_of phone-after.json) | grep -vx "$PC_DOC")
 if [ "$(wc -w <<<"$COPY")" = 1 ] &&
     [ "$(note_of phone-after.json "$COPY" | jq -c '[.type, .title, [.pages[].id]]')" = "$(note_of phone-before.json "$DOC" | jq -c '[.type, .title, [.pages[].id]]')" ] &&
@@ -411,11 +411,12 @@ if [ $RESET = 1 ]; then
     wrong=$(phone backup-restore --es file sample.zip --es password faux)
     case $wrong in *'"added":"0"'*) ok "mauvais mot de passe : rien n'est restauré" ;; *) ko "mauvais mot de passe : $wrong" ;; esac
     right=$(phone backup-restore --es file sample.zip --es password s3cret)
-    # Toutes les notes du jeu d'essai (son nombre change avec lui) et le document fait sur le PC
+    # All the notes of the sample data (their number changes with it) and the document made on the
+    # computer
     SAMPLE_COUNT=$(sed '1{/^ok$/d}' pc2.json | jq '.notes | length')
     case $right in *"\"added\":\"$SAMPLE_COUNT\""*) ok "le téléphone restaure les $SAMPLE_COUNT notes du PC (jeu d'essai et document)" ;; *) ko "restauration sur le téléphone ($SAMPLE_COUNT notes attendues) : $right" ;; esac
-    # L'OCR du téléphone lit alors les pages restaurées sans texte (ou au texte partiel) : la sauvegarde
-    # suivante est faite une fois qu'il a fini, pour comparer ce qu'il a lu
+    # The phone's OCR then reads the restored pages without text (or with a partial text): the next
+    # backup is made once it has finished, to compare what it read
     if wait_phone_texts phone-sample.json; then ok "le téléphone lit les pages des documents restaurés qui n'avaient pas de texte"; else ko "pages encore à lire sur le téléphone : $(pages_to_read phone-sample.json)"; fi
     phone backup-export --es file phone2.zip --es password autre >/dev/null && phone_pull phone2.zip "$WORK/phone2.zip"
     pc_start "$WORK/pc3" || exit 1
@@ -436,7 +437,7 @@ if [ $RESET = 1 ]; then
     if compare phone-before.json phone-final.json; then ok "notes du début, sous leurs identités"; else ko "notes du début"; fi
 fi
 
-# Ménage : les documents d'essai créés sur le téléphone sont supprimés, avec leurs fichiers
+# Cleanup: the trial documents created on the phone are deleted, with their files
 phone dump >phone-end.json
 for id in $(comm -13 <(ids_of phone-start.json) <(ids_of phone-end.json)); do
     phone delete --es id "$id" >/dev/null

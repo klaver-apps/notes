@@ -1,8 +1,8 @@
-"""Faux serveur org.freedesktop.Notifications sur un bus D-Bus privé (sous-étapes 17 et 18) : écrit chaque
-appel dans un fichier JSON lines, pour vérifier les notifications de l'app PC sans le bureau. Jamais sur le
-bus de la session : l'adresse du bus est un argument.
+"""Fake org.freedesktop.Notifications server on a private D-Bus bus (sous-étapes 17 and 18): writes each
+call to a JSON lines file, to check the notifications of the Linux app without the desktop. Never on the
+session bus: the bus address is an argument.
 
-    python3 -I fake_notifications.py <adresse du bus> <journal.jsonl>
+    python3 -I fake_notifications.py <bus address> <log.jsonl>
 """
 import json
 import sys
