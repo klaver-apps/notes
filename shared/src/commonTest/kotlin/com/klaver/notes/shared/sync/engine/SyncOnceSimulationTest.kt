@@ -18,14 +18,13 @@ import kotlin.test.assertEquals
  * don't put the same lines in the same order. Never a line lost.
  *
  * **A known limit, measured here** (sous-étape 28, `archive/app-linux-synchro/28-relecture.md`,
- * défaut 2): the tests are ignored. The merge of the texts now keeps once the lines that both
+ * defect 2): the tests are ignored. The merge of the texts now keeps once the lines that both
  * versions added at the same place (`TextMergeTest`), which takes away a part of the cases (978,
  * 220 and 210 scenarios of 6 000 before; 763, 57 and 71 after). The rest needs the session to keep,
  * for each note, an ancestor that holds what both devices have: to do in a step of its own, with
  * these tests as its proof.
  */
-@Ignore // Limite connue (sous-étape 28, défaut 2) : des lignes en double quand des versions se
-// croisent
+@Ignore // Known limit (sous-étape 28, defect 2): duplicated lines when versions cross
 class SyncOnceSimulationTest {
     private val id = noteId(1)
 

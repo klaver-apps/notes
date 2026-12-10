@@ -11,10 +11,10 @@ import kotlin.test.assertTrue
 
 /**
  * Races of the transport shown by the second review (sous-étape 22,
- * `archive/app-linux-synchro/22-rapport-revue.md`, anomalies 4 to 6), corrected by the sous-étape
- * 23: what made `TransportTest` fail now and then under load. The tests of the races repeat the
- * same steps while every processor is kept busy, with long delays (no delay of the transport ends
- * here), and failed on the code reviewed within a few hundred rounds.
+ * `archive/app-linux-synchro/22-rapport-revue.md`, anomaly 4 to 6), corrected by the sous-étape 23:
+ * what made `TransportTest` fail now and then under load. The tests of the races repeat the same
+ * steps while every processor is kept busy, with long delays (no delay of the transport ends here),
+ * and failed on the code reviewed within a few hundred rounds.
  */
 class TransportReview22Test {
 
