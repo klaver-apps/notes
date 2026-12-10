@@ -35,7 +35,7 @@ class PairedDevicesTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 12): a file that could not be read gave an empty list, and
+     * Sous-étape 23 (review 22, remark 12): a file that could not be read gave an empty list, and
      * the next pairing wrote that list over the file: every other pairing was lost without a word.
      */
     @Test
@@ -64,7 +64,7 @@ class PairedDevicesTest {
         assertEquals(listOf(laptop, tower, phone), FilePairedDeviceStore(file).all())
     }
 
-    /** Sous-étape 23 (revue 22, remarque 8): when a device was forgotten is kept, for a time. */
+    /** Sous-étape 23 (review 22, remark 8): when a device was forgotten is kept, for a time. */
     @Test
     fun aDeviceForgottenIsRememberedAsSuchUntilItIsPairedAgain() {
         var now = 1_000L

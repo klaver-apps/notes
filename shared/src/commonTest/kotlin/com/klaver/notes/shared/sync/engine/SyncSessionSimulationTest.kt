@@ -540,7 +540,7 @@ class SyncSessionSimulationTest {
      * messages stop crossing as soon as one is late: never seen in a trial. To look at in a step of
      * its own (the final review of `archive/document-scanning`), with this test as its measure.
      */
-    @Ignore // Limite relevée (sous-étape 06 des documents) : échanges sans fin si tout se croise
+    @Ignore // Limit found (sous-étape 06 of the documents): endless exchanges if everything crosses
     @Test
     fun changesInAnyOrderWhenEveryMessageCrosses() {
         repeat(4_000) { simulate(it, deletions = false, crossing = true) }

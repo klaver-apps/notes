@@ -1,10 +1,10 @@
 package com.klaver.notes.shared
 
-/** Plateforme sur laquelle tourne le code commun. */
+/** Platform the shared code runs on. */
 enum class Platform {
     ANDROID,
     DESKTOP,
 }
 
-/** Plateforme courante, fournie par chaque cible (`androidMain`, `jvmMain`). */
+/** Current platform, provided by each target (`androidMain`, `jvmMain`). */
 expect val currentPlatform: Platform

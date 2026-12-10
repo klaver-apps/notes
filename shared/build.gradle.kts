@@ -1,8 +1,8 @@
 import com.ncorti.ktfmt.gradle.tasks.KtfmtFormatTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Code commun à l'app Android (:android) et à l'app Linux (:desktop) : modèles, format d'échange,
-// logique de fusion (sous-étapes suivantes).
+// Code shared by the Android app (:android) and the Linux app (:desktop): models, exchange format,
+// merge logic (following sous-étapes).
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
@@ -55,13 +55,13 @@ fun org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler.jvmCommonLibrarie
 
 ktfmt { kotlinLangStyle() }
 
-// Les tests du transport sous charge (TransportReview22Test) occupent tous les processeurs une
-// demi-minute, pour chacune des deux cibles. Lancés en même temps que les tests des apps
-// (org.gradle.parallel), ils ralentissent des tests qui dépendent du temps. Dans une commande qui
-// lance aussi ceux des apps, les tests de :shared attendent donc qu'ils aient fini (sous-étape 25).
+// The tests of the transport under load (TransportReview22Test) keep all the processors busy for
+// half a minute, for each of the two targets. Run at the same time as the tests of the apps
+// (org.gradle.parallel), they slow down tests that depend on time. In a command that also runs
+// those of the apps, the tests of :shared therefore wait for them to finish (sous-étape 25).
 tasks.withType<Test>().configureEach { mustRunAfter(":android:testDebugUnitTest", ":desktop:test") }
 
-// Utilisée par le hook .scripts/pre-commit (chemins relatifs à ce module)
+// Used by the .scripts/pre-commit hook (paths relative to this module)
 tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
     source = project.fileTree(projectDir)
     include("**/*.kt")
