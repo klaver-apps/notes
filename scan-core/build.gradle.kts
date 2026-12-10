@@ -2,19 +2,18 @@ import com.ncorti.ktfmt.gradle.tasks.KtfmtFormatTask
 import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Traitement d'images des documents, commun à l'app Android et à l'app Linux (D19) : le module
-// imageprocessing de FairScan v2.4.0 (commit 1f0fce5), copié une fois, en-têtes de FairScan gardés.
-// JVM pur, sur l'API Java d'OpenCV : jamais de code Android ni de code PC ici.
+// Image processing of the documents, shared by the Android app and the Linux app (D19): the
+// imageprocessing module of FairScan v2.4.0 (commit 1f0fce5), copied once, FairScan's headers kept.
+// Pure JVM, on the Java API of OpenCV: never any Android code nor computer code here.
 //
-// OpenCV : ce module compile contre le jar d'openpnp (API Java et bibliothèques natives de tous les
-// systèmes). :android l'exclut et prend OpenCV Android ; :desktop le garde et charge la native de
-// Linux depuis un fichier (OpenCvNative), jamais extraite dans /tmp.
+// OpenCV: this module compiles against the openpnp jar (Java API and native libraries of all the
+// systems). :android excludes it and takes OpenCV Android; :desktop keeps it and loads the Linux
+// native library from a file (OpenCvNative), never extracted into /tmp.
 //
-// PDF d'un document (sous-étape 14) : src/pdfbox/ (l'écrivain) et src/pdfboxTest/ (ses tests, ses
-// fixtures) ne sont pas compilés ici : :android les compile sur pdfbox-android, :desktop sur Apache
-// PDFBox (alias des classes de PDFBox dans chaque app, documentpdf/PdfBoxLibrary.kt). Ce qui ne
-// dépend pas de PDFBox (images, tailles, couche de texte) est ici, dans
-// com.klaver.notes.scancore.pdf.
+// PDF of a document (sous-étape 14): src/pdfbox/ (the writer) and src/pdfboxTest/ (its tests, its
+// fixtures) are not compiled here: :android compiles them on pdfbox-android, :desktop on Apache
+// PDFBox (aliases of the PDFBox classes in each app, documentpdf/PdfBoxLibrary.kt). What does not
+// depend on PDFBox (images, sizes, text layer) is here, in com.klaver.notes.scancore.pdf.
 plugins {
     id("java-library")
     id("org.jetbrains.kotlin.jvm")
@@ -45,8 +44,8 @@ dependencies {
     testImplementation(libs.assertj)
 }
 
-// Bibliothèque native d'OpenCV pour les tests, sortie du jar d'openpnp dans build/ (au lieu de
-// nu.pattern.OpenCV.loadLocally(), qui l'extrait dans /tmp) ; les tests la chargent par
+// Native library of OpenCV for the tests, taken out of the openpnp jar into build/ (instead of
+// nu.pattern.OpenCV.loadLocally(), which extracts it into /tmp); the tests load it through
 // OpenCvTestLibrary
 val openCvNativeDir = layout.buildDirectory.dir("opencv-native")
 val openCvNativeEntry = "nu/pattern/opencv/linux/x86_64/libopencv_java490.so"
@@ -84,7 +83,7 @@ tasks.test {
 
 ktfmt { kotlinLangStyle() }
 
-// Utilisée par le hook .scripts/pre-commit (chemins relatifs à ce module)
+// Used by the .scripts/pre-commit hook (paths relative to this module)
 tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
     source = project.fileTree(projectDir)
     include("**/*.kt")
