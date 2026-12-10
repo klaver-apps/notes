@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Pas de tiroir de navigation (Ardoise : une app à un seul but n'a qu'un écran racine). L'accueil
-    a, de haut en bas : grand titre, barre de recherche (Réglages et fonctions rares dans son menu ⋮),
-    sélecteur Notes / Listes, puces de filtre (rappels, archives, libellés), voir MainActivity.
+    No navigation drawer (Ardoise: a single-purpose app has only one root screen). The home screen
+    has, from top to bottom: large title, search bar (Settings and rare functions in its ⋮ menu),
+    Notes / Lists selector, filter chips (reminders, archives, labels), see MainActivity.
 -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,10 +11,10 @@
     android:layout_height="match_parent">
 
     <!--
-        Barre du haut de Commons, comme dans Contacts : elle prend en compte la barre d'état, et
-        le grand titre, le sélecteur Notes / Listes et les puces de filtre s'y replient en
-        suivant le doigt (défilement imbriqué de la liste), sans redimensionner la liste en
-        dessous. Seule la barre de recherche reste.
+        Top bar of Commons, as in Contacts: it takes the status bar into account, and the large
+        title, the Notes / Lists selector and the filter chips fold into it following the finger
+        (nested scroll of the list), without resizing the list below. Only the search bar
+        stays.
     -->
     <com.klaver.commons.views.MyAppBarLayout
         android:id="@+id/AppBar"
@@ -23,9 +23,9 @@
         android:background="@android:color/transparent">
 
         <!--
-            Grand titre Ardoise de Commons (comme Contacts), au-dessus de la barre de recherche :
-            affiché sur les écrans racine et dans la recherche, il se replie quand la liste défile,
-            voir MainActivity.onAppBarOffsetChanged().
+            Large Ardoise title of Commons (as in Contacts), above the search bar: shown on the
+            root screens and in the search, it folds when the list scrolls, see
+            MainActivity.onAppBarOffsetChanged().
         -->
         <com.klaver.commons.views.ArdoiseLargeTitle
             android:id="@+id/LargeTitle"
@@ -37,9 +37,9 @@
             app:layout_scrollFlags="scroll|snap" />
 
         <!--
-            Sous la barre de recherche (dessinés en dessous par décalage, seuls les premiers
-            enfants d'un AppBarLayout peuvent se replier) : le sélecteur Notes / Listes de la vue
-            d'ensemble, puis les puces de filtre des écrans racine.
+            Under the search bar (drawn below it by an offset, only the first children of an
+            AppBarLayout can fold): the Notes / Lists selector of the overview, then the filter
+            chips of the root screens.
         -->
         <LinearLayout
             android:id="@+id/OverviewControls"
@@ -55,9 +55,9 @@
                 layout="@layout/overview_tabs" />
 
             <!--
-                Puces de filtre (Ardoise Chip) : une seule rangée qui défile horizontalement, la
-                dernière puce visible est coupée par le bord. Une seule est cochée, celle de
-                l'écran affiché ; la toucher de nouveau ramène à toutes les notes.
+                Filter chips (Ardoise Chip): a single row that scrolls horizontally, the last
+                visible chip is cut by the edge. Only one is checked, the one of the screen shown;
+                tapping it again goes back to all the notes.
             -->
             <HorizontalScrollView
                 android:id="@+id/FilterChipsScroll"
@@ -92,8 +92,8 @@
             app:contentInsetStartWithNavigation="0dp">
 
             <!--
-                Champ de la barre de recherche, comme MySearchMenu de Commons (Contacts) : texte
-                ink, indication placeholder, bouton pour effacer visible dès qu'il y a du texte.
+                Field of the search bar, as in MySearchMenu of Commons (Contacts): ink text,
+                placeholder hint, clear button visible as soon as there is text.
             -->
             <LinearLayout
                 android:id="@+id/SearchField"
@@ -139,8 +139,8 @@
         </com.google.android.material.appbar.MaterialToolbar>
 
         <!--
-            Barre du mode sélection, habillée comme l'ActionMode de Commons (Messages) : surface avec un bord
-            surface-edge, compteur en TextAppearance.Ardoise.Title, icônes et bouton « Fermer » en ink.
+            Bar of selection mode, styled as the ActionMode of Commons (Messages): surface with a
+            surface-edge border, counter in TextAppearance.Ardoise.Title, icons and "Close" button in ink.
         -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/ActionMode"

@@ -205,8 +205,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
         setupActivityResultLaunchers()
 
-        // Commons : chemin de stockage, appId (À propos, export des réglages), compteur de
-        // lancements
+        // Commons: storage path, appId (About, export of the settings), launch counter
         appLaunched(BuildConfig.APPLICATION_ID)
         checkForMigrations(savedInstanceState)
 
@@ -322,7 +321,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     override val hasSearchShortcut = true
 
-    /** Ctrl+F (clavier physique, BaseSimpleActivity) : ouvre la recherche, ou y remet le focus. */
+    /** Ctrl+F (physical keyboard, BaseSimpleActivity): opens the search, or focuses it again. */
     override fun onSearchShortcut(): Boolean {
         if (!::navController.isInitialized || notesFragmentModel.actionMode.enabled.value) {
             return false
@@ -482,9 +481,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     }
 
     /**
-     * Icône de gauche de la barre de recherche, comme MySearchMenu de Commons (Contacts) : loupe
-     * sur les écrans racine, flèche retour dans la recherche. Appelée après l'écouteur de la
-     * navigation, qui retire sinon l'icône des écrans racine.
+     * Left icon of the search bar, as in MySearchMenu of Commons (Contacts): magnifier on the root
+     * screens, back arrow in the search. Called after the listener of the navigation, which
+     * otherwise removes the icon of the root screens.
      */
     private fun updateSearchBarIcon(destinationId: Int) {
         val (iconResId, descriptionResId) =
@@ -523,14 +522,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private var isOverviewAtTop: Boolean? = null
 
     /**
-     * Grand titre Ardoise (le nom de l'app) et bouton des Réglages au-dessus de la barre de
-     * recherche, comme dans Contacts : sur les écrans racine et dans la recherche. Il reste affiché
-     * en mode sélection, dont la barre remplace seulement celle de recherche (même hauteur) : la
-     * liste ne saute pas quand la sélection commence ou se termine (changer la couleur d'une note,
-     * par exemple).
+     * Large Ardoise title (the name of the app) and Settings button above the search bar, as in
+     * Contacts: on the root screens and in the search. It stays shown in selection mode, whose bar
+     * only replaces the search bar (same height): the list does not jump when the selection starts
+     * or ends (changing the colour of a note, for example).
      *
-     * Le titre fait partie de la barre du haut ([binding.AppBar]) et se replie en suivant le doigt
-     * (défilement imbriqué de la liste) : la liste est seulement décalée, jamais redimensionnée.
+     * The title is part of the top bar ([binding.AppBar]) and folds following the finger (nested
+     * scroll of the list): the list is only shifted, never resized.
      */
     private fun updateLargeTitleVisibility() {
         val visible = isSearchBarMode
@@ -549,13 +547,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     }
 
     /**
-     * Le grand titre puis le sélecteur Notes / Listes et les puces de filtre se replient, seule la
-     * barre de recherche (ou celle du mode sélection) reste en haut.
+     * The large title, then the Notes / Lists selector and the filter chips fold, only the search
+     * bar (or the one of selection mode) stays at the top.
      *
-     * Dans un AppBarLayout, seuls les premiers enfants peuvent se replier : sélecteur et puces sont
-     * donc placés avant la barre et dessinés en dessous d'elle par décalage. Pendant que le titre
-     * se replie, la barre monte avec lui ; ensuite elle reste en haut et sélecteur et puces
-     * glissent sous elle en s'effaçant.
+     * In an AppBarLayout, only the first children can fold: selector and chips are therefore placed
+     * before the bar and drawn below it by an offset. While the title folds, the bar goes up with
+     * it; then it stays at the top and selector and chips slide under it, fading out.
      */
     private fun onAppBarOffsetChanged(appBar: AppBarLayout, offset: Int) {
         val tabs = binding.OverviewControls
@@ -1189,7 +1186,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                     }
                     .collect { (folder, hidden) ->
                         folderObserver.onChanged(folder, hidden)
-                        // Icônes de la barre de sélection en ink, comme l'ActionMode de Commons
+                        // Icons of the selection bar in ink, as the ActionMode of Commons
                         val ink = getArdoiseColor(ArdoiseColor.INK)
                         menu.forEach { it.icon?.mutate()?.setTint(ink) }
                         binding.ActionMode.overflowIcon?.mutate()?.setTint(ink)
@@ -1441,7 +1438,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             }
     }
 
-    /** Icônes du menu (y compris celles des fragments) teintées comme les contrôles du thème. */
+    /** Icons of the menu (those of the fragments included) tinted as the controls of the theme. */
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val result = super.onPrepareOptionsMenu(menu)
         menu.tintIcons(this)
@@ -1507,8 +1504,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            // BaseSimpleActivity ferme l'écran sur « home » : ici, c'est la loupe de la barre de
-            // recherche ou le retour de la navigation
+            // BaseSimpleActivity closes the screen on "home": here, it is the magnifier of the
+            // search bar or the back of the navigation
             android.R.id.home -> onSupportNavigateUp()
             ACTION_TOGGLE_VIEW -> {
                 showViewOptionsMenu()

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Raccourci du lanceur : symbole Ardoise « edit » (blanc) sur la couleur de l'icône de l'app -->
+<!-- Launcher shortcut: Ardoise symbol "edit" (white) on the colour of the app icon -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground>

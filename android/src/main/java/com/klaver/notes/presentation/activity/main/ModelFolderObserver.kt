@@ -305,8 +305,7 @@ class ModelFolderObserver(
             // modification (set by a move to the deleted notes)
             val notesBefore = model.actionMode.selectedNotes.values.toList()
             val ids = model.moveBaseNotes(folderTo) { model.actionMode.setLoading(false) }
-            // Archivage, corbeille, restauration : « Annuler » de Commons (10 s au moins, au-dessus
-            // du FAB)
+            // Archiving, bin, restore: "Undo" of Commons (at least 10 s, above the FAB)
             activity.showUndoSnackbar(
                 activity.getQuantityString(folderTo.movedToResId(), ids.size),
                 anchor = activity.undoSnackbarAnchor(),
@@ -325,7 +324,7 @@ class ModelFolderObserver(
 
     internal fun deleteForever() {
         val count = model.actionMode.selectedNotes.size
-        // Confirmation de Commons : seul « Supprimer » (en rouge) supprime définitivement
+        // Confirmation of Commons: only "Delete" (in red) deletes for good
         ConfirmationDialog(
             activity,
             message = activity.getString(R.string.delete_forever_consequence),

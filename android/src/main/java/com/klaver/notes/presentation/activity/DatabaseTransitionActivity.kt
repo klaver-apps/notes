@@ -45,8 +45,7 @@ class DatabaseTransitionActivity : AppCompatActivity() {
     private val preferences: NotesPreferences by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Pas de BaseSimpleActivity ici (écran de transition de la base) : surcouches Ardoise à la
-        // main
+        // No BaseSimpleActivity here (transition screen of the database): Ardoise overlays by hand
         applyArdoiseThemeOverlays()
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)

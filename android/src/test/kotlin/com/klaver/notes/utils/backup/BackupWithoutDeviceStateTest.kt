@@ -35,8 +35,8 @@ import org.robolectric.shadows.ShadowEnvironment
 
 /**
  * A backup doesn't take what the phone keeps for the devices it is paired with (sous-étape 23,
- * revue 22, remarque 8): where the synchronisation stands with each, the bases of the merges (a
- * copy of each note, of notes deleted for good since too), the files awaited. They went into every
+ * review 22, remark 8): where the synchronisation stands with each, the bases of the merges (a copy
+ * of each note, of notes deleted for good since too), the files awaited. They went into every
  * backup with the whole database, in clear when the backup has no password.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -158,7 +158,7 @@ class BackupWithoutDeviceStateTest {
     }
 
     /**
-     * Revue 24, remark 8 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * Review 24, remark 8 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
      * sous-étape 25: the export of the database from the screen of errors is the last resort when
      * the app can't start. Since the sous-étape 23 it went through the copy made for the backups,
      * emptied of what is kept for the paired devices and rewritten (`VACUUM`), which reads the

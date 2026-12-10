@@ -329,9 +329,9 @@ class SyncManagerTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 12): a note deleted for good, the deletion synchronised
-     * (its trace was then purged at once), then given back by "Annuler": it came back as another
-     * note, under a new identity. Its trace is kept the time of an "Annuler".
+     * Sous-étape 23 (review 22, remark 12): a note deleted for good, the deletion synchronised (its
+     * trace was then purged at once), then given back by "Annuler": it came back as another note,
+     * under a new identity. Its trace is kept the time of an "Annuler".
      */
     @Test
     fun `a note given back by Undo after its deletion was synchronised is the same note`() {
@@ -357,9 +357,9 @@ class SyncManagerTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 8): what the phone keeps for a computer forgotten (where
-     * the synchronisation stood, a copy of each note as a base) was kept for ever. It is erased
-     * once the computer has been forgotten for three months, not before.
+     * Sous-étape 23 (review 22, remark 8): what the phone keeps for a computer forgotten (where the
+     * synchronisation stood, a copy of each note as a base) was kept for ever. It is erased once
+     * the computer has been forgotten for three months, not before.
      */
     @Test
     fun `what is kept for a computer forgotten is erased after three months`() {
@@ -394,7 +394,7 @@ class SyncManagerTest {
     }
 
     /**
-     * Sous-étape 23 (revue 22, remarque 12): the job and the app that comes on screen each opened a
+     * Sous-étape 23 (review 22, remark 12): the job and the app that comes on screen each opened a
      * channel at the same moment; the computer closed the first one, and its session was lost (a
      * job that says "not synchronised", a session that starts again). One session at a time with a
      * device: the job waits for the session of the app when it is being opened.
@@ -445,7 +445,7 @@ class SyncManagerTest {
     }
 
     /**
-     * Revue 24, remark 3 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * Review 24, remark 3 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
      * sous-étape 25: the message "… has forgotten this phone" was an event that only the screen
      * "Devices" read while it was open. Learnt by a job while Notes is closed (or on any other
      * screen), the pairing was removed without a word, ever. It is now kept until a screen tells
@@ -486,7 +486,7 @@ class SyncManagerTest {
     }
 
     /**
-     * Revue 24, anomaly 2 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * Review 24, anomaly 2 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
      * sous-étape 25: the computer can't read the list of its paired devices when it starts (rights,
      * a failure of the disk). It used to answer "not paired": the phone removed the computer and
      * said it had been forgotten, while the computer still had the phone in its file. It now

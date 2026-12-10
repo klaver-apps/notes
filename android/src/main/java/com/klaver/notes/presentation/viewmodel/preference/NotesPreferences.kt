@@ -117,7 +117,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         )
     val showDateOnCards =
         BooleanPreference("showDateOnCards", preferences, false, R.string.show_date_on_cards)
-    /** Date des cartes relative (« il y a 2 jours ») ou complète, au format du téléphone. */
+    /** Date of the cards relative ("2 days ago") or full, in the format of the phone. */
     val cardDateRelative = BooleanPreference(CARD_DATE_RELATIVE_KEY, preferences, false)
     /**
      * Whether the hint about the state "in progress" of the items of a list (long press on a box)
@@ -247,9 +247,9 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 LEGACY_REMOVED_KEYS_SCHEMA_2.forEach { remove(it) }
             }
             if (schemaId < 3) {
-                // 3: Commons Klaver. Theme and accent are stored by Commons (baseConfig, Réglages ›
-                // Apparence); pure black and dynamic colors no longer exist (the accent follows the
-                // wallpaper by default); dates follow the format of the device
+                // 3: Commons Klaver. Theme and accent are stored by Commons (baseConfig, Settings ›
+                // Appearance); pure black and dynamic colors no longer exist (the accent follows
+                // the wallpaper by default); dates follow the format of the device
                 context.baseConfig.themeMode =
                     legacyThemeMode(
                         preferences.readOrDefault(LEGACY_THEME_KEY, null) {
@@ -364,7 +364,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
 
     fun toJsonString(): String {
         val jsonObject = JSONObject()
-        // Theme and accent are stored by Commons (Réglages › Apparence)
+        // Theme and accent are stored by Commons (Settings › Appearance)
         jsonObject.put(THEME_MODE_KEY, context.baseConfig.themeMode)
         jsonObject.put(ACCENT_CHOICE_KEY, context.baseConfig.accentChoice)
         for ((key, value) in preferences.all) {

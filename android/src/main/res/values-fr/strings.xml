@@ -416,10 +416,10 @@
     <string name="show_date_on_cards_hint">Affiche la date en bas des cartes. Elle reste toujours visible dans l\'éditeur.</string>
     <string name="search_notes">Rechercher dans vos notes</string>
     <string name="search_lists">Rechercher dans vos listes</string>
-    <!-- Documents (archive/document-scanning, sous-étape 08) : onglet de la vue d'ensemble, carte, nouveau document -->
+    <!-- Documents (archive/document-scanning, sous-étape 08): tab of the overview, card, new document -->
     <string name="documents">Documents</string>
     <string name="new_document">Nouveau document</string>
-    <!-- Le nom des fichiers exportés d'un document sans titre -->
+    <!-- The name of the files exported of a document without title -->
     <string name="document_file_name">Document</string>
     <string name="search_documents">Rechercher dans vos documents</string>
     <string name="empty_documents_title">Aucun document pour l\'instant</string>
@@ -436,7 +436,7 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
-    <!-- Documents (archive/document-scanning, sous-étape 09) : éditeur d'un document -->
+    <!-- Documents (archive/document-scanning, sous-étape 09): editor of a document -->
     <string name="document_text_hint">Texte</string>
     <string name="add_pages">Ajouter des pages</string>
     <string name="no_pages">Aucune page</string>
@@ -446,7 +446,7 @@
     <string name="page_number">Page %1$d</string>
     <string name="pdf_pages_range">%1$s · pages %2$d à %3$d</string>
     <string name="pdf_page">%1$s, page %2$d</string>
-    <!-- Aller à une page par son numéro (P13 et A27 de 21c et 21b, archive/document-scanning ; les deux apps) -->
+    <!-- Go to a page by its number (P13 and A27 of 21c and 21b, archive/document-scanning; both apps) -->
     <string name="go_to_page">Aller à la page</string>
     <string name="go_to_page_confirm">Aller</string>
     <string name="page_number_range">Entrez un nombre de 1 à %1$d</string>
@@ -471,7 +471,7 @@
     <string name="text_copied">Texte copié</string>
     <string name="open_page">Ouvrir la page</string>
     <string name="move_page_hint">Maintenez puis faites glisser pour changer l’ordre</string>
-    <!-- Documents (archive/document-scanning, sous-étape 10) : caméra du scan -->
+    <!-- Documents (archive/document-scanning, sous-étape 10): camera of the scan -->
     <string name="close_camera">Fermer l’appareil photo</string>
     <string name="torch_on">Allumer la torche</string>
     <string name="torch_off">Éteindre la torche</string>
@@ -487,7 +487,7 @@
     <string name="camera_allow">Autoriser l’accès</string>
     <string name="camera_open_settings">Ouvrir les réglages</string>
     <string name="camera_import_instead">Importer des images à la place</string>
-    <!-- Documents (archive/document-scanning, sous-étape 11) : recadrage, revue du scan, modes de couleur -->
+    <!-- Documents (archive/document-scanning, sous-étape 11): crop, review of the scan, colour modes -->
     <string name="rotate">Pivoter</string>
     <string name="rotate_left_description">Pivoter à gauche</string>
     <string name="rotate_right_description">Pivoter à droite</string>
@@ -506,7 +506,7 @@
     <string name="page_still_processing">Cette page est encore en traitement</string>
     <string name="page_original_missing">La photo de cette page n’est pas encore sur ce téléphone</string>
     <string name="page_rework_failed">La page n’a pas pu être retravaillée</string>
-    <!-- Documents (archive/document-scanning, sous-étape 13) : imports d'images et de PDF, partages -->
+    <!-- Documents (archive/document-scanning, sous-étape 13): imports of images and PDFs, shares -->
     <string name="share_as_document">Document Notes</string>
     <string name="no_app_to_pick_files">Aucune app pour choisir les fichiers</string>
     <plurals name="files_not_imported">
@@ -519,7 +519,7 @@
         <item quantity="many">%1$d fichiers laissés de côté : un document prend des images et des PDF</item>
         <item quantity="other">%1$d fichiers laissés de côté : un document prend des images et des PDF</item>
     </plurals>
-    <!-- Documents (archive/document-scanning, sous-étape 15) : export d'un document, qualité par défaut -->
+    <!-- Documents (archive/document-scanning, sous-étape 15): export of a document, default quality -->
     <string name="export_file_name">Nom du fichier</string>
     <string name="export_jpeg_names">%1$s à %2$s</string>
     <string name="export_format">Format</string>
@@ -556,10 +556,10 @@
     </plurals>
     <string name="no_app_to_open_export">Aucune app pour le partager ou l’ouvrir</string>
     <string name="default_export_quality">Qualité d’export par défaut</string>
-    <!-- Documents (archive/document-scanning, sous-étape 16) : langues de la reconnaissance du texte -->
+    <!-- Documents (archive/document-scanning, sous-étape 16): languages of the text recognition -->
     <string name="ocr_languages">Langues de reconnaissance du texte</string>
     <string name="ocr_languages_title">Langues de reconnaissance</string>
-    <!-- Crédits et licences (sous-étape 20b ; aussi l'app PC) -->
+    <!-- Credits and licenses (sous-étape 20b; also the Linux app) -->
     <string name="credits_copyright">Copyright © 2026 Klaver\nCopyright © 2020–2026 les auteurs de NotallyX et Notally</string>
     <string name="credits_origin">Notes est un fork de NotallyX, de Crustack, lui-même issu de Notally, d’OmGodse. Ses documents viennent de FairScan, de Pierre-Yves Nicolas.</string>
     <string name="ocr_languages_intro">Le texte est reconnu sur le téléphone, hors ligne. Les autres langues se téléchargent à la demande.</string>
@@ -708,7 +708,7 @@
         <item quantity="one">%1$d sous-tâche cochée</item>
         <item quantity="other">%1$d sous-tâches cochées</item>
     </plurals>
-    <!-- Notes masquées : elles s'ouvrent avec le verrouillage d'écran du téléphone -->
+    <!-- Hidden notes: opened with the screen lock of the phone -->
     <string name="hidden_notes">Notes masquées</string>
     <string name="hidden_note">Note masquée</string>
     <string name="hide_note">Masquer</string>
@@ -739,7 +739,7 @@
         <item quantity="many">%1$d notes mises à la corbeille</item>
         <item quantity="other">%1$d notes mises à la corbeille</item>
     </plurals>
-    <!-- Synchronisation entre appareils : écran « Appareils » (appairage) -->
+    <!-- Synchronisation between devices: "Devices" screen (pairing) -->
     <string name="sync_section">Synchronisation</string>
     <string name="sync_devices">Appareils</string>
     <string name="sync_paired_devices">Appareils appairés</string>
@@ -789,7 +789,7 @@
     <string name="sync_update_older_app">%1$s utilise une version plus ancienne de Notes. Rien n’est perdu : la synchronisation reprendra après la mise à jour.</string>
     <string name="sync_update_newer_app">%1$s utilise une version plus récente de Notes. Rien n’est perdu : la synchronisation reprendra après la mise à jour.</string>
     <string name="sync_failed">Synchronisation interrompue, elle sera retentée</string>
-    <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Synchronisation: "Devices" screen of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="sync_this_computer">Cet ordinateur</string>
     <string name="sync_visible_as">Visible sur le réseau local sous le nom « %1$s »</string>
     <string name="sync_not_discoverable">Non annoncé sur le réseau local. Sur le téléphone, ajoute cet ordinateur par son adresse.</string>
@@ -802,7 +802,7 @@
     <string name="sync_pairing_request">« %1$s » demande à être appairé</string>
     <string name="sync_refuse">Refuser</string>
     <string name="sync_pairing_done">Appairage réussi</string>
-    <!-- Écran principal de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Main screen of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_move_up">Monter</string>
     <string name="desktop_move_down">Descendre</string>
     <string name="desktop_view_mode">Affichage</string>
@@ -812,7 +812,7 @@
         <item quantity="one">%1$d onglet ouvert</item>
         <item quantity="other">%1$d onglets ouverts</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 17), strings generated for the computer, unused on the phone -->
     <string name="desktop_import_documents">Importer…</string>
     <string name="desktop_import_documents_title">Importer des images et des PDF</string>
     <string name="desktop_empty_documents_message">Importez des images ou des PDF, ou glissez-les ici. Les papiers scannés avec le téléphone arrivent ici par la synchronisation.</string>
@@ -827,7 +827,7 @@
         <item quantity="one">%1$d page ajoutée à « %2$s »</item>
         <item quantity="other">%1$d pages ajoutées à « %2$s »</item>
     </plurals>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 18) : visionneuse, export ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 18): viewer, export; unused on the phone -->
     <string name="desktop_edit_pages">Modifier les pages</string>
     <string name="desktop_add_pages">Ajouter des pages…</string>
     <string name="desktop_zoom_in">Zoom avant</string>
@@ -859,7 +859,7 @@
     <string name="desktop_default_export_quality_summary">Pour « Exporter en PDF » et « Ouvrir avec l’app par défaut »</string>
     <string name="desktop_ask_export_quality">Demander la qualité à chaque export</string>
     <string name="desktop_ask_export_quality_summary">Sinon, la qualité par défaut est utilisée sans question</string>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, sous-étape 19) : retravail des pages ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, sous-étape 19): rework of the pages; unused on the phone -->
     <string name="desktop_rework_page">Retravailler la page…</string>
     <string name="desktop_rework_title">Retravailler la page %1$d</string>
     <string name="desktop_rework_original">· original de la photo</string>
@@ -873,7 +873,7 @@
     <string name="desktop_page_being_reworked">Page %1$d en cours de traitement</string>
     <string name="desktop_key_delete">Suppr</string>
     <string name="desktop_key_enter">Entrée</string>
-    <!-- Documents de l'app PC (desktop, archive/document-scanning, 21d) : écarts à la maquette ; inutilisées sur le téléphone -->
+    <!-- Documents of the Linux app (desktop, archive/document-scanning, 21d): gaps with the mockup; unused on the phone -->
     <string name="desktop_pdf_pages">%1$s (%2$s)</string>
     <plurals name="desktop_scanned_pages_count">
         <item quantity="one">%1$d page scannée</item>
@@ -882,7 +882,7 @@
     <string name="desktop_and">%1$s et %2$s</string>
     <string name="desktop_hide_text">Masquer le texte</string>
     <string name="desktop_show_text">Afficher le texte</string>
-    <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Editor of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_modified_at">Modifié à %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>
     <string name="desktop_key_shift">Maj</string>
@@ -890,7 +890,7 @@
     <string name="desktop_attach">Joindre…</string>
     <string name="desktop_cut">Couper</string>
     <string name="desktop_paste">Coller</string>
-    <!-- Pièces jointes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Attachments of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_open_file">Ouvrir</string>
     <string name="desktop_file_saved">Enregistré : %1$s</string>
     <string name="desktop_no_microphone">Aucun micro n\'est utilisable. Vérifie qu\'un micro est branché et autorisé.</string>
@@ -899,7 +899,7 @@
     <string name="desktop_drop_to_attach">Déposer pour joindre à la note</string>
     <string name="desktop_cant_play_audio">Impossible de lire cet enregistrement</string>
     <string name="desktop_audio_needs_ffmpeg">Installe ffmpeg pour lire cet enregistrement</string>
-    <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Hidden notes and lock of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_empty_hidden_notes_message">Les notes, listes et documents que vous masquez apparaissent ici. Ils s\'ouvrent avec le mot de passe de votre session.</string>
     <string name="desktop_lock_screen_title">Notes est verrouillée</string>
     <string name="desktop_lock_screen_message">Déverrouillez-la avec le mot de passe de votre session.</string>
@@ -919,7 +919,7 @@
     <string name="desktop_polkit_missing">Les notes masquées et le verrouillage de l\'app s\'ouvrent avec le mot de passe de votre session, demandé par polkit. polkit n\'est pas installé sur cet ordinateur.</string>
     <string name="desktop_no_auth_agent">Aucun agent d\'authentification ne tourne dans votre session : le mot de passe ne peut pas être demandé.</string>
     <string name="desktop_auth_failed">Le mot de passe de votre session ne peut pas être demandé. Voir le journal de Notes.</string>
-    <!-- Réglages de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Settings of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_language_session">Langue de la session</string>
     <string name="desktop_data_folder">Dossier des données</string>
     <string name="desktop_data_folder_footer">Les notes et pièces jointes de cet ordinateur (chiffrées), et ses réglages.</string>
@@ -927,7 +927,7 @@
     <string name="desktop_data_key_wallet">Gardée par le portefeuille du bureau (KDE Wallet).</string>
     <string name="desktop_data_key_file">Gardée dans un fichier du dossier des données (master.key).</string>
     <string name="desktop_data_key_moved">Déplacée de son fichier vers le portefeuille du bureau (KDE Wallet) : sans ce portefeuille, les données de cet ordinateur ne peuvent plus être lues.</string>
-    <!-- Bureau de l'app PC (desktop) : barre système, fond, démarrage avec la session, paquet. Chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Desktop of the Linux app (desktop): system tray, background, startup with the session, package. Strings generated for the computer, unused on the phone -->
     <string name="desktop_app_comment">Notes et listes, synchronisées avec votre téléphone</string>
     <string name="desktop_tray_open">Ouvrir Notes</string>
     <string name="desktop_tray_quit">Quitter Notes</string>
@@ -944,7 +944,7 @@
     <string name="desktop_autostart_summary">Notes démarre dans la barre système à l\'ouverture de la session</string>
     <string name="desktop_autostart_unavailable">Disponible une fois Notes installée par son paquet</string>
     <string name="desktop_autostart_failed">Le lancement avec la session ne peut pas être modifié. Voir le journal de Notes.</string>
-    <!-- Sauvegardes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <!-- Backups of the Linux app (desktop), strings generated for the computer, unused on the phone -->
     <string name="desktop_backups_folder_not_set">Non défini</string>
     <string name="desktop_backup_saved">Sauvegarde enregistrée : %1$s</string>
     <string name="desktop_backup_failed">La sauvegarde n\'a pas pu être écrite. Voir le journal de Notes.</string>
@@ -954,7 +954,7 @@
     <string name="desktop_export_failed">Les notes n\'ont pas pu être exportées.</string>
     <string name="desktop_import_folder">Importer un dossier</string>
 
-    <!-- Rappels de l'app PC (sous-étape 17) -->
+    <!-- Reminders of the Linux app (sous-étape 17) -->
     <string name="desktop_reminder_late">Rappel manqué : %1$s</string>
     <string name="desktop_hidden_note_notification">Cliquez pour l\'afficher avec le mot de passe de votre session</string>
     <string name="desktop_reminders_notify">Notifier sur cet ordinateur</string>

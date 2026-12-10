@@ -14,7 +14,7 @@
     <exclude
         domain="database"
         path="." />
-    <!-- Appareils appairés : liés à l'identité de ce téléphone (Keystore), qui ne se transfère pas -->
+    <!-- Paired devices: tied to the identity of this phone (Keystore), which is not transferred -->
     <exclude
         domain="file"
         path="sync/" />

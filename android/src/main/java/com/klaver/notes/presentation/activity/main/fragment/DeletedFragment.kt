@@ -30,7 +30,7 @@ class DeletedFragment : NotesFragment() {
     private fun deleteAllNotes() {
         val count = deletedViewModel.deletedNotes.value.count { it is BaseNote }
         if (count == 0) return
-        // Confirmation de Commons : seul « Supprimer » (en rouge) vide la corbeille
+        // Confirmation of Commons: only "Delete" (in red) empties the bin
         ConfirmationDialog(
             requireActivity(),
             message = getString(R.string.delete_forever_consequence),

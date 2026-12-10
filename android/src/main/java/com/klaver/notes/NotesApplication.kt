@@ -237,8 +237,8 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks, Cr
     private var lastNightMode: Int? = null
 
     /**
-     * Thème choisi dans Réglages › Apparence (Commons) : le changement de mode clair / sombre
-     * arrive ici, les widgets sont redessinés avec le nouveau mode.
+     * Theme chosen in Settings › Appearance (Commons): the switch between light and dark mode
+     * arrives here, the widgets are redrawn with the new mode.
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)

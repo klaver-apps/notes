@@ -384,7 +384,7 @@ class WidgetProvider : AppWidgetProvider() {
             // Widgets are rendered with the application context, which does not follow the
             // in-app night mode: derive it from the theme preference instead.
             val darkMode = isWidgetInDarkMode(preferences)
-            // Note sans couleur : jeton Ardoise `surface` du mode (clair / sombre) du widget
+            // Note without colour: Ardoise token `surface` of the mode (light / dark) of the widget
             val backgroundColor =
                 if (color == BaseNote.COLOR_DEFAULT) {
                     ardoiseColorFor(CommonsR.color.ardoise_surface, darkMode)
@@ -392,7 +392,7 @@ class WidgetProvider : AppWidgetProvider() {
             return Pair(backgroundColor, getContrastFontColor(backgroundColor))
         }
 
-        /** Valeur d'un jeton de couleur Ardoise pour le mode clair ou sombre demandé. */
+        /** Value of an Ardoise colour token for the light or dark mode asked for. */
         private fun Context.ardoiseColorFor(colorResId: Int, darkMode: Boolean): Int {
             val configuration =
                 Configuration(resources.configuration).apply {

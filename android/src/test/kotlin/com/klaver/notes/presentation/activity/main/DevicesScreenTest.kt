@@ -370,10 +370,9 @@ class DevicesScreenTest {
     }
 
     /**
-     * C4 of 21e of `archive/document-scanning` (Q9, maquette M11): the two apps are of versions
-     * that can't talk. The row of the computer says "Synchronisation stopped" in the colour
-     * `warning`, and a banner `warning` under it says which app to update, and that nothing is
-     * lost.
+     * C4 of 21e of `archive/document-scanning` (Q9, mockup M11): the two apps are of versions that
+     * can't talk. The row of the computer says "Synchronisation stopped" in the colour `warning`,
+     * and a banner `warning` under it says which app to update, and that nothing is lost.
      */
     @Test
     fun appsThatCantTalkSayWhichOneToUpdateInABanner() {

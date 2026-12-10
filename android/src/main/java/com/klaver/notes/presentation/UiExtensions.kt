@@ -338,8 +338,8 @@ fun Menu.add(
 }
 
 /**
- * Teinte les icônes d'un menu de barre d'outils : les symboles Ardoise sont blancs et prennent la
- * couleur des contrôles du thème (colorControlNormal), ou [color].
+ * Tints the icons of a toolbar menu: the Ardoise symbols are white and take the colour of the
+ * controls of the theme (colorControlNormal), or [color].
  */
 /**
  * Shows the icons of the entries of the ⋮ menu, left of their words (AppCompat hides them by
@@ -777,8 +777,8 @@ fun Date.format(
 }
 
 /**
- * Retire les marges autour d'un dialogue de Commons (MaterialAlertDialogBuilder sous le type
- * [AlertDialog.Builder] de getAlertDialogBuilder), en hauteur et éventuellement en largeur.
+ * Removes the insets around a dialog of Commons (MaterialAlertDialogBuilder under the type
+ * [AlertDialog.Builder] of getAlertDialogBuilder), vertically and optionally horizontally.
  */
 fun AlertDialog.Builder.removeBackgroundInsets(horizontal: Boolean = false): AlertDialog.Builder =
     apply {
@@ -1031,8 +1031,8 @@ fun Drawable.withTint(@ColorInt color: Int): Drawable {
 }
 
 /**
- * Texte lisible sur une couleur de note : le jeton Ardoise `ink` du thème clair sur une note
- * claire, celui du thème sombre sur une note foncée, quel que soit le thème de l'app.
+ * Text readable on a note colour: the Ardoise token `ink` of the light theme on a light note, the
+ * one of the dark theme on a dark note, whatever the theme of the app.
  */
 @ColorInt
 fun Context.getContrastFontColor(@ColorInt backgroundColor: Int): Int =
@@ -1066,8 +1066,8 @@ fun @receiver:ColorInt Int.getSlightContrastColor(): Int {
 }
 
 /**
- * Dialogue Ardoise de Commons ([getAlertDialogBuilder] : thème materialAlertDialogTheme
- * d'AppTheme.Ardoise) depuis un contexte d'activité (fragment, vue, préférence).
+ * Ardoise dialog of Commons ([getAlertDialogBuilder]: theme materialAlertDialogTheme of
+ * AppTheme.Ardoise) from an activity context (fragment, view, preference).
  */
 fun Context.alertDialogBuilder(): AlertDialog.Builder =
     requireNotNull(findActivity()) { "Dialogs need an activity context" }.getAlertDialogBuilder()
@@ -1201,10 +1201,7 @@ fun View.showSnackbar(
         }
         .show()
 
-/**
- * Vue au-dessus de laquelle afficher un snackbar « Annuler » : le FAB de l'écran principal s'il est
- * visible.
- */
+/** View above which an "Undo" snackbar is shown: the FAB of the main screen if it is visible. */
 fun Activity.undoSnackbarAnchor(): View? = findViewById<View>(R.id.TakeNote)?.takeIf { it.isShown }
 
 fun Context.restartApplication(
@@ -1419,7 +1416,7 @@ fun TextView.setupReminderMeta(baseNote: BaseNote, dateFormat: DateFormat, timeF
         return
     }
     visibility = VISIBLE
-    // Format du téléphone (langue, 12 / 24 h) quand les cartes n'affichent pas de date
+    // Format of the phone (language, 12 / 24 h) when the cards show no date
     val effectiveTimeFormat =
         if (timeFormat == TimeFormat.NONE) context.systemTimeFormat() else timeFormat
     text =
@@ -1499,7 +1496,7 @@ fun Chip.setupReminderChip(
     }
     this.apply {
         visibility = VISIBLE
-        // Format du téléphone (langue, 12 / 24 h) quand les cartes n'affichent pas de date
+        // Format of the phone (language, 12 / 24 h) when the cards show no date
         val effectiveTimeFormat =
             if (timeFormat == TimeFormat.NONE) context.systemTimeFormat() else timeFormat
         text =

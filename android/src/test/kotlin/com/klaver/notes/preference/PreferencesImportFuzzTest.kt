@@ -24,9 +24,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Settings exported (Réglages › Exporter) then imported: every value comes back with its type, and
- * a file with values of another type than expected (hand edited, older version) never leaves the
- * app with settings it can't read.
+ * Settings exported (Settings › Export) then imported: every value comes back with its type, and a
+ * file with values of another type than expected (hand edited, older version) never leaves the app
+ * with settings it can't read.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])

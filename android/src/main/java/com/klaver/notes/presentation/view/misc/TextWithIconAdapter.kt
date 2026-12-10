@@ -25,7 +25,7 @@ class TextWithIconAdapter<T>(
             }
             val item = getItem(position)!!
             setCompoundDrawablesRelativeWithIntrinsicBounds(getIconResId(item), 0, 0, 0)
-            // Symboles Ardoise blancs : teintés comme le texte
+            // White Ardoise symbols: tinted as the text
             TextViewCompat.setCompoundDrawableTintList(this, textColors)
             setPaddingRelative(30.dp, paddingTop, paddingEnd, paddingBottom)
             text = getText(item)

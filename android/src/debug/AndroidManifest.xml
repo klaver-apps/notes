@@ -3,10 +3,10 @@
 
     <application>
         <!--
-            Builds de debug seulement : fait sur le téléphone ce qu'un utilisateur ferait dans l'app, depuis adb, pour les essais de la
-            synchronisation par script (voir SyncDebugReceiver). Absent des builds release et beta.
-            Réservé à adb : l'envoyeur doit avoir DUMP, que le shell d'adb a et qu'aucune app ne peut obtenir (sans elle,
-            n'importe quelle app du téléphone pouvait appairer, supprimer, restaurer).
+            Debug builds only: does on the phone what a user would do in the app, from adb, for the scripted
+            synchronisation trials (see SyncDebugReceiver). Absent from the release and beta builds.
+            Reserved to adb: the sender must hold DUMP, which the adb shell has and no app can obtain (without it,
+            any app of the phone could pair, delete, restore).
         -->
         <receiver
             android:name=".debug.SyncDebugReceiver"
@@ -18,8 +18,8 @@
         </receiver>
 
         <!--
-            Builds de debug seulement : référence minimale de CameraX pour A33 de 21b (les lignes
-            « ConsumerBase … abandonLocked » à la fermeture de la caméra), lancée par adb seulement.
+            Debug builds only: minimal CameraX reference for A33 of 21b (the lines
+            "ConsumerBase … abandonLocked" when the camera closes), launched by adb only.
         -->
         <activity
             android:name=".debug.CameraReferenceActivity"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ardoise : case « en cours » des listes (design/listes-en-cours.html, proposition 6) : le contour de la case de
-     Material (18 dp, coins de 2 dp, trait de 2 dp) et sa moitié inférieure gauche remplie en diagonale. Blanc, teinté à
-     l'usage (accent), sur Android (ListItemVH, cartes, widget) et sur le PC (ArdoiseIcons.CheckBoxInProgress). -->
+<!-- Ardoise: "in progress" box of the lists (design/listes-en-cours.html, proposal 6): the outline of the Material
+     checkbox (18 dp, 2 dp corners, 2 dp stroke) and its lower left half filled diagonally. White, tinted where used
+     (accent), on Android (ListItemVH, cards, widget) and on the computer (ArdoiseIcons.CheckBoxInProgress). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Réglages sur une seule page, sur le modèle de File-Manager : en-têtes SettingsSectionLabelStyle, lignes
-  SettingsHolder* de Commons (MyTextView, MyMaterialSwitch) groupées en encarts Widget.Ardoise.SettingsGroup.Divided,
-  notes Widget.Ardoise.SettingsGroupFooter. Le titre « Réglages » est dans la barre du haut.
+  Settings on a single page, on the model of File-Manager: SettingsSectionLabelStyle headers, SettingsHolder* rows
+  of Commons (MyTextView, MyMaterialSwitch) grouped in Widget.Ardoise.SettingsGroup.Divided groups,
+  Widget.Ardoise.SettingsGroupFooter notes. The "Settings" title is in the top bar.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/NestedScrollView"
@@ -17,7 +17,7 @@
         android:orientation="vertical"
         android:paddingBottom="@dimen/ardoise_space_6">
 
-        <!-- ============ Colors (Réglages › Apparence de Commons) ============ -->
+        <!-- ============ Colors (Settings › Appearance of Commons) ============ -->
         <TextView
             style="@style/SettingsSectionLabelStyle"
             android:layout_width="match_parent"

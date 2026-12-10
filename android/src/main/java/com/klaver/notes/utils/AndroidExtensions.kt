@@ -549,7 +549,7 @@ private fun toReadable(uriPath: String): String {
 fun Activity.changeStatusAndNavigationBarColor(@ColorInt color: Int) {
     window.statusBarColor = color
     window.navigationBarColor = color
-    // Android 15+ (minSdk 36) : la barre d'état est dessinée sur le fond de la fenêtre
+    // Android 15+ (minSdk 36): the status bar is drawn over the background of the window
     window.decorView.setBackgroundColor(color)
     window.insetsController?.hide(android.view.WindowInsets.Type.statusBars())
     window.insetsController?.show(android.view.WindowInsets.Type.statusBars())

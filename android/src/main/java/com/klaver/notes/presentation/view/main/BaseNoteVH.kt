@@ -174,9 +174,8 @@ class BaseNoteVH(
      */
     fun updateCheck(checked: Boolean, color: String, selectionActive: Boolean = checked) {
         binding.root.apply {
-            // Ardoise : cartes sans bordure ; contour d'accent à la sélection, bord surface-edge
-            // (visible
-            // seulement en contraste élevé) sinon
+            // Ardoise: cards without border; accent outline when selected, surface-edge border
+            // (visible only in high contrast) otherwise
             strokeWidth =
                 if (checked) 2.dp
                 else context.resources.getDimensionPixelSize(CommonsR.dimen.ardoise_line_width)
@@ -748,7 +747,7 @@ class BaseNoteVH(
     }
 }
 
-/** Icône de Commons à la taille ardoise_icon_small, pour un TextView (aperçu des listes). */
+/** Icon of Commons at the size ardoise_icon_small, for a TextView (preview of the lists). */
 private fun Context.smallIcon(drawableResId: Int) =
     ContextCompat.getDrawable(this, drawableResId)?.mutate()?.apply {
         val size = resources.getDimensionPixelSize(CommonsR.dimen.ardoise_icon_small)

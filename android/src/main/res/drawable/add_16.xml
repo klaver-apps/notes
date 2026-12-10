@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Symbole « add » d'Ardoise à la taille des métadonnées des cartes et des puces (notes_meta_icon) -->
+<!-- Ardoise symbol "add" at the size of the metadata of the cards and of the chips (notes_meta_icon) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:width="@dimen/notes_meta_icon"

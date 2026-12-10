@@ -1,11 +1,11 @@
 <resources>
 
     <!--
-        Thème de Notes : celui de Commons (Ardoise). Transition (useDynamicTheme = false dans LockedActivity) :
-        seuls le curseur fin et la poignée masquée de l'éditeur restent ici, absents du design system.
+        Theme of Notes: the one of Commons (Ardoise). Transition (useDynamicTheme = false in LockedActivity):
+        only the thin cursor and the hidden handle of the editor stay here, missing from the design system.
     -->
     <style name="AppTheme" parent="AppTheme.Base">
-        <!-- Curseur fin aux bouts arrondis, sans la « goutte » d'insertion ; les poignées de sélection restent -->
+        <!-- Thin cursor with rounded ends, without the insertion "drop"; the selection handles stay -->
         <item name="android:textCursorDrawable">@drawable/text_cursor</item>
         <item name="android:textSelectHandle">@drawable/text_select_handle_hidden</item>
     </style>
@@ -82,9 +82,9 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <!-- Ligne d'action des réglages (« Restaurer une sauvegarde »…) : SettingsHolder de Commons, une ligne -->
+    <!-- Action row of the settings ("Restore a backup"…): SettingsHolder of Commons, one line -->
 
-    <!-- Ligne de liste de l'aperçu du widget (sélecteur de widgets du lanceur), sur les jetons Ardoise -->
+    <!-- List row of the widget preview (widget picker of the launcher), on the Ardoise tokens -->
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
         <item name="android:drawablePadding">@dimen/ardoise_space_2</item>
         <item name="android:drawableStart">@drawable/ardoise_ic_check_box_outline_blank</item>

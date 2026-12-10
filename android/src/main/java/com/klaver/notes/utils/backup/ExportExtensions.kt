@@ -906,10 +906,10 @@ private suspend fun ContextWrapper.writeBackupZip(
         zipFile.addFile(databaseCopy, zipParameters.copy(DATABASE_NAME))
         afterDatabaseCopy()
 
-        // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde. Écrits
-        // directement dans le ZIP : un fichier du cache au nom fixe était partagé par les
-        // sauvegardes qui tournent en même temps (périodique, à l'enregistrement, export), et
-        // l'une supprimait ou vidait celui de l'autre (BUG-8-03)
+        // Theme and accent of Commons (Settings › Appearance), restored with the backup. Written
+        // straight into the ZIP: a cache file with a fixed name was shared by the backups running
+        // at the same time (periodic, on save, export), and one deleted or emptied the other's
+        // (BUG-8-03)
         val appearance = appearanceJson()
         zipFile.addStream(
             ByteArrayInputStream(appearance),

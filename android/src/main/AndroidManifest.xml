@@ -4,12 +4,12 @@
     android:installLocation="auto">
 
     <!--
-        Synchronisation avec les autres appareils de l'utilisateur, sur le réseau local seulement (aucun serveur) :
-        INTERNET pour ouvrir un canal vers l'appareil appairé, ACCESS_LOCAL_NETWORK pour qu'Android 17 (API 37)
-        laisse joindre le réseau local (demandée sur l'écran « Appareils », voir LocalNetworkPermission).
-        ACCESS_NETWORK_STATE (accordée sans question) pour savoir si le téléphone est en Wi-Fi : Android l'exige
-        pour planifier les synchros de fond « en Wi-Fi seulement » (SyncWorker), et l'app ne cherche pas le PC
-        quand elle n'y est pas (SyncManager). Elle était retirée tant que l'app n'avait aucun accès au réseau.
+        Synchronisation with the other devices of the user, on the local network only (no server):
+        INTERNET to open a channel to the paired device, ACCESS_LOCAL_NETWORK so that Android 17 (API 37)
+        lets the app reach the local network (asked on the "Devices" screen, see LocalNetworkPermission).
+        ACCESS_NETWORK_STATE (granted without asking) to know whether the phone is on Wi-Fi: Android requires it
+        to schedule the "Wi-Fi only" background syncs (SyncWorker), and the app does not look for the computer
+        when it is not on Wi-Fi (SyncManager). It was removed as long as the app had no network access.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -19,8 +19,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Scan des documents (archive/document-scanning, sous-étape 10) : demandée au premier scan seulement ;
-         sans appareil photo, l'app s'installe quand même (les imports restent) -->
+    <!-- Scan of the documents (archive/document-scanning, sous-étape 10): asked at the first scan only;
+         without a camera, the app installs all the same (the imports remain) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -30,20 +30,20 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
-    <!-- Commons retire USE_BIOMETRIC de ses dépendances : le verrou biométrique de Notes en a besoin -->
+    <!-- Commons removes USE_BIOMETRIC from its dependencies: the biometric lock of Notes needs it -->
     <uses-permission
         android:name="android.permission.USE_BIOMETRIC"
         tools:node="replace" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
-    <!-- Apportés par Commons pour les autres apps Klaver, inutiles dans Notes -->
+    <!-- Brought by Commons for the other Klaver apps, useless in Notes -->
     <uses-permission
         android:name="com.klaver.android.permission.WRITE_GLOBAL_SETTINGS"
         tools:node="remove" />
 
     <queries>
-        <!-- Apps qui traitent un texte (Lens OCR, traducteurs…) : sans cette déclaration, Android 11+ les cache à
-             Notes, et le menu d'une sélection dans une note ne les propose pas. -->
+        <!-- Apps that process a text (Lens OCR, translators…): without this declaration, Android 11+ hides them
+             from Notes, and the menu of a selection in a note does not offer them. -->
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
@@ -69,10 +69,10 @@
         android:theme="@style/AppTheme">
 
         <!--
-            WorkManager est initialisé par Koin (workManagerFactory() dans NotesApplication.onCreate), avec sa
-            fabrique : sans ce retrait, l'initialiseur d'androidx.startup passait avant (fabrique par défaut,
-            constructeur (Context, WorkerParameters) seulement) et Koin ne faisait rien. AutoRemoveDeletedNotesWorker
-            et les anciens noms NotallyX (workerModule) n'étaient alors jamais créés (sous-étape 16b, WorkerFactoryTest).
+            WorkManager is initialised by Koin (workManagerFactory() in NotesApplication.onCreate), with its
+            factory: without this removal, the initializer of androidx.startup ran first (default factory,
+            (Context, WorkerParameters) constructor only) and Koin did nothing. AutoRemoveDeletedNotesWorker
+            and the old NotallyX names (workerModule) were then never created (sous-étape 16b, WorkerFactoryTest).
         -->
         <provider
             android:name="androidx.startup.InitializationProvider"
