@@ -255,6 +255,14 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   l'utilisateur est perdu** (par `pm clear`, dès l'essai de mise à jour) : à refaire par l'utilisateur. Réglages du Pixel 7
   revenus à leurs valeurs par défaut, comme ils l'étaient (rien d'autre que le schéma et l'onglet de l'accueil).
 
+### Fin (2026-12-10)
+
+- **`DocumentsTabTest > hiddenDocumentsLight` instable** (seul échec du « Tout vérifier », relevé en 21e) : `pagesShown` comptait toute
+  image d'id `ImageView` avec un dessin, dont l'icône (vecteur) de l'écran vide d'un onglet (`fragment_notes.xml`) ; `settle` s'arrêtait
+  donc dès les textes affichés, avant que Glide donne la page du document masqué (sans cache mémoire, plus lent dans la suite complète),
+  d'où une carte sans page. Reproduit à coup sûr (fichier de la page effacé : même image grise) ; `pagesShown` ne compte plus que les
+  pages (bitmap ou fondu de Glide vers un bitmap), et le même essai donne alors « not settled ». Correction du test seul, image inchangée.
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
