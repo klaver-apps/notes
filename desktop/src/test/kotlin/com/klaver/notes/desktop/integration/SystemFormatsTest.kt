@@ -187,6 +187,21 @@ class SystemFormatsTest {
     }
 
     @Test
+    fun theShortDateHasNoYearAndTheOrderOfTheSession() {
+        Locale.setDefault(Locale.FRANCE)
+        assertEquals("3 mai", SystemFormats.shortDateFormat().format(Date(at1605)))
+        Locale.setDefault(Locale.US)
+        assertEquals("May 3", SystemFormats.shortDateFormat().format(Date(at1605)))
+        // The order of the session, the words of the app
+        SystemFormats.dateLocale = Locale.GERMANY
+        assertEquals("03.05", SystemFormats.shortDateFormat().format(Date(at1605)))
+        SystemFormats.dateLocale = Locale.JAPAN
+        assertEquals("05/03", SystemFormats.shortDateFormat().format(Date(at1605)))
+        SystemFormats.dateLocale = Locale.FRANCE
+        assertEquals("3 May", SystemFormats.shortDateFormat().format(Date(at1605)))
+    }
+
+    @Test
     fun theWeeksOfTheCalendarsStartAsTheLocaleOfTheDates() {
         Locale.setDefault(Locale.US)
         SystemFormats.dateLocale = Locale.FRANCE

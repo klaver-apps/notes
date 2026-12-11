@@ -80,6 +80,8 @@ import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
 import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.TimeZone
@@ -450,6 +452,22 @@ fun formatSyncTime(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String 
     SystemFormats.dateTimeFormat(DateFormat.MEDIUM, DateFormat.SHORT)
         .apply { timeZone = TimeZone.getTimeZone(zone) }
         .format(Date(millis))
+
+/**
+ * When the last synchronisation was, in a word for the row of a device in the menu: the time alone
+ * when it was [today] (in [zone]), else the date without its year, as the session writes them.
+ */
+fun formatLastSyncShort(
+    millis: Long,
+    today: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val format =
+        if (Instant.ofEpochMilli(millis).atZone(zone).toLocalDate() == today)
+            SystemFormats.timeFormat()
+        else SystemFormats.shortDateFormat()
+    return format.apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date(millis))
+}
 
 /** "40 %" as the numbers of the session write it. */
 fun formatPercent(percent: Int): String = SystemFormats.percent(percent)

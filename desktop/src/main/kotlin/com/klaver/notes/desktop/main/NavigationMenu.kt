@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,15 +67,21 @@ import com.klaver.notes.desktop.resources.reminders
 import com.klaver.notes.desktop.resources.rename
 import com.klaver.notes.desktop.resources.settings
 import com.klaver.notes.desktop.resources.sync_devices
+import com.klaver.notes.desktop.resources.sync_last_sync
 import com.klaver.notes.desktop.resources.sync_not_connected
 import com.klaver.notes.desktop.resources.sync_progress
 import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.sync.DeviceRow
+import com.klaver.notes.desktop.sync.formatLastSyncShort
 import com.klaver.notes.desktop.sync.formatPercent
 import com.klaver.notes.desktop.sync.syncingAmount
 import com.klaver.notes.shared.model.NoteType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -349,12 +356,17 @@ fun NavigationMenu(
                             modifier = Modifier.testTag(NavigationTags.DEVICES),
                         )
                     }
+                    // The day of the times the rows say, kept up to date while one of them says one
+                    val today =
+                        rememberToday(model.clock, active = devices.any { it.showsLastSync() })
                     devices.forEach { device ->
+                        val status = deviceShortStatus(device, today)
                         ArdoiseDeviceRow(
                             text = device.name,
                             icon = ArdoiseIcons.Mobile,
                             onClick = openDevices,
-                            state = deviceShortStatus(device),
+                            state = status.text,
+                            stateDescription = status.description,
                             warning = device.problem?.isVersion == true,
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICE_PREFIX + device.id),
@@ -473,22 +485,64 @@ private fun NavGroup(
 private fun countText(count: Int?): String? = count?.takeIf { it > 0 }?.toString()
 
 /**
+ * What the row of a device in the menu says of its state: [text] on the row, and [description] in
+ * full for a screen reader when [text] alone would not be understood (a time).
+ */
+internal class DeviceStatus(val text: String, val description: String? = null)
+
+/** Whether the row of [this] device says when it last synchronised (see [deviceShortStatus]). */
+internal fun DeviceRow.showsLastSync(): Boolean = problem == null && !connected && lastSync != null
+
+/**
  * Where the synchronisation with [device] stands, in a word for its row of the menu, from the same
  * state as the screen of the devices and the system tray: up to date, synchronising (how far it is
- * over all the two devices exchange, a bar under the row with it: C1 of 21f), not connected, an app
- * to update (in `warning`, C4 of 21e: said while the phone tries again), or a problem to look at on
- * the screen of the devices (a synchronisation cut short). It follows the state as it changes.
+ * over all the two devices exchange, a bar under the row with it: C1 of 21f), when it last
+ * synchronised while it is not connected (the time alone if it was [today], else the date without
+ * its year; "Not connected" if it never did), an app to update (in `warning`, C4 of 21e: said while
+ * the phone tries again), or a problem to look at on the screen of the devices (a synchronisation
+ * cut short). It follows the state as it changes.
  */
 @Composable
-internal fun deviceShortStatus(device: DeviceRow): String =
-    when {
-        device.problem?.isVersion == true -> stringResource(Res.string.desktop_sync_status_update)
-        device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
-        syncingAmount(device) != null ->
-            formatPercent((checkNotNull(syncingAmount(device)).fraction * PERCENT).toInt())
-        device.connected -> stringResource(Res.string.sync_status_syncing)
-        device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
-        else -> stringResource(Res.string.sync_not_connected)
+internal fun deviceShortStatus(device: DeviceRow, today: LocalDate): DeviceStatus {
+    val text =
+        when {
+            device.problem?.isVersion == true ->
+                stringResource(Res.string.desktop_sync_status_update)
+            device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+            syncingAmount(device) != null ->
+                formatPercent((checkNotNull(syncingAmount(device)).fraction * PERCENT).toInt())
+            device.connected -> stringResource(Res.string.sync_status_syncing)
+            device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
+            device.showsLastSync() -> formatLastSyncShort(checkNotNull(device.lastSync), today)
+            else -> stringResource(Res.string.sync_not_connected)
+        }
+    val description =
+        if (device.showsLastSync()) stringResource(Res.string.sync_last_sync, text) else null
+    return DeviceStatus(text, description)
+}
+
+/**
+ * The day of today, read again every minute while [active] (a row of the menu says a time that
+ * becomes a date after midnight), so that it never stays behind while the app stays open. Only the
+ * day is kept: the menu is composed again when it changes, not every minute.
+ */
+@Composable
+internal fun rememberToday(
+    clock: () -> Long,
+    active: Boolean,
+    zone: ZoneId = ZoneId.systemDefault(),
+): LocalDate {
+    fun today() = Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate()
+    var today by remember(active) { mutableStateOf(today()) }
+    LaunchedEffect(active) {
+        while (active) {
+            today = today()
+            delay(DAY_CHECK_MILLIS)
+        }
     }
+    return today
+}
+
+private const val DAY_CHECK_MILLIS = 60_000L
 
 private const val PERCENT = 100

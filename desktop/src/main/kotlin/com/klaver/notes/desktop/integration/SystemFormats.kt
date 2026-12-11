@@ -73,6 +73,18 @@ object SystemFormats {
     /** A date alone (`DateFormat.SHORT`, `MEDIUM`, `LONG`, `FULL`). */
     fun dateFormat(style: Int): DateFormat = localized { DateFormat.getDateInstance(style, it) }
 
+    /**
+     * A date without its year ("10 déc.", "Dec 10", "10.12"): the medium date of the session, its
+     * year and the separator next to it removed, for a place where the year is not needed.
+     */
+    fun shortDateFormat(): DateFormat {
+        val format = dateFormat(DateFormat.MEDIUM)
+        if (format !is SimpleDateFormat) return format
+        return (format.clone() as SimpleDateFormat).apply {
+            applyPattern(withoutYear(format.toPattern()))
+        }
+    }
+
     /** A time alone, on the clock of the session. */
     fun timeFormat(style: Int = DateFormat.SHORT): DateFormat = localized {
         DateFormat.getTimeInstance(style, it)
@@ -290,6 +302,48 @@ internal fun withClock(format: DateFormat, uses24Hours: Boolean?): DateFormat {
         applyPattern(if (uses24Hours) to24Hours(pattern) else to12Hours(pattern))
     }
 }
+
+/**
+ * [pattern] without its year and the separator next to it: `d MMM y` is `d MMM`, `MMM d, y` is `MMM
+ * d`, `y/MM/dd` is `MM/dd`, `y. M. d.` is `M. d.`. A pattern without a year, or with nothing else
+ * than the year, is kept.
+ */
+internal fun withoutYear(pattern: String): String {
+    // Fields (runs of one letter) and literals (separators, quoted texts), in order
+    val tokens = mutableListOf<Pair<Boolean, String>>()
+    var i = 0
+    while (i < pattern.length) {
+        val c = pattern[i]
+        val start = i
+        when {
+            c == '\'' -> {
+                i++
+                while (i < pattern.length && pattern[i] != '\'') i++
+                i++
+                tokens += false to pattern.substring(start, minOf(i, pattern.length))
+            }
+            c.isLetter() -> {
+                while (i < pattern.length && pattern[i] == c) i++
+                tokens += true to pattern.substring(start, i)
+            }
+            else -> {
+                while (i < pattern.length && !pattern[i].isLetter() && pattern[i] != '\'') i++
+                tokens += false to pattern.substring(start, i)
+            }
+        }
+    }
+    val year = tokens.indexOfFirst { (field, text) -> field && text[0] in YEAR_LETTERS }
+    if (year < 0 || tokens.count { it.first } < 2) return pattern
+    val fieldBefore = tokens.take(year).any { it.first }
+    // The separator before the year when a field comes before it, else the one after it
+    val separator =
+        (if (fieldBefore) year - 1 else year + 1).takeIf { tokens.getOrNull(it)?.first == false }
+    return tokens
+        .filterIndexed { index, _ -> index != year && index != separator }
+        .joinToString("") { it.second }
+}
+
+private const val YEAR_LETTERS = "yYu"
 
 private fun timePatternOf(format: DateFormat) = (format as? SimpleDateFormat)?.toPattern().orEmpty()
 

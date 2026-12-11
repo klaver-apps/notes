@@ -5,7 +5,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -33,6 +36,8 @@ import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.sync.engine.SyncAmount
 import com.klaver.notes.shared.transport.DeviceKind
 import io.github.takahirom.roborazzi.captureRoboImage
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -258,7 +263,6 @@ class LiveUpdateScreenTest {
                     "Pixel 7",
                     DeviceKind.PHONE,
                     connected = false,
-                    lastSync = 1_000,
                 )
             val row = { onNodeWithTag(NavigationTags.DEVICE_PREFIX + pixel.id) }
 
@@ -271,6 +275,7 @@ class LiveUpdateScreenTest {
 
             devices.value = listOf(pixel)
             waitForIdle()
+            // Never synchronised and not connected
             row().assertTextEquals("Pixel 7", "Non connecté")
             devices.value = listOf(pixel.copy(connected = true))
             waitForIdle()
@@ -312,6 +317,67 @@ class LiveUpdateScreenTest {
             onAllNodesWithTag(NavigationTags.DEVICE_PREFIX + pixel.id).assertCountEquals(0)
             onNodeWithTag(NavigationTags.DEVICES).assertTextEquals("Appareils")
         }
+
+    @Test
+    fun theRowOfADeviceNotConnectedSaysWhenItLastSynchronised() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val zone = ZoneId.systemDefault()
+            fun at(day: Int, hour: Int, minute: Int) =
+                ZonedDateTime.of(2026, 12, day, hour, minute, 0, 0, zone).toInstant().toEpochMilli()
+            // 23:55 on the 11th: a synchronisation at 23:50 is "of today"
+            data.now = at(11, 23, 55)
+            val devices = MutableStateFlow<List<DeviceRow>?>(emptyList())
+            setContent {
+                val scope = rememberCoroutineScope()
+                val model = remember { MainModel(data.database, scope, clock = { data.now }) }
+                val list by devices.collectAsState()
+                ArdoiseTheme(darkTheme = false) {
+                    Surface(color = ArdoiseTheme.colors.bg) {
+                        NavigationMenu(model, list, compact = false)
+                    }
+                }
+            }
+            val pixel =
+                DeviceRow(
+                    "a".repeat(32),
+                    "Pixel 7",
+                    DeviceKind.PHONE,
+                    connected = false,
+                    lastSync = at(11, 23, 50),
+                )
+            val row = { onNodeWithTag(NavigationTags.DEVICE_PREFIX + pixel.id) }
+            devices.value = listOf(pixel)
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "23:50")
+            // Said in full to a screen reader, the row shows the time alone
+            row().assert(stateDescriptionIs("Dernière synchronisation : 23:50"))
+            // The app stays open across midnight: the time becomes the date
+            data.now = at(12, 0, 5)
+            mainClock.advanceTimeBy(2 * MINUTE)
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "11 déc.")
+            row().assert(stateDescriptionIs("Dernière synchronisation : 11 déc."))
+            // Another day, an older date
+            devices.value = listOf(pixel.copy(lastSync = at(3, 9, 0)))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "3 déc.")
+            // The other states say what they said, with or without a last synchronisation
+            devices.value = listOf(pixel.copy(connected = true, upToDate = true))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "À jour")
+            devices.value = listOf(pixel.copy(problem = SyncProblem.INTERRUPTED))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "À vérifier")
+            devices.value = listOf(pixel.copy(problem = SyncProblem.UPDATE_THIS_APP))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "À mettre à jour")
+            devices.value = listOf(pixel.copy(lastSync = null))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "Non connecté")
+        }
+
+    private fun stateDescriptionIs(text: String) =
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text)
 
     private companion object {
         const val PHONE = "0123456789abcdef0123456789abcdef"

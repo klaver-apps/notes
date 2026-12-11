@@ -38,7 +38,7 @@
   Sous X11, le glissement horizontal du pavé tactile n'est pas une molette pour AWT (boutons 4 et 5 pressés) : voir
   [desktop-editeur](desktop-editeur.md), barre d'onglets. Tester avec de vrais événements AWT (`DesktopDrag` des tests).
 - **Formats de la session** : toute date, heure ou nombre affiché suit les préférences de l'utilisateur, pas la langue de l'app
-  (qui ne donne que les mots : noms des mois et des jours, AM/PM). Tout passe par `integration/SystemFormats` : `dateFormat`,
+  (qui ne donne que les mots : noms des mois et des jours, AM/PM). Tout passe par `integration/SystemFormats` : `dateFormat`, `shortDateFormat` (date sans année),
   `timeFormat`, `dateTimeFormat`, `percent`, `calendarLocale` (calendriers : premier jour), `clockIs24Hours` ; jamais
   `DateFormat.get*Instance`, `DateTimeFormatter.ofLocalized*` ni `NumberFormat.get*Instance` ailleurs (`SystemFormatsUsageTest`
   échoue). Un format fixe qui n'est pas une date affichée (nom de fichier, journal, import) reste un `SimpleDateFormat` à motif.
