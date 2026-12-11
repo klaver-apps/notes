@@ -174,7 +174,7 @@ class ListManagerInProgressTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `unchecking an item with its box puts it back in progress since the same time`() {
+    fun `unchecking an item with its box sets it back to to do`() {
         for (sorting in ListItemSort.entries) {
             setSorting(sorting)
             "A".startedAt(500)
@@ -184,22 +184,19 @@ class ListManagerInProgressTest : ListManagerTestBase() {
             val position = if (inCheckedList) checkedPositionOf("A") else 0
             listManager.changeChecked(position, false, inCheckedList = inCheckedList)
 
-            "A".assertInProgress()
-            assertEquals(500L, "A".item.startedTimestamp)
+            "A".assertNotStarted()
             items.assertOrder("A", "B", "C", "D", "E", "F")
         }
     }
 
     @Test
-    fun `unchecking an item never started puts it in progress since now`() {
+    fun `unchecking an item never started leaves it to do`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
         listManager.changeChecked(0, true)
-        val before = System.currentTimeMillis()
 
         listManager.changeChecked(0, false)
 
-        "A".assertInProgress()
-        assertTrue("A".item.startedTimestamp!! >= before)
+        "A".assertNotStarted()
     }
 
     @Test
@@ -215,7 +212,7 @@ class ListManagerInProgressTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `unchecking a task puts it in progress and its subtasks back to not started`() {
+    fun `unchecking a task sets it and its subtasks back to to do`() {
         for (sorting in ListItemSort.entries) {
             setSorting(sorting)
             withSubtasks()
@@ -226,33 +223,51 @@ class ListManagerInProgressTest : ListManagerTestBase() {
             val inCheckedList = itemsChecked != null
             listManager.changeChecked(0, false, inCheckedList = inCheckedList)
 
-            "A".assertInProgress()
-            assertEquals(500L, "A".item.startedTimestamp)
+            "A".assertNotStarted()
             "B".assertNotStarted()
             "C".assertNotStarted()
         }
     }
 
     @Test
-    fun `unchecking a subtask of a checked task puts it in progress, the task keeps its start`() {
+    fun `unchecking a subtask of a checked task sets it and its task back to to do`() {
         for (sorting in ListItemSort.entries) {
             for (taskStarted in listOf(500L, null)) {
                 setSorting(sorting)
                 withSubtasks()
                 "A".item.startedTimestamp = taskStarted
+                "B".startedAt(600)
                 listManager.changeChecked(0, true)
 
                 val inCheckedList = itemsChecked != null
                 val position = if (inCheckedList) checkedPositionOf("B") else positionOf("B")
                 listManager.changeChecked(position, false, inCheckedList = inCheckedList)
 
-                "B".assertInProgress()
+                "B".assertNotStarted()
                 "A".assertIsNotChecked()
-                assertEquals(taskStarted, "A".item.startedTimestamp)
-                // Shown in progress by its subtask, since the earliest time
-                val since = taskStarted ?: "B".item.startedTimestamp
-                assertEquals(since, "A".item.shownInProgressSince)
+                assertNull("A".item.startedTimestamp)
+                assertNull("A".item.shownInProgressSince)
+                "C".assertIsChecked()
             }
+        }
+    }
+
+    @Test
+    fun `unchecking a subtask leaves its task shown in progress by another subtask in progress`() {
+        for (sorting in ListItemSort.entries) {
+            setSorting(sorting)
+            withSubtasks()
+            listManager.changeChecked(positionOf("B"), true)
+            listManager.cycleInProgress(positionOf("C"))
+            val cStarted = "C".item.startedTimestamp!!
+
+            listManager.changeChecked(positionOf("B"), false)
+
+            "B".assertNotStarted()
+            "C".assertInProgress()
+            // Nothing saved on the task: shown in progress by C only
+            assertNull("A".item.startedTimestamp)
+            assertEquals(cStarted, "A".item.shownInProgressSince)
         }
     }
 

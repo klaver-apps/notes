@@ -35,6 +35,8 @@ import com.klaver.notes.shared.model.NoteItem
  *
  * @property position its place among the unchecked items, or in the checked section ([inChecked])
  * @property subtaskCount the number of subtasks of a task
+ * @property openSubtaskCount the number of its subtasks not checked (to do or in progress): the
+ *   badge of the task folded by the user (while a task is dragged, the badge shows [subtaskCount])
  * @property foldedAway hidden: a subtask of a folded task, or among the folded checked subtasks
  *   closing a task (but the first, which shows their header)
  * @property rowShown whether the item itself is shown (not only the header above it)
@@ -55,6 +57,7 @@ data class ListRow(
     val checked: Boolean,
     val isChild: Boolean,
     val subtaskCount: Int,
+    val openSubtaskCount: Int,
     val collapsed: Boolean,
     val foldedAway: Boolean,
     val rowShown: Boolean,
@@ -304,6 +307,7 @@ class ListEditorState(
             checked = item.checked,
             isChild = item.isChild,
             subtaskCount = if (item.isChild) 0 else item.children.size,
+            openSubtaskCount = if (item.isChild) 0 else item.children.count { !it.checked },
             collapsed = !item.isChild && item.children.isNotEmpty() && item.collapsed,
             foldedAway = foldedAway,
             rowShown = closing == null || expanded,

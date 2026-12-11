@@ -14,17 +14,16 @@ fun ListItem.findChild(childId: Int): ListItem? {
 /**
  * Checks or unchecks this item, and its subtasks with [checkChildren].
  *
- * Checking keeps when the item was started ([ListItem.startedTimestamp]). Unchecked with its box
- * ([inProgress]), the item is in progress again, since then, or since now if it was not started.
- * Unchecked otherwise ("Uncheck all", a task unchecked because of one of its subtasks), it is not
- * started; the subtasks unchecked with it never are.
+ * Checking keeps when the item was started ([ListItem.startedTimestamp]). Unchecked, by its box or
+ * otherwise ("Uncheck all", a task unchecked because of one of its subtasks), it is to do, its
+ * subtasks unchecked with it too (`listes-en-cours-plan.md`, decision of 2026-12-11).
  */
-fun ListItem.check(checked: Boolean, checkChildren: Boolean = true, inProgress: Boolean = false) {
+fun ListItem.check(checked: Boolean, checkChildren: Boolean = true) {
     if (checked) {
         this.checked = true
         checkedTimestamp = uniqueCurrentMillis()
     } else {
-        uncheck(inProgress)
+        uncheck()
     }
     if (checkChildren) {
         this.children.forEach { child ->
@@ -32,20 +31,17 @@ fun ListItem.check(checked: Boolean, checkChildren: Boolean = true, inProgress: 
                 child.checked = true
                 child.checkedTimestamp = checkedTimestamp
             } else {
-                child.uncheck(inProgress = false)
+                child.uncheck()
             }
         }
     }
 }
 
-/**
- * Unchecks this item alone: in progress with [inProgress] (unchecked with its box, since when it
- * was started or else since now), else not started.
- */
-fun ListItem.uncheck(inProgress: Boolean) {
+/** Unchecks this item alone: to do (not started). */
+fun ListItem.uncheck() {
     checked = false
     checkedTimestamp = null
-    startedTimestamp = if (inProgress) startedTimestamp ?: System.currentTimeMillis() else null
+    startedTimestamp = null
 }
 
 /**
@@ -54,7 +50,7 @@ fun ListItem.uncheck(inProgress: Boolean) {
  */
 fun ListItem.cycleInProgress() {
     when {
-        checked -> check(false, checkChildren = true, inProgress = false)
+        checked -> check(false, checkChildren = true)
         startedTimestamp == null -> startedTimestamp = System.currentTimeMillis()
         else -> startedTimestamp = null
     }

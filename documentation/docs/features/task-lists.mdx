@@ -27,12 +27,11 @@ Notes provides task list functionality to help you manage your to-dos, shopping 
 
 ### Items in progress
 
-An item can also be **in progress**: started, not done yet. Its box is half filled, its text is in bold, and "In progress since 9:40" shows under it (the time today, "yesterday", or the date).
+An item can also be **in progress**: started, not done yet. Its box is half filled, its text is in bold, and "In progress since 9:40" shows under it (the time today, "yesterday", or the date). Under a subtask, this line only shows while you write in it.
 
 - **Long press** the box of an item to mark it in progress; long press it again to set it back to to do
 - Tap the box of an item in progress to check it
-- Unchecking an item with its box puts it back in progress, since the time it was first started
-- Long press the box of a checked item to set it back to to do at once
+- Unchecking an item, by tapping or long pressing its box, sets it back to to do; a task unchecked because one of its subtasks is unchecked goes back to to do too
 - A task whose subtask is in progress is shown in progress too
 - A subtask in progress moves up to the top of its task, above the ones still to do
 - Several items can be in progress at once; the state is synchronised with the Linux app
@@ -41,7 +40,7 @@ An item can also be **in progress**: started, not done yet. Its box is half fill
 | --- | --- | --- |
 | To do | Checked | In progress |
 | In progress | Checked | To do |
-| Checked | In progress | To do |
+| Checked | To do | To do |
 
 "Uncheck all" sets the items back to to do. In the text exports, an item in progress is written `[/]`, as in Obsidian; importing a text reads `[/]` and `[~]` as in progress.
 
@@ -59,6 +58,8 @@ Click the trash icon on the right of the item you want to delete
 
 Subtasks allow you to create hierarchical task lists, which is useful for breaking down complex tasks into smaller, manageable steps.
 To make an item a subtask simply swipe it right, or to undo it swipe it left.
+
+Tap the arrow left of a task to fold its subtasks under it. The folded task shows how many of its subtasks are still to do or in progress, and no number once they are all checked. While you drag a task, the subtasks of every task are folded, and each task shows how many subtasks it has in all.
 
 ## Advanced List Features
 

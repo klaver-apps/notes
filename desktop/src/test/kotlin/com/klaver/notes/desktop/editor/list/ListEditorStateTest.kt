@@ -251,6 +251,28 @@ class ListEditorStateTest {
     }
 
     @Test
+    fun theBadgeOfAFoldedTaskCountsItsSubtasksStillToDoOrInProgress() {
+        val state = state(groceries)
+        state.toggleFold(state.row("Marché"))
+        // "Lait" and "Pain"; "Œufs" and "Beurre" are checked
+        assertEquals(4, state.row("Marché").subtaskCount)
+        assertEquals(2, state.row("Marché").openSubtaskCount)
+        state.cycleInProgress(state.row("Lait"))
+        assertEquals(2, state.row("Marché").openSubtaskCount)
+        // Checked or unchecked while the task is folded
+        state.check(state.row("Lait"), true)
+        assertEquals(1, state.row("Marché").openSubtaskCount)
+        state.check(state.row("Pain"), true)
+        assertEquals(0, state.row("Marché").openSubtaskCount)
+        assertEquals(4, state.row("Marché").subtaskCount)
+        // Another version shown: "Lait", "Pain" and "Œufs" unchecked
+        state.load(groceries.map { if (it.body == "Œufs") it.copy(checked = false) else it })
+        assertEquals(3, state.row("Marché").openSubtaskCount)
+        // Not on a subtask
+        assertEquals(0, state.row("Lait").openSubtaskCount)
+    }
+
+    @Test
     fun theCheckedSectionAndItsActions() {
         val state = state(groceries)
         assertFalse(state.checkedSectionExpanded)
@@ -291,13 +313,15 @@ class ListEditorStateTest {
     }
 
     @Test
-    fun aCheckedItemUncheckedWithItsBoxIsInProgressSinceTheSameTime() {
+    fun aCheckedItemUncheckedWithItsBoxIsToDo() {
         val state =
             state(groceries.map { if (it.body == "Tomates") it.copy(startedTimestamp = 7) else it })
         assertNull(state.row("Tomates").inProgressSince)
 
         state.check(state.row("Tomates"), false)
-        assertEquals(7L, state.row("Tomates").inProgressSince)
+        assertNull(state.row("Tomates").inProgressSince)
+        assertFalse(state.row("Tomates").started)
+        assertNull(state.noteItems().first { it.body == "Tomates" }.startedTimestamp)
 
         state.check(state.row("Tomates"), true)
         state.cycleInProgress(state.row("Tomates"))

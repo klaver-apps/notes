@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.TextView
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -99,9 +100,11 @@ class EditListDragTaskTest {
                         title = "Essai17d",
                         items =
                             items.mapIndexed { index, item ->
+                                val unchecked = item.removePrefix("x")
                                 createListItem(
-                                    item.removePrefix(">"),
-                                    isChild = item.startsWith(">"),
+                                    unchecked.removePrefix(">"),
+                                    checked = item.startsWith("x"),
+                                    isChild = unchecked.startsWith(">"),
                                     order = index,
                                 )
                             },
@@ -492,6 +495,24 @@ class EditListDragTaskTest {
         holder("Fromagerie").binding.FoldSubtasks.performClick()
         settle()
         assertFromagerie(folded = false)
+    }
+
+    @Test
+    fun `while a task is dragged, the badge of a task counts all its subtasks, checked ones too`() {
+        val items = listOf("Banque", "Fromagerie", ">Comté", "x>Brie", "Poste")
+        val editor = open(insertList(items))
+        try {
+            editor.pickUp("Poste")
+
+            // All of them move with it, folded meanwhile
+            val badge = editor.holder("Fromagerie").itemView.findViewById<TextView>(R.id.DragBadge)
+            assertEquals(View.VISIBLE, badge.visibility)
+            assertEquals("2 subtasks", badge.text.toString())
+            editor.release()
+            editor.settle()
+        } finally {
+            editor.close()
+        }
     }
 
     @Test

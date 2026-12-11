@@ -105,8 +105,8 @@ data class NoteSpan(
  * @property collapsed whether the subtasks of this task are folded under it
  * @property startedTimestamp when it was started (milliseconds), `null` if it was not; `0` if it is
  *   started at an unknown time (imported text). The item is in progress if it is started and not
- *   [checked]. Checking an item keeps it ([checked] wins), so that unchecking it with its box
- *   brings it back in progress since the same time.
+ *   [checked]. Checking an item keeps it ([checked] wins); unchecking it, by its box or otherwise,
+ *   sets it back to `null` (to do, decision of 2026-12-11).
  */
 @Serializable
 data class NoteItem(

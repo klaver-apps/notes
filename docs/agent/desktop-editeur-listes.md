@@ -30,11 +30,19 @@ glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (hist
   Android, sous-étape 17f).
 - **État « en cours »** (`design/listes-en-cours-plan.md`) : `NoteItem.startedTimestamp` (en cours ⇔ non nul et non coché),
   `ListManager.cycleInProgress` des deux côtés. Clic droit sur la case (`LIST_BOX_TAG`, l'appui long d'Android), aussi sur un
-  item coché ; **pas de raccourci clavier**. Cocher garde l'heure de début ; décocher par la case remet en cours ; « Tout
-  décocher » remet à faire. Avec le tri automatique, une sous-tâche en cours remonte en tête de sa tâche
+  item coché ; **pas de raccourci clavier**. Cocher garde l'heure de début ; décocher, par la case comme par le clic
+  droit ou « Tout décocher », remet à faire (décision du 11/12/2026 ; avant, la case remettait en cours), la tâche décochée
+  à cause de sa sous-tâche aussi. Avec le tri automatique, une sous-tâche en cours remonte en tête de sa tâche
   (`sortChildrenByState` : en cours, à faire, cochées). Une tâche s'**affiche** en cours tant qu'une de ses sous-tâches l'est (`shownInProgressSince`,
-  calculé, rien d'enregistré). Case : `ArdoiseIcons.CheckBoxInProgress` (drawable `ardoise_ic_check_box_in_progress` d'Android) ;
+  calculé, rien d'enregistré). « En cours depuis » d'une **sous-tâche** : seulement quand le pointeur est sur sa ligne ou
+  qu'elle a le curseur (11/12/2026 ; une tâche le montre toujours), pas sur les lignes que survole un glisser (leur hauteur
+  changerait sous lui ; la ligne glissée le garde) ; la case dit « En cours » dans tous les cas. Hauteurs des lignes pour le
+  glisser : mesurées à chaque changement (`onSizeChanged`). Test `ListEditorScreenTest.theLineInProgressSince…`. Case : `ArdoiseIcons.CheckBoxInProgress` (drawable `ardoise_ic_check_box_in_progress` d'Android) ;
   « En cours depuis » par `SystemFormats`, sur l'horloge de l'éditeur. Tests : `ListManagerInProgressTest`,
   `ListEditorScreenTest.aRightClick…`, images `List_in_progress_*`.
+- **Badge d'une tâche repliée** : le nombre de ses sous-tâches non cochées (à faire et en cours, `ListRow.openSubtaskCount`),
+  aucun badge si toutes sont cochées (11/12/2026) ; pendant le glisser d'une tâche, le nombre de toutes ses sous-tâches
+  (`subtaskCount`), qui bougent avec elle. Le chevron décrit toujours le repli avec le total. Tests :
+  `ListEditorStateTest.theBadgeOfAFoldedTask…`, `ListEditorScreenTest.theBadgeOfAFoldedTask…`, image `List_task_folded_light`.
 - Détails (choix, limites) : `archive/app-linux-synchro/11-desktop-editeur-listes.md` ; corrections des listes faites des deux côtés :
   `17c` à `17f`.

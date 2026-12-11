@@ -188,6 +188,7 @@ class ListItemVH(
         boundViewMode = viewMode
         boundIsChild = item.isChild
         boundSubtaskCount = if (item.isChild) 0 else item.children.size
+        boundOpenSubtaskCount = if (item.isChild) 0 else item.children.count { !it.checked }
         boundChecked = item.checked
         this.backgroundColor = backgroundColor
         fold(collapsed, fadeIn)
@@ -410,12 +411,18 @@ class ListItemVH(
     }
 
     /**
-     * Shows, on a task with [subtaskCount] subtasks, the chevron folding or unfolding them, as they
-     * are [folded]: pointing to the task when folded, to its subtasks when unfolded. Without
-     * subtasks, its column stays empty.
+     * Shows, on a task with [subtaskCount] subtasks, [openSubtaskCount] of them not checked, the
+     * chevron folding or unfolding them, as they are [folded]: pointing to the task when folded, to
+     * its subtasks when unfolded. Without subtasks, its column stays empty.
      */
-    fun showFoldSubtasks(subtaskCount: Int, folded: Boolean, animate: Boolean = false) {
+    fun showFoldSubtasks(
+        subtaskCount: Int,
+        openSubtaskCount: Int,
+        folded: Boolean,
+        animate: Boolean = false,
+    ) {
         boundSubtaskCount = subtaskCount
+        boundOpenSubtaskCount = openSubtaskCount
         val show = subtaskCount > 0
         boundFolded = show && folded
         binding.FoldSubtasks.apply {
@@ -464,6 +471,8 @@ class ListItemVH(
     private fun onFocusChanged(hasFocus: Boolean) {
         binding.Delete.visibility = if (hasFocus) VISIBLE else INVISIBLE
         showDragHandle(hasFocus || dragging)
+        // "In progress since" of a subtask, only while it is written
+        updateInProgressSince()
         // Not over the text being written, nor over the delete button
         updateSubtaskBadge()
     }
@@ -481,6 +490,9 @@ class ListItemVH(
 
     /** Number of subtasks of the bound [ListItem]. */
     private var boundSubtaskCount = 0
+
+    /** Number of subtasks of the bound [ListItem] not checked (to do or in progress). */
+    private var boundOpenSubtaskCount = 0
 
     /** Whether the bound [ListItem] is a subtask. */
     var boundIsChild = false
@@ -536,12 +548,14 @@ class ListItemVH(
     }
 
     /**
-     * Shows the folded subtasks of the task: their number on a badge. Folded by the user, not on
-     * the item being written nor on a checked one (its delete button is there).
+     * Shows the folded subtasks of the task: their number on a badge. Folded by the user, those
+     * still to do or in progress (none: no badge), not on the item being written nor on a checked
+     * one (its delete button is there); during a drag, all of them, which move with their task.
      */
     private fun updateSubtaskBadge() {
+        val count = if (dragFolded) boundSubtaskCount else boundOpenSubtaskCount
         val show =
-            boundSubtaskCount > 0 &&
+            count > 0 &&
                 (dragFolded || (boundFolded && !boundChecked && !binding.EditText.hasFocus()))
         if (!show) {
             dragBadge?.visibility = GONE
@@ -550,12 +564,7 @@ class ListItemVH(
         dragBadge().apply {
             val contentColor = context.getContrastFontColor(backgroundColor)
             val surfaceColor = if (lifted) liftedColor() else backgroundColor
-            text =
-                context.resources.getQuantityString(
-                    R.plurals.subtasks_count,
-                    boundSubtaskCount,
-                    boundSubtaskCount,
-                )
+            text = context.resources.getQuantityString(R.plurals.subtasks_count, count, count)
             setTextColor(contentColor)
             // Opaque, so that it stays readable over a long item text
             background =
@@ -779,13 +788,37 @@ class ListItemVH(
         Typeface.create(normalTypeface, IN_PROGRESS_WEIGHT, false)
     }
 
+    /** Whether the bound item is shown in progress ([ListItem.shownInProgressSince]). */
+    private var boundInProgress = false
+
+    /**
+     * "In progress since …" of the bound item, null if not in progress or since an unknown time.
+     */
+    private var boundSince: String? = null
+
+    /**
+     * Shows "In progress since …" under the text of an item in progress: always on a task, on a
+     * subtask only while it is written (decision of 2026-12-11), its row shorter otherwise. The box
+     * says the state to the screen readers, and since when while the line is hidden.
+     */
+    private fun updateInProgressSince() {
+        val since = boundSince
+        val shown = since != null && (!boundIsChild || binding.EditText.hasFocus())
+        binding.InProgressSince.visibility = if (shown) VISIBLE else GONE
+        binding.CheckBox.stateDescription =
+            when {
+                !boundInProgress -> null
+                since != null && !shown -> since
+                else -> binding.root.context.getString(R.string.list_item_in_progress)
+            }
+    }
+
     private fun updateEditText(item: ListItem, position: Int, viewMode: NoteViewMode) {
         val since = item.shownInProgressSince
-        binding.InProgressSince.apply {
-            val text = since?.let { context.inProgressSinceText(it) }
-            this.text = text
-            visibility = if (text != null) VISIBLE else GONE
-        }
+        boundInProgress = since != null
+        boundSince = since?.let { binding.root.context.inProgressSinceText(it) }
+        binding.InProgressSince.text = boundSince
+        updateInProgressSince()
         binding.EditText.apply {
             typeface = if (since != null) inProgressTypeface else normalTypeface
             setText(item.body)
@@ -880,8 +913,6 @@ class ListItemVH(
                     else -> MaterialCheckBox.STATE_UNCHECKED
                 }
             showInProgressBox(inProgress)
-            stateDescription =
-                if (inProgress) context.getString(R.string.list_item_in_progress) else null
             setOnCheckedChangeListener(checkBoxListener)
             contentDescription = "CheckBox$position"
             // Not started ⇄ in progress, checked → not started (the long press vibrates)
@@ -896,6 +927,8 @@ class ListItemVH(
             }
         }
         updateInProgressAction(item)
+        // After its checked state: the state said by the box
+        updateInProgressSince()
     }
 
     /** The defaults of the check box, given back once it no longer shows the half box. */

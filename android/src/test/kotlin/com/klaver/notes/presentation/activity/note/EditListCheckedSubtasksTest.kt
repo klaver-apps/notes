@@ -19,6 +19,7 @@ import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
 import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemRows
 import com.klaver.notes.test.itemsAdapter
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
@@ -187,13 +188,14 @@ class EditListCheckedSubtasksTest {
         assertEquals(View.INVISIBLE, holder(1).binding.FoldSubtasks.visibility)
         assertEquals(View.INVISIBLE, holder(5).binding.FoldSubtasks.visibility)
 
-        // Folded: its subtasks take no room, it shows how many it has
+        // Folded: its subtasks take no room, it shows how many are still to do (Milk, Bread; Eggs
+        // and Butter are checked)
         holder(0).binding.FoldSubtasks.performClick()
         frames()
         (1..4).forEach { assertEquals("subtask $it", 0, height(it)) }
         assertEquals(0f, holder(0).binding.FoldSubtasks.rotation)
         assertEquals(View.VISIBLE, badge().visibility)
-        assertEquals("4 subtasks", badge().text.toString())
+        assertEquals("2 subtasks", badge().text.toString())
         activity.window.decorView.captureRoboImage("$FOLDER/02_task_folded.png")
 
         // "Next" on it: a task after its subtasks, it stays folded
@@ -241,6 +243,56 @@ class EditListCheckedSubtasksTest {
             assertEquals(90f, holder2(0).binding.FoldSubtasks.rotation)
         } finally {
             reopened.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun `the badge of a folded task counts its subtasks still to do, as they change`() {
+        val id = insertList()
+        val controller =
+            Robolectric.buildActivity(
+                    EditListActivity::class.java,
+                    Intent(context, EditListActivity::class.java)
+                        .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id),
+                )
+                .setup()
+        try {
+            val activity = controller.get()
+            val list = activity.findViewById<RecyclerView>(R.id.MainListView)
+            fun row(body: String) =
+                list.itemRows().first { it.binding.EditText.text.toString() == body }
+            fun badge() = row("Market").itemView.findViewById<TextView>(R.id.DragBadge)
+            fun fold() = row("Market").binding.FoldSubtasks.performClick()
+            frames()
+
+            // Milk checked: Bread is left
+            row("Milk").binding.CheckBox.performClick()
+            frames()
+            fold()
+            frames()
+            assertEquals(View.VISIBLE, badge().visibility)
+            assertEquals("1 subtask", badge().text.toString())
+
+            // Milk unchecked by "Undo", the task folded: counted again
+            activity.changeHistory.undo()
+            frames()
+            assertEquals(0f, row("Market").binding.FoldSubtasks.rotation)
+            assertEquals(View.VISIBLE, badge().visibility)
+            assertEquals("2 subtasks", badge().text.toString())
+
+            // All its subtasks checked: no badge
+            fold()
+            frames()
+            row("Milk").binding.CheckBox.performClick()
+            frames()
+            row("Bread").binding.CheckBox.performClick()
+            frames()
+            fold()
+            frames()
+            assertEquals(0f, row("Market").binding.FoldSubtasks.rotation)
+            assertTrue(badge() == null || badge().visibility != View.VISIBLE)
+        } finally {
+            controller.pause().stop().destroy()
         }
     }
 }

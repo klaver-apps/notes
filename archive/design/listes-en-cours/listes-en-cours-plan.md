@@ -20,6 +20,10 @@ seul geste. Le nouvel état se pose par un geste à part, sur Android et sur le 
 
 L'appui long est donc le geste « remettre à zéro » d'un item commencé ou coché, et le seul moyen de passer d'à faire à en cours.
 
+> **Changé le 11/12/2026 (décision de l'utilisateur)** : toucher ou cliquer la case d'un item coché le remet **à faire**
+> (`startedTimestamp = null`), plus jamais en cours, tâche comme sous-tâche (éditeurs d'Android et du PC, widget). La
+> ligne « Coché » du tableau devient « à faire | à faire ». Voir les notes des règles 2 et 6.
+
 ### Affichage et gestes
 
 | | Android | PC |
@@ -34,6 +38,10 @@ L'appui long est donc le geste « remettre à zéro » d'un item commencé ou co
 
 « Depuis » : l'heure si c'est aujourd'hui, « hier », sinon la date courte. Pas de « depuis » quand l'heure est inconnue (import).
 
+> **Changé le 11/12/2026 (décision de l'utilisateur)** : sous une **sous-tâche** en cours, « En cours depuis » ne s'affiche que
+> quand elle a le curseur (Android) ou quand elle a le curseur ou le pointeur (PC) ; une tâche le montre toujours. La case et le
+> gras ne changent pas ; la case dit toujours l'état aux lecteurs d'écran.
+
 ## Règles (les deux côtés, mêmes tests)
 
 1. **Modèle** : un champ `startedTimestamp: Long?` sur l'item. En cours ⇔ `startedTimestamp != null && !checked`. `0` = en cours
@@ -41,6 +49,8 @@ L'appui long est donc le geste « remettre à zéro » d'un item commencé ou co
 2. **Cocher garde l'heure de début** : `startedTimestamp` n'est pas effacé quand on coche (l'item coché n'est pas « en cours »
    puisque `checked` l'emporte). Décocher par la case ramène l'item à « en cours » : `startedTimestamp` gardé s'il existait, sinon
    l'heure du décochage.
+   *11/12/2026, décision de l'utilisateur : décocher par la case remet à faire (`startedTimestamp = null`). Cocher garde
+   toujours l'heure de début.*
 3. **Appui long / clic droit** : à faire → en cours (`startedTimestamp` = maintenant) ; en cours → à faire (`null`) ; coché → à faire
    (`checked = false`, `checkedTimestamp = null`, `startedTimestamp = null`).
 4. **Plusieurs items en cours** à la fois, sans limite.
@@ -56,6 +66,9 @@ L'appui long est donc le geste « remettre à zéro » d'un item commencé ou co
    Exception (décision du 20/11/2026) : une tâche cochée décochée parce qu'on décoche une de ses sous-tâches **par sa case** garde
    son `startedTimestamp` (elle s'affiche en cours par sa sous-tâche, règle 5). Décochée par l'appui long sur une sous-tâche
    cochée, elle passe à faire.
+   *11/12/2026, décision de l'utilisateur : exception supprimée. Tout décochage remet à faire, la case comprise : la sous-tâche
+   décochée par sa case et sa tâche décochée à cause d'elle passent à faire (la tâche reste affichée en cours si une autre de
+   ses sous-tâches l'est, règle 5).*
 7. **Tri** (décision du 20/11/2026) : avec le tri automatique (réglage par défaut), les **sous-tâches en cours remontent en tête
    de leur tâche** (entre elles, leur ordre est gardé), puis les sous-tâches à faire, puis les cochées (la dernière cochée
    d'abord, comme avant) : `sortChildrenByState`, des deux côtés, à chaque changement d'état d'une sous-tâche. Vraie
@@ -68,6 +81,7 @@ L'appui long est donc le geste « remettre à zéro » d'un item commencé ou co
 ## Décisions (20/11/2026, validées par l'utilisateur)
 
 - Décocher par la case → « en cours » ; appui long sur un item en cours → décoché totalement (à faire).
+  *Remplacé le 11/12/2026 (décision de l'utilisateur) : décocher par la case → à faire.*
 - Appui long sur un item **coché** → à faire aussi (règle 3) : un seul geste « remettre à zéro ».
 - Décocher une tâche par la case : elle passe en cours, ses sous-tâches décochées avec elle reviennent à faire (règles 5 et 6).
 - « Tout décocher » et la tâche décochée par la fusion → à faire (règle 6).

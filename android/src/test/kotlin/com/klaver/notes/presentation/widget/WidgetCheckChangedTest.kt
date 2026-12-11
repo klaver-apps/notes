@@ -177,30 +177,29 @@ class WidgetCheckChangedTest {
     private fun items(id: Long) = runBlocking { database.getBaseNoteDao().get(id)!! }.items
 
     @Test
-    fun `unchecking a task in the widget puts it in progress, its subtasks not started`() {
+    fun `unchecking a task in the widget sets it back to to do, its subtasks too`() {
         val id = insert(item("Market", 0, started = 500), item("Milk", 1, true, started = 600))
 
         runBlocking { WidgetProvider.checkItem(database, id, 0, false) }
 
         val (market, milk) = items(id)
         assertEquals(false, market.checked)
-        assertEquals(500L, market.startedTimestamp)
+        assertEquals(null, market.startedTimestamp)
         assertEquals(false, milk.checked)
         assertEquals(null, milk.startedTimestamp)
     }
 
     @Test
-    fun `unchecking a subtask in the widget puts it in progress, its task keeps its start`() {
-        val id = insert(item("Market", 0, started = 500), item("Milk", 1, true))
-        val before = System.currentTimeMillis()
+    fun `unchecking a subtask in the widget sets it and its task back to to do`() {
+        val id = insert(item("Market", 0, started = 500), item("Milk", 1, true, started = 600))
 
         runBlocking { WidgetProvider.checkItem(database, id, 1, false) }
 
         val (market, milk) = items(id)
         assertEquals(false, market.checked)
-        assertEquals(500L, market.startedTimestamp)
-        assertEquals(true, milk.inProgress)
-        assert(milk.startedTimestamp!! >= before)
+        assertEquals(null, market.startedTimestamp)
+        assertEquals(false, milk.checked)
+        assertEquals(null, milk.startedTimestamp)
     }
 
     @Test

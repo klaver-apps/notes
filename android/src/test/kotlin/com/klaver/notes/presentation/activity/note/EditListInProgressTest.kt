@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -168,13 +169,14 @@ class EditListInProgressTest {
             fun holder(position: Int) = list.itemRow(position)!!
             frames()
 
-            // Milk in progress since 9:40: its task Market is shown in progress by it
+            // Milk in progress since 9:40: its task Market is shown in progress by it. A subtask:
+            // "since" only while it is written (decision of 2026-12-11), said by its box meanwhile
             val milk = holder(1)
             assertEquals(MaterialCheckBox.STATE_INDETERMINATE, milk.boxState())
             assertTrue(milk.isBold())
-            assertEquals(context.inProgressSinceText(todayAt940), milk.since())
+            assertNull(milk.since())
             assertEquals(
-                context.getString(R.string.list_item_in_progress),
+                context.inProgressSinceText(todayAt940),
                 milk.binding.CheckBox.stateDescription,
             )
             val market = holder(0)
@@ -189,6 +191,29 @@ class EditListInProgressTest {
             assertEquals(MaterialCheckBox.STATE_INDETERMINATE, holder(4).boxState())
             assertNull(holder(4).since())
             assertTrue(holder(4).isBold())
+
+            // Milk written: "since" under it, its box only says "In progress"; the row is taller,
+            // and so is the note for the scrollbar
+            val height = milk.itemView.height
+            val range = list.computeVerticalScrollRange()
+            milk.binding.EditText.requestFocus()
+            frames()
+            assertEquals(context.inProgressSinceText(todayAt940), holder(1).since())
+            assertEquals(
+                context.getString(R.string.list_item_in_progress),
+                holder(1).binding.CheckBox.stateDescription,
+            )
+            val taller = holder(1).itemView.height
+            assertTrue("$taller > $height", taller > height)
+            assertEquals(range + taller - height, list.computeVerticalScrollRange())
+            // Bread written instead: hidden again, the row and the note as before
+            holder(2).binding.EditText.requestFocus()
+            frames()
+            assertNull(holder(1).since())
+            assertEquals(height, holder(1).itemView.height)
+            assertEquals(range, list.computeVerticalScrollRange())
+            // A task always shows it
+            assertEquals(context.inProgressSinceText(todayAt940), holder(0).since())
         } finally {
             controller.pause().stop().destroy()
         }
@@ -224,11 +249,11 @@ class EditListInProgressTest {
         frames()
         assertEquals(MaterialCheckBox.STATE_CHECKED, checkedHolder("Call the bank").boxState())
 
-        // A touch on a checked item puts it back in progress, since the same time
+        // A touch on a checked item sets it back to to do (decision of 2026-12-11)
         checkedHolder("Call the bank").binding.CheckBox.performClick()
         frames()
-        assertEquals(MaterialCheckBox.STATE_INDETERMINATE, holder("Call the bank").boxState())
-        assertEquals("In progress since yesterday", holder("Call the bank").since())
+        assertEquals(MaterialCheckBox.STATE_UNCHECKED, holder("Call the bank").boxState())
+        assertNull(holder("Call the bank").since())
 
         // A long press on a checked item sets it back to not started
         checkedHolder("Pay the rent").binding.CheckBox.performLongClick()
@@ -253,8 +278,8 @@ class EditListInProgressTest {
             frames()
         }
         val bank = saved().items.first { it.body == "Call the bank" }
-        assertTrue(bank.inProgress)
-        assertEquals(yesterday, bank.startedTimestamp)
+        assertFalse(bank.checked)
+        assertNull(bank.startedTimestamp)
         val rent = saved().items.first { it.body == "Pay the rent" }
         assertTrue(rent.checked)
         assertEquals(500L, rent.startedTimestamp)

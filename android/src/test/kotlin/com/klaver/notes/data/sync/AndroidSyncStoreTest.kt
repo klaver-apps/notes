@@ -732,9 +732,7 @@ class AndroidSyncStoreTest {
                     id: Long,
                     positions: List<Int>,
                     checked: Boolean,
-                    touched: Int?,
-                    keepStarted: Int?,
-                ) = super.updateChecked(id, positions, checked, touched, keepStarted)
+                ) = super.updateChecked(id, positions, checked)
             }
 
         runBlocking { assertTrue(WidgetProvider.checkItem(database, id, 0, true, dao)) }

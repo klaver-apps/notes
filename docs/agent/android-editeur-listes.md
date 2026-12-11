@@ -45,6 +45,16 @@ avec un service d'accessibilité ou d'autofill.
   package-private, avec un type package-private) saute les positions cachées (`ListItemAdapterBase.isHidden` : sous-tâches
   d'une tâche repliée, sous-tâches cochées repliées, sous-tâches repliées pendant le glisser d'une tâche). Avant une
   animation, la « pré-mise en page » reprend ce que la dernière mise en page a sauté (`hiddenBefore`).
+- **Badge d'une tâche repliée** (`ListItemVH.updateSubtaskBadge`) : le nombre de ses sous-tâches non cochées (à faire et
+  en cours), aucun si toutes sont cochées (11/12/2026) ; pendant le glisser (`dragFolded`), le total, toutes bougent avec
+  elle. Une sous-tâche cochée ou décochée sous sa tâche repliée (annuler, synchro, widget) ne fait pas re-lier la ligne de
+  la tâche (le diff ne compare que texte, niveau et case) : le compte arrive par `decorate` (`showFoldSubtasks`), relancé
+  à chaque changement de la liste (`refreshAddSubtask`). Tests : `EditListCheckedSubtasksTest`,
+  `EditListDragTaskTest.while a task is dragged…`.
+- **« En cours depuis » d'une sous-tâche** (`ListItemVH.updateInProgressSince`) : seulement quand son texte a le focus
+  (11/12/2026 ; une tâche le montre toujours) ; caché, la case le dit aux lecteurs d'écran (`stateDescription` « In progress
+  since 9:40 », sinon « In progress »). La ligne change de hauteur au focus : la barre de défilement suit (la mise en page
+  relance `EditorScrollMetrics`), test `EditListInProgressTest`.
 - **Marges** : celles des anciennes listes (8 dp à gauche des items, 4 dp à droite, 4 dp au-dessus des items et des cochés,
   `actionBarSize` à la fin de la note) sont la décoration `EditListActivity.rowsDecoration`, avec la place que le glisser
   ajoute autour des items.

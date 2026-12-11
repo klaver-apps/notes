@@ -600,11 +600,12 @@ class ListManager(
             return
         }
         val wasInProgress = item.inProgress
-        // Unchecked with its box: in progress (its subtasks unchecked with it are not started)
+        // Unchecked with its box: to do, as its subtasks unchecked with it and its task unchecked
+        // because of it (listes-en-cours-plan.md, decision of 2026-12-11)
         if (item.isChild) {
-            changeCheckedChild(position, item, checked, inCheckedList, inProgress = true)
+            changeCheckedChild(position, item, checked, inCheckedList)
         } else {
-            changeCheckedParent(item, checked, changeChildren = true, inProgress = true)
+            changeCheckedParent(item, checked, changeChildren = true)
         }
         stopTaskOf(item, wasInProgress)
         if (pushChange) {
@@ -625,9 +626,9 @@ class ListManager(
         val item = getItem(position, inCheckedList)
         if (item.checked) {
             if (item.isChild) {
-                changeCheckedChild(position, item, false, inCheckedList, inProgress = false)
+                changeCheckedChild(position, item, false, inCheckedList)
             } else {
-                changeCheckedParent(item, false, changeChildren = true, inProgress = false)
+                changeCheckedParent(item, false, changeChildren = true)
             }
         } else {
             val wasInProgress = item.inProgress
@@ -815,13 +816,11 @@ class ListManager(
             nextItemId++,
         )
 
-    /** @param inProgress unchecked, the task is in progress (see [check]), else not started */
     private fun changeCheckedParent(
         parent: ListItem,
         checked: Boolean,
         changeChildren: Boolean,
         items: MutableList<ListItem> = this@ListManager.items,
-        inProgress: Boolean = false,
     ) {
         if (checked) {
             // A parent from unchecked is checked
@@ -835,13 +834,9 @@ class ListManager(
             }
         } else {
             if (preferences.autoSortByCheckedEnabled) {
-                uncheckWithAutoSort(
-                    parent,
-                    uncheckChildren = changeChildren,
-                    inProgress = inProgress,
-                )
+                uncheckWithAutoSort(parent, uncheckChildren = changeChildren)
             } else {
-                parent.check(false, checkChildren = changeChildren, inProgress = inProgress)
+                parent.check(false, checkChildren = changeChildren)
                 if (items == this@ListManager.items) {
                     adapter.notifyListItemChanged(parent.id)
                 }
@@ -854,7 +849,6 @@ class ListManager(
         child: ListItem,
         checked: Boolean,
         inCheckedList: Boolean,
-        inProgress: Boolean,
     ) {
         if (checked) {
             child.checked = true
@@ -866,12 +860,12 @@ class ListManager(
             parent.updateParentChecked()
         } else {
             if (inCheckedList) {
-                uncheckWithAutoSort(child, inProgress = inProgress)
+                uncheckWithAutoSort(child)
             } else {
-                child.uncheck(inProgress)
+                child.uncheck()
                 adapter.notifyItemChanged(position)
                 notifyTaskOf(child)
-                checkParent(child, false, inProgress)
+                checkParent(child, false)
             }
             items.findParent(child)?.let { (_, parent) -> sortSubtasks(parent) }
         }
@@ -966,14 +960,13 @@ class ListManager(
     }
 
     /**
-     * @param inProgress the item is in progress (unchecked with its box), else not started; its
-     *   subtasks unchecked with it and its task unchecked because of it are not started
+     * With auto-sort, unchecks [item]: to do, as its subtasks unchecked with it ([uncheckChildren])
+     * and its task unchecked because of it.
      */
     private fun uncheckWithAutoSort(
         item: ListItem,
         uncheckChildren: Boolean = true,
         items: MutableList<ListItem> = this@ListManager.items,
-        inProgress: Boolean = false,
     ) {
         val inCheckedSection = itemsChecked!!.toMutableList().any { it === item }
         if (!inCheckedSection) {
@@ -981,12 +974,12 @@ class ListManager(
             // moving it would add it twice
             val parent = if (item.isChild) items.findParent(item)?.second else null
             if (parent == null) {
-                item.check(false, uncheckChildren, inProgress)
+                item.check(false, uncheckChildren)
             } else {
-                item.uncheck(inProgress)
-                // Unchecked because of its subtask: shown in progress by it if it is, else not
-                // started
-                if (parent.checked && !inProgress) parent.startedTimestamp = null
+                item.uncheck()
+                // Unchecked because of its subtask: to do (shown in progress while another of its
+                // subtasks is)
+                if (parent.checked) parent.startedTimestamp = null
                 parent.checked = false
             }
             if (items == this@ListManager.items) {
@@ -1000,9 +993,9 @@ class ListManager(
         if (item.isChild) {
             val (_, parent) = itemsChecked!!.findParent(item)!!
             itemsChecked!!.removeWithChildren(parent)
-            parent.findChild(item.id)!!.uncheck(inProgress)
+            parent.findChild(item.id)!!.uncheck()
             parent.checked = false
-            if (!inProgress) parent.startedTimestamp = null
+            parent.startedTimestamp = null
             val (insertPos, count) = addUncheckedGroup(parent, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
@@ -1010,7 +1003,7 @@ class ListManager(
             }
         } else {
             itemsChecked!!.removeWithChildren(item)
-            item.check(false, uncheckChildren, inProgress)
+            item.check(false, uncheckChildren)
             val (insertPos, count) = addUncheckedGroup(item, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
@@ -1063,10 +1056,6 @@ class ListManager(
     }
 
     /**
-     * @param inProgress unchecked because [item] was unchecked with its box: the task keeps when it
-     *   was started (shown in progress by [item]), else it is not started
-     */
-    /**
      * The task of the subtask [item], which was in progress ([wasInProgress]) and no longer is
      * (checked, or back to to do), goes back to to do if none of its subtasks is in progress any
      * more: it was in progress with them.
@@ -1090,12 +1079,15 @@ class ListManager(
         items.findParent(item)?.let { (position, _) -> adapter.notifyItemChanged(position) }
     }
 
-    private fun checkParent(item: ListItem, checked: Boolean, inProgress: Boolean = false) {
+    /**
+     * Checks or unchecks the task of [item]: unchecked, it is to do (see [uncheckWithAutoSort]).
+     */
+    private fun checkParent(item: ListItem, checked: Boolean) {
         val (parentPos, parent) = items.findParent(item)!!
         if (parent.checked != checked) {
             parent.checked = checked
             parent.checkedTimestamp = if (checked) uniqueCurrentMillis() else null
-            if (!checked && !inProgress) parent.startedTimestamp = null
+            if (!checked) parent.startedTimestamp = null
             adapter.notifyItemChanged(parentPos)
         }
     }

@@ -327,8 +327,11 @@ abstract class ListItemAdapterBase(
      */
     private fun decorate(holder: ListItemVH, position: Int, animate: Boolean = false) {
         val item = getItem(position)
+        // Also when only its subtasks changed (checked or unchecked, folded under it): the list
+        // tells of any change of the items, which decorates the rows again
         holder.showFoldSubtasks(
             if (item.isChild) 0 else item.children.size,
+            if (item.isChild) 0 else item.children.count { !it.checked },
             folded = item.collapsed,
             animate = animate,
         )

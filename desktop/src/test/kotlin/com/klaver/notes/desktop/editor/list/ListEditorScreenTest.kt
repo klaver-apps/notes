@@ -147,7 +147,7 @@ class ListEditorScreenTest {
 
     /** The state "in progress" (`design/listes-en-cours-plan.md`): the right click on a box. */
     @Test
-    fun aRightClickOnTheBoxPutsInProgressAClickChecksIt() =
+    fun aRightClickOnTheBoxPutsInProgressAClickChecksItOrSetsItBackToToDo() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val (model, id) = openList(data)
             fun started(body: String) = data.items(id).first { it.body == body }.startedTimestamp
@@ -181,23 +181,74 @@ class ListEditorScreenTest {
             }
             assertEquals(null, stateOf(LIST_CHECKBOX_TAG + ListIds.MARKET))
 
-            // A click on a checked item: in progress; a right click on a checked item: to do
+            // A click on a checked item: to do (decision of 2026-12-11); a right click on a checked
+            // item: to do
             onNodeWithText("3 éléments cochés").performScrollTo().performClick()
             onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.TOMATOES).performScrollTo().performClick()
             waitForIdle()
-            assertEquals("En cours", stateOf(LIST_CHECKBOX_TAG + ListIds.TOMATOES))
+            assertEquals(null, stateOf(LIST_CHECKBOX_TAG + ListIds.TOMATOES))
+            assertFalse(isShown(LIST_IN_PROGRESS_SINCE_TAG + ListIds.TOMATOES))
             onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.COFFEE).performScrollTo()
             onNodeWithTag(LIST_BOX_TAG + ListIds.COFFEE).performMouseInput { rightClick() }
             waitForIdle()
             leave(model)
             val items = data.items(id)
-            assertTrue(items.first { it.body == "Tomates" }.inProgress)
+            val tomatoes = items.first { it.body == "Tomates" }
+            assertFalse(tomatoes.checked)
+            assertNull(tomatoes.startedTimestamp)
             assertTrue(items.first { it.body == "Lait" }.checked)
             assertNull(items.first { it.body == "Marché" }.startedTimestamp)
             val coffee = items.first { it.body == "Café" }
             assertFalse(coffee.checked)
             assertNull(coffee.startedTimestamp)
             assertFalse(items.first { it.body == "Grains" }.checked)
+        }
+
+    /**
+     * "In progress since" of a subtask only while the pointer is over it or it is written (decision
+     * of 2026-12-11); a task always shows it. The box says "En cours" all the same.
+     */
+    @Test
+    fun theLineInProgressSinceOfASubtaskOnlyWhenHoveredOrWritten() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, _) = openList(data)
+            fun stateOf(tag: String) =
+                onNodeWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsProperties.StateDescription)
+            fun height(id: Int) = onNodeWithTag(LIST_ROW_TAG + id).fetchSemanticsNode().size.height
+            fun pointerOn(id: Int) {
+                onNodeWithTag(LIST_ROW_TAG + id).performMouseInput { moveTo(center) }
+                waitForIdle()
+            }
+            val since = LIST_IN_PROGRESS_SINCE_TAG + ListIds.MILK
+
+            onNodeWithTag(LIST_BOX_TAG + ListIds.MILK).performMouseInput { rightClick() }
+            pointerOn(ListIds.BANK)
+            assertFalse(isShown(since))
+            assertEquals("En cours", stateOf(LIST_CHECKBOX_TAG + ListIds.MILK))
+            // Its task, shown in progress by it, always shows the line
+            assertTrue(isShown(LIST_IN_PROGRESS_SINCE_TAG + ListIds.MARKET))
+            val height = height(ListIds.MILK)
+
+            // The pointer over it: the line, the row taller; away: as before
+            pointerOn(ListIds.MILK)
+            assertTrue(isShown(since))
+            assertTrue(height(ListIds.MILK) > height)
+            pointerOn(ListIds.BANK)
+            assertFalse(isShown(since))
+            assertEquals(height, height(ListIds.MILK))
+
+            // Written: the line without the pointer, until another item is written
+            onNodeWithTag(LIST_ITEM_TAG + ListIds.MILK).performClick()
+            pointerOn(ListIds.BANK)
+            assertTrue(isShown(since))
+            onNodeWithTag(LIST_ITEM_TAG + ListIds.BREAD).performClick()
+            pointerOn(ListIds.BANK)
+            assertFalse(isShown(since))
+            assertEquals(height, height(ListIds.MILK))
+            leave(model)
         }
 
     @Test
@@ -451,6 +502,8 @@ class ListEditorScreenTest {
             assertFalse(isShown(LIST_ROW_TAG + ListIds.COMTE))
             assertTrue(isShown(LIST_BADGE_TAG + ListIds.MARKET))
             assertTrue(isShown(LIST_BADGE_TAG + ListIds.CHEESE))
+            // All the subtasks move with their task: the checked ones are counted
+            onNodeWithText("4 sous-tâches").assertExists()
             assertTrue(isShown(LIST_ROW_TAG + ListIds.BANK))
             // Let go where it was: everything unfolds, nothing changes
             onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
@@ -898,14 +951,42 @@ class ListEditorScreenTest {
             onNodeWithText("2 sous-tâches cochées").performClick()
             assertTrue(isShown(LIST_ROW_TAG + ListIds.EGGS))
             assertTrue(isShown(LIST_ROW_TAG + ListIds.BUTTER))
-            // The task folded over its subtasks, kept with the note
+            // The task folded over its subtasks, kept with the note: the badge counts those still
+            // to do or in progress ("Lait", "Pain"), not the checked ones
             onNodeWithTag(LIST_FOLD_TAG + ListIds.MARKET).performClick()
             assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
-            onNodeWithText("4 sous-tâches").assertExists()
+            onNodeWithText("2 sous-tâches").assertExists()
+            onNodeWithText("4 sous-tâches").assertDoesNotExist()
             leave(model)
             waitUntil(timeoutMillis = TIMEOUT) { data.items(id).first().collapsed }
             // The date of a fold only
             assertEquals(2_000L, runBlocking { data.database.note(id) }!!.note.modifiedTimestamp)
+        }
+
+    @Test
+    fun theBadgeOfAFoldedTaskFollowsItsSubtasksStillToDo() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, _) = openList(data)
+            val fold = onNodeWithTag(LIST_FOLD_TAG + ListIds.MARKET)
+            // "Lait" checked: only "Pain" is left
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.MILK).performClick()
+            fold.performClick()
+            waitForIdle()
+            onNodeWithText("1 sous-tâche").assertExists()
+            // Unchecked by "Undo" while the task is folded
+            onNodeWithContentDescription("Annuler (Ctrl+Z)").performClick()
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
+            onNodeWithText("2 sous-tâches").assertExists()
+            // All its subtasks checked: no badge
+            fold.performClick()
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.MILK).performClick()
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.BREAD).performClick()
+            fold.performClick()
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
+            assertFalse(isShown(LIST_BADGE_TAG + ListIds.MARKET))
+            leave(model)
         }
 
     @Test

@@ -1,6 +1,6 @@
 package com.klaver.notes.desktop.editor.list
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ListManagerCheckedTest : ListManagerTestBase() {
@@ -527,7 +527,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `unchecked child is in progress, at the top of its task`() {
+    fun `unchecked child is to do, after the other unchecked children`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(1, true)
         listManager.changeIsChild(2, true)
@@ -537,11 +537,11 @@ class ListManagerCheckedTest : ListManagerTestBase() {
 
         listManager.changeChecked(3, checked = false) // B
 
-        items.assertOrder("A", "B", "D", "C", "E", "F")
+        items.assertOrder("A", "D", "B", "C", "E", "F")
         items.assertOrderValues(0, 1, 2, 3, 4, 5)
-        "A".assertChildren("B", "D", "C")
+        "A".assertChildren("D", "B", "C")
         "B".assertIsNotChecked()
-        assertTrue(findItem { it.body == "B" }!!.inProgress)
+        assertNull(findItem { it.body == "B" }!!.startedTimestamp)
     }
 
     @Test

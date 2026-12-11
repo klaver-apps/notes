@@ -695,9 +695,14 @@ private fun ItemLine(
                     }
                 },
             )
-            // "In progress since 9:40" (not when the time is unknown)
+            // "In progress since 9:40" (not when the time is unknown). Always on a task; on a
+            // subtask only while it is hovered or written (decision of 2026-12-11), its row
+            // shorter otherwise. Not shown on the rows a drag passes over: their height would
+            // change under it (the row dragged keeps it)
+            val showSince = !row.isChild || focused || (hovered && (!dragging || isDragged))
             val since =
                 row.inProgressSince
+                    ?.takeIf { showSince }
                     ?.let { inProgressSince(it, state.now()) }
                     ?.let { since ->
                         when (since) {
@@ -720,9 +725,11 @@ private fun ItemLine(
                 )
             }
         }
-        // Badge: the subtasks folded under a task (by the user, or while a task is dragged)
+        // Badge: the subtasks folded under a task. Folded by the user, those still to do or in
+        // progress (none: no badge); while a task is dragged, all of them, which move with it
+        val badgeCount = if (subtasksFolded) row.subtaskCount else row.openSubtaskCount
         val badge =
-            row.subtaskCount > 0 && (subtasksFolded || (row.collapsed && !row.checked && !focused))
+            badgeCount > 0 && (subtasksFolded || (row.collapsed && !row.checked && !focused))
         if (badge) {
             Box(
                 modifier =
@@ -733,12 +740,7 @@ private fun ItemLine(
                         .testTag(LIST_BADGE_TAG + row.id)
             ) {
                 Text(
-                    text =
-                        pluralStringResource(
-                            Res.plurals.subtasks_count,
-                            row.subtaskCount,
-                            row.subtaskCount,
-                        ),
+                    text = pluralStringResource(Res.plurals.subtasks_count, badgeCount, badgeCount),
                     style = ArdoiseTheme.textStyles.caption,
                     color = colors.ink,
                 )
