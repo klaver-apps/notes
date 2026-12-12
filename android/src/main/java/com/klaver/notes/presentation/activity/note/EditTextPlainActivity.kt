@@ -115,6 +115,10 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
 
     override suspend fun checkSave() {}
 
+    // A text file keeps what is typed as it is: "->" stays "->"
+    override val typesArrows: Boolean
+        get() = false
+
     // A file edited in place: a note is only created when converted to a text note
     override val createsNoteInDatabase: Boolean
         get() = false

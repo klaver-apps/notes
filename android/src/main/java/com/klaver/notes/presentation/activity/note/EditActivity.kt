@@ -1073,8 +1073,15 @@ abstract class EditActivity(private val type: Type) :
 
     abstract fun configureUI()
 
+    /**
+     * Whether the alias of an arrow typed in the title and the text (`->`) becomes its arrow (`→`):
+     * the content of a note, not a file edited as it is.
+     */
+    protected open val typesArrows: Boolean
+        get() = true
+
     open fun setupListeners() {
-        binding.EnterTitle.initHistory(changeHistory) { text ->
+        binding.EnterTitle.initHistory(changeHistory, typedArrows = typesArrows) { text ->
             noteModel.title = text.trim().toString()
         }
         val textMaxLengthFilter = application.textMaxLengthFilter()

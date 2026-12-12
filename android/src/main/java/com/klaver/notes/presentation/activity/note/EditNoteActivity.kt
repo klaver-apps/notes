@@ -102,7 +102,7 @@ open class EditNoteActivity(type: Type) : EditActivity(type) {
 
     override fun setupListeners() {
         super.setupListeners()
-        binding.EnterBody.initHistory(changeHistory) { text ->
+        binding.EnterBody.initHistory(changeHistory, typedArrows = typesArrows) { text ->
             val textChanged = !noteModel.body.toString().contentEquals(text)
             noteModel.body = text
             if (textChanged) {

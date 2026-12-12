@@ -50,15 +50,22 @@ class StylableEditTextWithHistory(context: Context, attrs: AttributeSet) :
     /**
      * If this is called every future text or span change is pushed to [changeHistory].
      *
+     * @param typedArrows whether the alias of an arrow typed (`->`) becomes its arrow (`→`), the
+     *   fields of the content of a note
      * @param updateModel Function that is called when undo/redo of [changeHistory] is triggered *
      */
-    fun initHistory(changeHistory: ChangeHistory, updateModel: (text: Editable) -> Unit) {
+    fun initHistory(
+        changeHistory: ChangeHistory,
+        typedArrows: Boolean = false,
+        updateModel: (text: Editable) -> Unit,
+    ) {
         this.textWatcher?.let { removeTextChangedListener(it) }
         this.changeHistory = changeHistory
         this.updateModel = updateModel
         this.textWatcher =
             createTextWatcherWithHistory(
                 changeHistory,
+                typedArrows,
                 { text, start, count ->
                     clearHighlights()
                     if (count > 1) {

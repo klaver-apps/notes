@@ -77,6 +77,9 @@ touche ou au prochain clic dans l'éditeur (`EditorScrollTest`).
 ./gradlew :desktop:test --tests '*editor*'
 # Onglets : modèle sans interface (EditorTabsTest), fenêtre (EditorTabsScreenTest), synchro (aNoteInATabNotShown…)
 ./gradlew :desktop:test --tests '*EditorTabs*' --tests '*SyncSynchronisationTest.aNote*'
+# Flèches tapées (titre, texte, élément ; annuler, chasse fixe, collage), puis les règles communes de :shared
+./gradlew :desktop:test --tests '*TypedArrows*'
+./gradlew :shared:jvmTest --tests '*TypedArrowsTest*'
 # Règles des dates d'enregistrement (communes, dans :shared, celles de NoteModel d'Android)
 ./gradlew :shared:jvmTest --tests '*NoteEditsTest*'
 ```
@@ -106,6 +109,18 @@ touche ou au prochain clic dans l'éditeur (`EditorScrollTest`).
   onglet : voir [desktop-ecran-principal.md](desktop-ecran-principal.md)). **Échap ne ferme jamais l'onglet** : il ferme la
   recherche ou la rangée des couleurs, sinon sort le clavier du champ (titre, texte, élément : le focus passe à l'éditeur
   lui-même, ce qui est tapé n'entre plus dans la note), sinon le laisse à la fenêtre (sélection, recherche de la colonne).
+- **Flèches tapées** : `->`, `=>`, `<-`, `<->`, `<=>` tapés dans le titre, le texte (note, document) ou un élément d'une liste
+  deviennent `→`, `⇒`, `←`, `↔`, `⇔` dès leur dernier caractère. Règles communes avec Android dans `:shared`
+  (`shared/src/commonMain/.../text/TypedArrows.kt`, `TypedArrowsTest`) : alias le plus long d'abord, `←>` donne `↔` (`<-` est
+  déjà `←` quand `>` arrive), `<=>` donne `⇔` et pas `<⇒`. Seulement un caractère tapé (`TypedArrows.typedAt`) : jamais une
+  composition de la méthode de saisie en cours (`TextFieldValue.composition`), un collage, un texte posé par l'app (version
+  reçue, annuler), ni du texte en chasse fixe ; les autres styles suivent (`afterEdit`). **Collage** : `EditorPane` donne aux
+  champs un presse-papiers qui dit ce qu'ils y lisent (`PasteWatchingClipboard` → `NoteEditorState.pastes`, `EditorPastes`) ;
+  la modification qui insère ce texte est un collage (les champs lisent aussi le presse-papiers à l'ouverture de leur menu
+  contextuel : seule une modification qui insère ce texte-là compte). La flèche est un pas d'« Annuler » à elle
+  (`FieldChange.Kind.OTHER`, `NoteEditorState.arrowChange`) : Ctrl+Z redonne l'alias tapé, le curseur après ; le Ctrl+Z
+  suivant reprend la frappe comme d'habitude. Code : `editor/ArrowTyping.kt` ; tests `TypedArrowsStateTest`,
+  `TypedArrowsScreenTest`.
 - **Focus** : une note neuve commence au **titre** (une liste : son premier élément) ; un onglet **choisi** (clic sur l'onglet,
   Ctrl+Tab, note déjà ouverte rouverte : `EditorTab.takeTextFocusRequest`) donne le focus au **texte** de la note (une liste :
   l'éditeur lui-même) ; une note ouverte depuis une carte ou un lien n'a pas de curseur (l'éditeur a le focus pour ses

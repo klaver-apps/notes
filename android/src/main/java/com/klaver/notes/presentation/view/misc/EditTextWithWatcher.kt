@@ -5,6 +5,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.text.method.KeyListener
 import android.util.AttributeSet
+import android.view.ContentInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.widget.AppCompatEditText
 import com.klaver.notes.presentation.clone
@@ -20,6 +21,23 @@ open class EditTextWithWatcher(context: Context, attrs: AttributeSet) :
 
     /** Whether taking the focus opens the keyboard (not while the list of a note gives it back). */
     var keyboardOnFocus: () -> Boolean = { true }
+
+    /**
+     * Whether the text changing now is received, not typed: a paste, a drop, the text of another
+     * app ("Scan"), all of which go through [onReceiveContent]. The alias of an arrow in it stays
+     * as it is (see `replaceTypedArrow`).
+     */
+    var receivingContent = false
+        private set
+
+    override fun onReceiveContent(payload: ContentInfo): ContentInfo? {
+        receivingContent = true
+        try {
+            return super.onReceiveContent(payload)
+        } finally {
+            receivingContent = false
+        }
+    }
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)

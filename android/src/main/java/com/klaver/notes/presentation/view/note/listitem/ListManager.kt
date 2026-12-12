@@ -573,8 +573,19 @@ class ListManager(
         }
     }
 
-    fun changeText(position: Int, value: EditTextState, pushChange: Boolean = true) {
-        val stateBefore = getState()
+    /**
+     * Changes the text of the item at [position]. [cursorBefore]: where the cursor was before the
+     * change, when the field already shows it elsewhere (the alias of an arrow replaced after it
+     * was typed: undone, the cursor goes back after the alias).
+     */
+    fun changeText(
+        position: Int,
+        value: EditTextState,
+        pushChange: Boolean = true,
+        cursorBefore: Int? = null,
+    ) {
+        val stateBefore =
+            getState().let { state -> cursorBefore?.let { state.copy(cursorPos = it) } ?: state }
         //        if(!pushChange) {
         endSearch?.invoke()
         //        }

@@ -121,6 +121,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
 import com.klaver.notes.presentation.view.misc.highlightableview.HighlightSpan
+import com.klaver.notes.presentation.view.misc.replaceTypedArrow
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
@@ -420,27 +421,38 @@ val Float.dp: Int
  *
  * @param positionGetter Function to determine the current position of the EditText in the list
  *   (e.g. the current absoluteAdapterPosition when using RecyclerViewer.Adapter)
+ * @param typedArrows whether the alias of an arrow typed becomes its arrow ([replaceTypedArrow]),
+ *   as a change of its own
  * @param onTextChanged optional text change handler. Returns whether or not the original change
  *   should be ignored or not.
  */
 fun EditText.createListTextWatcherWithHistory(
     listManager: ListManager,
     positionGetter: () -> Int,
+    typedArrows: Boolean = false,
     onTextChanged: ((text: CharSequence, start: Int, count: Int) -> Boolean)? = null,
 ) =
     object : TextWatcher {
         private var ignoreOriginalChange: Boolean = false
         private lateinit var textBefore: Editable
+        private var selectionBefore = Pair(-1, -1)
+
+        /** The watcher replaces the alias of an arrow: its own change, which it tells itself. */
+        private var replacingArrow = false
 
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+            if (replacingArrow) return
             textBefore = text.clone()
+            selectionBefore = Pair(selectionStart, selectionEnd)
         }
 
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            if (replacingArrow) return
             ignoreOriginalChange = onTextChanged?.invoke(s!!, start, count) ?: false
         }
 
         override fun afterTextChanged(s: Editable?) {
+            if (replacingArrow) return
             val textAfter = s!!.clone()
             if (textAfter.hasNotChanged(textBefore)) {
                 return
@@ -450,37 +462,109 @@ fun EditText.createListTextWatcherWithHistory(
                     positionGetter.invoke(),
                     EditTextState(textAfter, selectionStart),
                 )
+                if (typedArrows) replaceArrow(s)
+            }
+        }
+
+        /** The alias typed becomes its arrow, a change of the item of its own. */
+        private fun replaceArrow(text: Editable) {
+            val cursorTyped = selectionStart
+            replacingArrow = true
+            val replaced =
+                try {
+                    replaceTypedArrow(
+                        { textBefore },
+                        selectionBefore.first,
+                        selectionBefore.second,
+                        text,
+                    )
+                } finally {
+                    replacingArrow = false
+                }
+            if (replaced) {
+                listManager.changeText(
+                    positionGetter.invoke(),
+                    EditTextState(text.clone(), selectionStart),
+                    cursorBefore = cursorTyped,
+                )
             }
         }
     }
 
+/**
+ * Creates the TextWatcher of a field of the editor: every change of its text is pushed to
+ * [changeHistory], and given to [updateModel].
+ *
+ * @param typedArrows whether the alias of an arrow typed becomes its arrow ([replaceTypedArrow]),
+ *   as a change of its own: "Undo" gives back the alias typed
+ */
 fun StylableEditTextWithHistory.createTextWatcherWithHistory(
     changeHistory: ChangeHistory,
+    typedArrows: Boolean = false,
     onTextChanged: ((text: CharSequence, start: Int, count: Int) -> Unit)? = null,
     updateModel: (text: Editable) -> Unit,
 ) =
     object : TextWatcher {
         private lateinit var stateBefore: EditTextState
+        private var selectionEndBefore = -1
+
+        /** The watcher replaces the alias of an arrow: its own change, which it pushes itself. */
+        private var replacingArrow = false
 
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+            if (replacingArrow) return
             stateBefore = EditTextState(getTextClone(), selectionStart)
+            selectionEndBefore = selectionEnd
         }
 
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            if (replacingArrow) return
             onTextChanged?.invoke(s!!, start, count)
         }
 
         override fun afterTextChanged(s: Editable?) {
-            val textAfter = requireNotNull(s, { "afterTextChanged: Editable is null" }).clone()
+            if (replacingArrow) return
+            val text = requireNotNull(s, { "afterTextChanged: Editable is null" })
+            val textAfter = text.clone()
             if (textAfter.hasNotChanged(stateBefore.getEditableText())) {
                 return
             }
             updateModel.invoke(textAfter)
+            val stateAfter = EditTextState(textAfter, selectionStart)
             changeHistory.push(
                 EditTextWithHistoryChange(
                     this@createTextWatcherWithHistory,
                     stateBefore,
-                    EditTextState(textAfter, selectionStart),
+                    stateAfter,
+                    updateModel,
+                )
+            )
+            if (typedArrows) replaceArrow(text, stateAfter)
+        }
+
+        /** The alias typed ([typed]) becomes its arrow, a change of the history of its own. */
+        private fun replaceArrow(text: Editable, typed: EditTextState) {
+            val field = this@createTextWatcherWithHistory
+            replacingArrow = true
+            val replaced =
+                try {
+                    field.replaceTypedArrow(
+                        { stateBefore.getEditableText() },
+                        stateBefore.cursorPos,
+                        selectionEndBefore,
+                        text,
+                    )
+                } finally {
+                    replacingArrow = false
+                }
+            if (!replaced) return
+            val textArrow = text.clone()
+            updateModel.invoke(textArrow)
+            changeHistory.push(
+                EditTextWithHistoryChange(
+                    field,
+                    typed,
+                    EditTextState(textArrow, field.selectionStart),
                     updateModel,
                 )
             )

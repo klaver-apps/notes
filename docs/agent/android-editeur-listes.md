@@ -111,6 +111,30 @@ au lâcher (`ListItemDragCallback`). Avec le recyclage :
   de borne de ce côté (comme `itemsArea` pour une tâche). Bornée par les lignes mises en page, une sous-tâche glissée vers le
   haut ne dépassait pas la première ligne au-dessus de l'écran, et le défilement s'arrêtait (`EditListDragScrollTest`).
 
+## Flèches tapées
+
+`->`, `=>`, `<-`, `<->`, `<=>` tapés deviennent `→`, `⇒`, `←`, `↔`, `⇔` dès leur dernier caractère (règles communes avec le PC :
+`TypedArrows` de `:shared`), dans les items (`createListTextWatcherWithHistory(typedArrows = true)` de `ListItemVH`) comme dans
+le titre et le texte d'une note ou d'un document (`initHistory(typedArrows = typesArrows)` d'`EditActivity` et
+`EditNoteActivity` ; pas l'éditeur de fichiers texte, `EditTextPlainActivity`). Les deux watchers de `UiExtensions.kt`
+remplacent l'alias dans `afterTextChanged` (`view/misc/TypedArrowReplacement.kt`, `replaceTypedArrow`) sous leur propre garde
+`replacingArrow` : jamais retirer puis remettre un `TextWatcher` dans son rappel (`TextView` parcourt sa liste sans la copier,
+le watcher serait rappelé). Puis ils poussent une seconde modification : « Annuler » redonne l'alias tapé, le curseur après
+(pour un item, `ListManager.changeText(cursorBefore = …)` : le champ montre déjà la flèche quand l'état d'avant est lu).
+
+- Seulement un caractère tapé (`TypedArrows.typedAt`, d'après le texte et la sélection d'avant) : pas un texte reçu (collage,
+  glisser, « Scan » : `EditTextWithWatcher.receivingContent`, levé pendant `onReceiveContent`), pas un texte posé par l'app
+  (`setText`, `changeText` : sans watcher), ni en chasse fixe (`TypefaceSpan` « monospace ») ; les autres spans suivent
+  (`SpannableStringBuilder.replace`).
+- **Clavier** : un mot en composition (région de composition de Gboard) qui touche l'alias est terminé
+  (`BaseInputConnection.removeComposingSpans`) et le clavier relancé (`restartInput`, posté après la modification du clavier) ;
+  encore en composition, sa lettre suivante remettrait le mot qu'il a, alias compris. Les tests tapent par l'`InputConnection`
+  (`commitText`, `setComposingText`), pas avec un vrai Gboard : le comportement avec Gboard se vérifie sur le Pixel 7.
+
+```bash
+./gradlew :android:testDebugUnitTest --tests '*TypedArrowsEditorTest*'
+```
+
 ## Mesurer
 
 Builds de debug : sondes `NotesProbe` (logcat, `utils/Probe.kt`) : compteurs `create`, `bind`, `measure list` dans les

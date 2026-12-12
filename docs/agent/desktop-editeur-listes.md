@@ -44,5 +44,11 @@ glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (hist
   aucun badge si toutes sont cochées (11/12/2026) ; pendant le glisser d'une tâche, le nombre de toutes ses sous-tâches
   (`subtaskCount`), qui bougent avec elle. Le chevron décrit toujours le repli avec le total. Tests :
   `ListEditorStateTest.theBadgeOfAFoldedTask…`, `ListEditorScreenTest.theBadgeOfAFoldedTask…`, image `List_task_folded_light`.
+- **Flèches tapées** dans un élément (`->` donne `→`… ; règles et limites : [desktop-editeur](desktop-editeur.md), « Flèches
+  tapées ») : `ListEditorState.onTextChange` pousse la frappe, puis `replaceArrow` un `ListStep` à part (`textKind` OTHER, jamais
+  fusionné avec la frappe) : Ctrl+Z redonne l'alias, le curseur après. Le collage est reconnu par `EditorPastes` (celui de
+  `NoteEditorState`, passé à `ListEditorState`). Android de même (`createListTextWatcherWithHistory(typedArrows = true)`,
+  `ListManager.changeText(cursorBefore)`). Tests : `TypedArrowsStateTest.anAliasTypedInAnItem…`,
+  `TypedArrowsScreenTest.anAliasTypedInAnItem…`, `aPasteKeepsItsAliases`.
 - Détails (choix, limites) : `archive/app-linux-synchro/11-desktop-editeur-listes.md` ; corrections des listes faites des deux côtés :
   `17c` à `17f`.

@@ -28,6 +28,7 @@ import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.dateWithoutMove
 import com.klaver.notes.shared.model.datedForSave
 import com.klaver.notes.shared.model.isSameAs
+import com.klaver.notes.shared.text.ArrowReplacement
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -129,6 +130,9 @@ class NoteEditorState(
 
     val history = EditHistory()
 
+    /** What the fields read from the clipboard: a paste keeps its aliases of arrows. */
+    val pastes = EditorPastes()
+
     /** The note in the database the editor's note comes from; `null` for a new note. */
     private var base: Note? = if (id != null) initial else null
 
@@ -191,6 +195,7 @@ class NoteEditorState(
             onItemsChanged = ::itemsChanged,
             onSeal = history::seal,
             onEndSearch = { if (searchQuery != null) closeSearch() },
+            pastes = pastes,
         )
 
     /** The items of the list changed: the note follows them. */
@@ -201,7 +206,10 @@ class NoteEditorState(
 
     // --- The text fields ---
 
-    /** The title field changed (typing, paste, cut, selection). */
+    /**
+     * The title field changed (typing, paste, cut, selection). The alias of an arrow typed becomes
+     * its arrow, a step of "Undo" of its own.
+     */
     fun onTitleChange(value: TextFieldValue) {
         val old = title
         if (value.text == old.text) {
@@ -209,6 +217,7 @@ class NoteEditorState(
             title = value
             return
         }
+        val pasted = pastes.take()
         val typed =
             detectEdit(
                 old.text,
@@ -236,11 +245,18 @@ class NoteEditorState(
             )
         )
         title = newValue
-        note = note.copy(title = newValue.text.trim())
+        typedArrow(old, newValue, pasted)?.let { arrow ->
+            history.push(arrowChange(EditorField.TITLE, newValue, arrow, emptyList(), emptyList()))
+            title = newValue.withArrow(arrow)
+        }
+        note = note.copy(title = title.text.trim())
         changed()
     }
 
-    /** The text field changed (typing, paste, cut, selection, composition of a character). */
+    /**
+     * The text field changed (typing, paste, cut, selection, composition of a character). The alias
+     * of an arrow typed becomes its arrow, a step of "Undo" of its own; not in monospace text.
+     */
     fun onBodyChange(value: TextFieldValue) {
         val old = body
         if (value.text == old.text) {
@@ -248,6 +264,7 @@ class NoteEditorState(
             body = value
             return
         }
+        val pasted = pastes.take()
         val typed =
             detectEdit(
                 old.text,
@@ -275,8 +292,39 @@ class NoteEditorState(
             )
         )
         setBody(newValue, newRuns)
+        typedArrow(old, newValue, pasted)
+            ?.takeUnless { newRuns.hasFormat(it.start, it.end, TextFormat.MONOSPACE) }
+            ?.let { arrow ->
+                val arrowRuns = newRuns.afterEdit(TextEdit(arrow.start, arrow.end, arrow.arrow))
+                history.push(arrowChange(EditorField.BODY, newValue, arrow, newRuns, arrowRuns))
+                setBody(newValue.withArrow(arrow), arrowRuns)
+            }
         changed()
     }
+
+    /**
+     * The step of "Undo" of [arrow] put in place of its alias in [value] of [field]: undone, the
+     * alias typed comes back, the cursor after it. Never one step with the typing before or after.
+     */
+    private fun arrowChange(
+        field: EditorField,
+        value: TextFieldValue,
+        arrow: ArrowReplacement,
+        runsBefore: List<StyleRun>,
+        runsAfter: List<StyleRun>,
+    ) =
+        FieldChange(
+            field,
+            arrow.start,
+            value.text.substring(arrow.start, arrow.end),
+            arrow.arrow,
+            runsBefore,
+            runsAfter,
+            value.selection,
+            TextRange(arrow.start + arrow.arrow.length),
+            FieldChange.Kind.OTHER,
+            clock(),
+        )
 
     /**
      * The formatting of text pasted at [edit]: the formatting it had when it was copied in an

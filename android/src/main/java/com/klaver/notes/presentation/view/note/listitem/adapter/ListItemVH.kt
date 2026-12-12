@@ -98,6 +98,7 @@ class ListItemVH(
                 createListTextWatcherWithHistory(
                     listManager,
                     this@ListItemVH::getAdapterPosition,
+                    typedArrows = true,
                 ) { text, start, count ->
                     if (count > 1) {
                         checkListPasted(text, start, count, this)

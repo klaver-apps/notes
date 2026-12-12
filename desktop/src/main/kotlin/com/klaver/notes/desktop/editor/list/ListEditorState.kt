@@ -9,13 +9,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.klaver.notes.desktop.editor.EditorPastes
 import com.klaver.notes.desktop.editor.FieldChange
 import com.klaver.notes.desktop.editor.ListStep
 import com.klaver.notes.desktop.editor.detectEdit
 import com.klaver.notes.desktop.editor.following
 import com.klaver.notes.desktop.editor.occurrencesOf
+import com.klaver.notes.desktop.editor.typedArrow
+import com.klaver.notes.desktop.editor.withArrow
 import com.klaver.notes.shared.model.MAX_NOTE_TEXT_LENGTH
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.text.ArrowReplacement
 
 /** A request to give the focus to the item [id], its cursor at [cursor] (`null`: at its end). */
 @Immutable data class ItemFocusRequest(val id: Int, val cursor: Int?, val serial: Int)
@@ -92,6 +96,8 @@ class ListEditorState(
     private val onItemsChanged: () -> Unit = {},
     private val onSeal: () -> Unit = {},
     private val onEndSearch: () -> Unit = {},
+    /** What the fields read from the clipboard: a paste keeps its aliases of arrows. */
+    private val pastes: EditorPastes = EditorPastes(),
 ) : ListFocus {
     private var lastTime = 0L
 
@@ -377,7 +383,10 @@ class ListEditorState(
 
     // --- Changes of the items ---
 
-    /** The text field of the item [id] changed (typing, paste, selection). */
+    /**
+     * The text field of the item [id] changed (typing, paste, selection). The alias of an arrow
+     * typed becomes its arrow, a step of "Undo" of its own (as Android, `ListManager.changeText`).
+     */
     fun onTextChange(id: Int, value: TextFieldValue) {
         val position = manager.items.indexOfFirst { it.id == id }
         val old = fields[id] ?: TextFieldValue(bodyOf(id).orEmpty())
@@ -387,6 +396,7 @@ class ListEditorState(
             fields[id] = value
             return
         }
+        val pasted = pastes.take()
         val edit =
             detectEdit(
                 old.text,
@@ -426,7 +436,37 @@ class ListEditorState(
                 inserted = inserted,
             )
         )
+        typedArrow(old, newValue, pasted)?.let { arrow ->
+            replaceArrow(position, id, newValue, arrow)
+        }
         refresh()
+    }
+
+    /**
+     * [arrow] in place of its alias just typed in [value], the text of the item [id] at [position]:
+     * a step of its own, which gives back the alias typed, the cursor after it.
+     */
+    private fun replaceArrow(
+        position: Int,
+        id: Int,
+        value: TextFieldValue,
+        arrow: ArrowReplacement,
+    ) {
+        val before = manager.getState()
+        val withArrow = value.withArrow(arrow)
+        manager.changeText(position, withArrow.text, pushChange = false)
+        fields[id] = withArrow
+        onStep(
+            ListStep(
+                ListChangeKind.TEXT,
+                before,
+                manager.getState(),
+                clock(),
+                itemId = id,
+                textKind = FieldChange.Kind.OTHER,
+                inserted = arrow.arrow,
+            )
+        )
     }
 
     /**
