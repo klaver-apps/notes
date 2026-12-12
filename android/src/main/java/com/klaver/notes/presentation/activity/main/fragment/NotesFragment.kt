@@ -18,10 +18,14 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedListAdapterCallback
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.klaver.commons.extensions.showUndoSnackbar
+import com.klaver.commons.helpers.ArdoiseColor
+import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.databinding.FragmentNotesBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditActivity
@@ -43,6 +47,8 @@ import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
+import com.klaver.notes.presentation.view.misc.ListScrollHelper
+import com.klaver.notes.presentation.view.misc.ListScrollMetrics
 import com.klaver.notes.presentation.view.misc.SkippableItemAnimator
 import com.klaver.notes.presentation.view.misc.StableStaggeredGridLayoutManager
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
@@ -130,7 +136,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         binding?.setEmptyState(getBackground(), getEmptyTitle(), getEmptyMessage())
 
         setupAdapter()
-        binding?.MainListView?.addFastScroll()
+        setupFastScroll()
         setupRecyclerView()
         setupObserver()
 
@@ -396,6 +402,58 @@ abstract class NotesFragment : Fragment(), ItemListener {
         }
     }
 
+    /**
+     * The discreet fast scroller of the editor: steady thumb and continuous drag, the height of the
+     * list estimated from the cards seen (see [ListScrollHelper]). The estimates of the layout
+     * managers, read by the scroller of RecyclerView, made the thumb jump back and forth with the
+     * heights of the cards on screen. Only a touch on the thumb drags it.
+     */
+    private fun setupFastScroll() {
+        val list = binding?.MainListView ?: return
+        val context = requireContext()
+        val metrics = ListScrollMetrics().apply { rows = scrollRows }
+        list.addFastScroll(
+            context,
+            context.getArdoiseColor(ArdoiseColor.INK_SECONDARY),
+            ListScrollHelper(list, metrics, grabsThumbOnly = true),
+        )
+    }
+
+    /**
+     * Identity of the rows of the list, by which a card keeps its height as it moves (a note edited
+     * goes to the top), see [ListScrollMetrics]: the note, and its type for the estimate of the
+     * cards not seen; the section headers span the columns of the grid.
+     */
+    private val scrollRows =
+        object : ListScrollMetrics.Rows {
+            private fun itemAt(position: Int): Item? =
+                notesAdapter?.takeIf { position < it.itemCount }?.getItem(position)
+
+            override fun keyOf(position: Int): Long =
+                when (val item = itemAt(position)) {
+                    is BaseNote ->
+                        ListScrollMetrics.key(
+                            if (useReminderRows()) ROW_REMINDER
+                            else
+                                when (item.type) {
+                                    Type.NOTE -> ROW_NOTE
+                                    Type.LIST -> ROW_LIST
+                                    Type.DOCUMENT -> ROW_DOCUMENT
+                                },
+                            item.id,
+                        )
+                    is Header ->
+                        ListScrollMetrics.key(
+                            ROW_HEADER,
+                            item.section?.ordinal ?: item.label.hashCode(),
+                        )
+                    null -> ListScrollMetrics.key(ROW_HEADER, position)
+                }
+
+            override fun isFullSpan(position: Int) =
+                useReminderRows() || itemAt(position) !is BaseNote
+        }
+
     protected open fun notesAdapterSortCallback():
         (BaseNoteAdapter) -> SortedListAdapterCallback<Item> = { adapter ->
         model.preferences.notesSorting.value.createCallback(adapter)
@@ -565,6 +623,13 @@ abstract class NotesFragment : Fragment(), ItemListener {
         private const val EXTRA_SCROLL_OFFSET = "notallyx.intent.extra.SCROLL_OFFSET"
         private const val ENTER_POSTPONE_TIMEOUT_MS = 300L
         private const val RETURN_TRANSITION_MS = 500L
+
+        /** Kinds of the rows of the list, see [scrollRows]. */
+        private const val ROW_HEADER = 0
+        private const val ROW_NOTE = 1
+        private const val ROW_LIST = 2
+        private const val ROW_DOCUMENT = 3
+        private const val ROW_REMINDER = 4
     }
 }
 

@@ -1334,10 +1334,10 @@ fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()
 }
 
 /**
- * Adds the discreet fast scroller (same thumb as the notes list, see [ScrollThumbDrawable]) in
- * [colorInt], following this view with [viewHelper] (the helper of the library for its type by
- * default). Called again when the color changes: the existing thumb is recolored instead of
- * stacking a new scroller.
+ * Adds the discreet fast scroller (see [ScrollThumbDrawable]) in [colorInt], following this view
+ * with [viewHelper] (the helper of the library for its type by default; the lists of notes and of
+ * the list editor: [com.klaver.notes.presentation.view.misc.ListScrollHelper]). Called again when
+ * the color changes: the existing thumb is recolored instead of stacking a new scroller.
  */
 fun ViewGroup.addFastScroll(
     context: Context,
@@ -1363,7 +1363,12 @@ fun ViewGroup.addFastScroll(
         .build()
 }
 
-/** Adds the discreet fast scroller of the notes lists, see [ScrollThumbDrawable]. */
+/**
+ * Adds the fast scroller of RecyclerView with the discreet thumb (see [ScrollThumbDrawable]), to
+ * the list of labels: its rows all have the same height, the estimates of its layout manager hold.
+ * The lists of notes, of cards of very different heights, have the one of the editor (see
+ * [com.klaver.notes.presentation.view.misc.ListScrollHelper]).
+ */
 fun RecyclerView.addFastScroll() {
     fun thumb() = ScrollThumbDrawable(context).also { it.host = this }
     fun track() = ContextCompat.getDrawable(context, R.drawable.scroll_track)!!

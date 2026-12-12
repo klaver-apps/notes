@@ -73,25 +73,65 @@ La liste ne met en page que les lignes à l'écran : la hauteur de la note n'est
 changeaient avec les lignes à l'écran : le pouce sautait en arrière quand l'en-tête de la note ou une ligne longue entrait ou
 sortait, n'arrivait pas en bas avec une tâche repliée, et tiré, emmenait la liste par sauts de position.
 
-- **Hauteur de la note** (`view/misc/EditorScrollMetrics`, appelé par `computeVerticalScrollOffset/Range/Extent` d'
-  `EditorLayoutManager`) : chaque ligne mise en page garde sa hauteur, par identité (`EditListActivity.rowKey` : sorte de
-  ligne et `id` de l'item ; elle suit l'item déplacé, coché, replié) ; une ligne jamais vue vaut la moyenne des lignes vues de
-  sa sorte (items, cochés, en-tête...) ; un item replié vaut 0. Juste en haut, en bas, et partout une fois toutes les lignes
-  vues ; mémoire perdue si la largeur change. `canScrollVertically` en dépend aussi.
-- **Pouce** (`view/misc/EditorListScrollHelper`, `FastScroller.ViewHelper` de `me.zhanghai.android.fastscroll`) : quand la
-  liste défile (`EditorLayoutManager.getScrolled`), le pouce avance de sa part du chemin restant jusqu'au bout (ou jusqu'en
-  haut) selon l'estimation du moment : il avance toujours dans le sens du défilement, sans saut, et arrive au bout avec la note,
-  même quand l'estimation se corrige en route. Sans défilement (repli, item coché, ajout), il bouge d'autant que l'estimation.
-  Sa taille est fixe (48 dp, `ScrollThumbDrawable`).
+Le même code sert aux listes de notes de l'accueil (section suivante) : `view/misc/ListScrollMetrics` et
+`view/misc/ListScrollHelper` (anciens `EditorScrollMetrics` et `EditorListScrollHelper`).
+
+- **Hauteur de la note** (`ListScrollMetrics`, appelé par `computeVerticalScrollOffset/Range/Extent` d'
+  `EditorLayoutManager`, qui le donne au pouce par `getScrollMetrics`) : chaque ligne mise en page garde sa hauteur, par
+  identité (`EditListActivity.rowKey` : sorte de ligne et `id` de l'item ; elle suit l'item déplacé, coché, replié) ; une
+  ligne jamais vue vaut la moyenne des lignes vues de sa sorte (items, cochés, en-tête...) ; un item replié vaut 0. Juste en
+  haut (0), en bas, et partout une fois toutes les lignes vues ; mémoire perdue si la largeur change. `canScrollVertically`
+  en dépend aussi.
+- **Pouce** (`ListScrollHelper`, `FastScroller.ViewHelper` de `me.zhanghai.android.fastscroll`) : quand la liste défile, le
+  pouce avance de sa part du chemin restant jusqu'au bout (ou jusqu'en haut) selon l'estimation du moment : il avance
+  toujours dans le sens du défilement, sans saut, et arrive au bout avec la note, même quand l'estimation se corrige en route.
+  Sans défilement (repli, item coché, ajout), il bouge d'autant que l'estimation. Sa taille est fixe (48 dp,
+  `ScrollThumbDrawable`). Les pixels défilés sont comptés dans l'écouteur de défilement donné au fast scroller, juste avant
+  qu'il demande où est le pouce : `RecyclerView` appelle ses écouteurs du dernier ajouté au premier, un écouteur ajouté
+  avant passerait après (le pouce reculait).
 - **Pouce tiré** (`scrollTo`) : à moins de deux écrans, la liste défile de la part du chemin restant que le doigt a parcourue
   (`scrollBy` : lignes intermédiaires mises en page, mouvement continu) ; plus loin, saut à la ligne que l'estimation place là
-  (`EditorLayoutManager.scrollToOffset`). Le pouce reste sous le doigt (`jumpedAtLayout` après un saut).
+  (`ListScrollMetrics.rowAt`, `scrollToPositionWithOffset`). Tiré au bout de sa piste, la liste va à son bout quoi que dise
+  l'estimation (`scrollToEnd`, ou `scrollToPosition` de la dernière ligne pour un saut). Le pouce reste sous le doigt
+  (`jumped` jusqu'à la mise en page après un saut).
 - **Limite connue** : tant que des lignes n'ont pas été vues, la position du pouce est une estimation (le saut lointain peut
   tomber à quelques pour cent de la place réelle, la hauteur estimée se corrige en début de défilement d'une liste aux lignes
   très inégales) ; le pouce reste continu.
 
 ```bash
 ./gradlew :android:testDebugUnitTest --tests '*EditListScrollbarTest*'
+```
+
+### Accueil (listes de notes)
+
+Les listes de notes (`NotesFragment` : onglets Notes, Listes, Documents de l'accueil et notes masquées, archives,
+corbeille, libellés, recherche, rappels) ont la même barre (`NotesFragment.setupFastScroll`), en liste
+(`LinearLayoutManager`) comme en grille (`StableStaggeredGridLayoutManager(2)`). Avant (12/2026), elles avaient le fast
+scroller de `RecyclerView` (`RecyclerView.addFastScroll`, `FastScrollerAccess.kt`, gardé pour la liste des libellés, aux
+lignes de même hauteur) : il lisait les estimations des layout managers, le pouce reculait quand une carte haute entrait ou
+sortait, sa taille changeait avec, et tiré en bas de la grille il ne bougeait plus (décalage estimé plus grand que la plage
+estimée).
+
+- **Identité des cartes** (`NotesFragment.scrollRows`) : la note (`id`), la sorte selon son type (note, liste, document : la
+  moyenne des cartes non vues est celle de leur type), en-têtes de section (épinglées...) et lignes de rappel à part ; les
+  en-têtes et les lignes de rappel couvrent les deux colonnes de la grille (`Rows.isFullSpan`).
+- **Grille** : les cartes sont placées comme la grille les place depuis le haut (chacune dans la colonne la plus courte,
+  les en-têtes sous la plus longue), ce qui donne le haut de chaque carte dans le contenu. Le décalage est la moyenne, sur
+  les colonnes, de celui que donne la première carte à l'écran de chaque colonne ; la hauteur du contenu part des vraies
+  fins des colonnes mises en page, les cartes suivantes placées après elles. Ainsi juste en haut et en bas même si la grille
+  a placé ses cartes autrement que depuis le haut (après un saut, une carte modifiée qui garde sa colonne). Plutôt que la
+  somme des hauteurs divisée par deux : une colonne peut finir bien plus bas que l'autre.
+- **Toucher** (`grabsThumbOnly`) : seul un appui sur le pouce affiché le tire, comme avant ; ailleurs le long du bord, le
+  doigt fait défiler la liste (le fast scroller de la bibliothèque prend sinon tout geste vertical parti à moins de 48 dp du
+  bord et y emmène la liste). L'éditeur garde le comportement de la bibliothèque.
+- **Aspect** : même pouce discret (`ScrollThumbDrawable`, `INK_SECONDARY`, élargi et foncé quand on le tient, piste
+  transparente, caché quand la liste ne défile pas, affiché au défilement puis effacé après 1,5 s) ; sa hauteur est fixe
+  (48 dp, comme dans l'éditeur) au lieu d'être proportionnelle à la hauteur estimée (qui changeait avec elle).
+- Rien d'autre de l'accueil ne lisait le fast scroller de `RecyclerView` : le repli de l'en-tête lit
+  `canScrollVertically`, qui reste celui des layout managers (`NotesFragment` ne change pas leurs estimations).
+
+```bash
+./gradlew :android:testDebugUnitTest --tests '*HomeScrollbarTest*'   # liste et grille : défilement, fling, pouce tiré
 ```
 
 ## Glisser

@@ -29,8 +29,8 @@ import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setCompoundDrawableTint
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showKeyboardOnFocusedItem
-import com.klaver.notes.presentation.view.misc.EditorListScrollHelper
-import com.klaver.notes.presentation.view.misc.EditorScrollMetrics
+import com.klaver.notes.presentation.view.misc.ListScrollHelper
+import com.klaver.notes.presentation.view.misc.ListScrollMetrics
 import com.klaver.notes.presentation.view.misc.ViewRowAdapter
 import com.klaver.notes.presentation.view.note.action.MoreListBottomSheet
 import com.klaver.notes.presentation.view.note.listitem.HighlightText
@@ -283,23 +283,22 @@ class EditListActivity : EditActivity(Type.LIST) {
 
     /**
      * Identity of the row at [position] of the list, by which it keeps its height as it moves (an
-     * item checked, folded, dragged...), see [EditorScrollMetrics]: its kind, and the id of its
-     * item.
+     * item checked, folded, dragged...), see [ListScrollMetrics]: its kind, and the id of its item.
      */
     private fun rowKey(position: Int): Long {
-        val rows = rows ?: return EditorScrollMetrics.key(ROW_HEADER, position)
+        val rows = rows ?: return ListScrollMetrics.key(ROW_HEADER, position)
         if (position < 0 || position >= rows.itemCount) {
-            return EditorScrollMetrics.key(ROW_HEADER, position)
+            return ListScrollMetrics.key(ROW_HEADER, position)
         }
         val part = rows.getWrappedAdapterAndPosition(position)
         return when {
             part.first === adapter ->
-                EditorScrollMetrics.key(ROW_ITEM, adapter!!.currentList[part.second].id)
+                ListScrollMetrics.key(ROW_ITEM, adapter!!.currentList[part.second].id)
             part.first === adapterChecked ->
-                EditorScrollMetrics.key(ROW_CHECKED_ITEM, itemsChecked!![part.second].id)
-            part.first === footerRow -> EditorScrollMetrics.key(ROW_FOOTER, 0)
-            part.first === audioRow -> EditorScrollMetrics.key(ROW_AUDIO, 0)
-            else -> EditorScrollMetrics.key(ROW_HEADER, 0)
+                ListScrollMetrics.key(ROW_CHECKED_ITEM, itemsChecked!![part.second].id)
+            part.first === footerRow -> ListScrollMetrics.key(ROW_FOOTER, 0)
+            part.first === audioRow -> ListScrollMetrics.key(ROW_AUDIO, 0)
+            else -> ListScrollMetrics.key(ROW_HEADER, 0)
         }
     }
 
@@ -624,8 +623,13 @@ class EditListActivity : EditActivity(Type.LIST) {
         }
     }
 
-    /** How the fast scroller follows and scrolls the list, see [EditorListScrollHelper]. */
-    internal val scrollHelper by lazy { EditorListScrollHelper(binding.MainListView) }
+    /** How the fast scroller follows and scrolls the list, see [ListScrollHelper]. */
+    internal val scrollHelper by lazy {
+        ListScrollHelper(
+            binding.MainListView,
+            (binding.MainListView.layoutManager as EditorLayoutManager).scrollMetrics,
+        )
+    }
 
     override fun setColor() {
         super.setColor()

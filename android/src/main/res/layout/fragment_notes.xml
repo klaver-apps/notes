@@ -90,7 +90,8 @@
         android:paddingTop="@dimen/ardoise_space_2"
         android:paddingEnd="@dimen/ardoise_space_3"
         android:paddingBottom="@dimen/fab_clearance">
-        <!-- Fast scroller added in code, see RecyclerView.addFastScroll() -->
+        <!-- Fast scroller added in code: NotesFragment.setupFastScroll(), and RecyclerView.addFastScroll()
+             for the labels -->
         <requestFocus />
     </androidx.recyclerview.widget.RecyclerView>
 
