@@ -946,6 +946,7 @@
     <string name="desktop_sync_status_check">À vérifier</string>
     <string name="desktop_sync_status_unavailable">Indisponible</string>
     <string name="desktop_sync_status_update">À mettre à jour</string>
+    <string name="desktop_sync_last_sync_short">Dernière synchro : %1$s</string>
     <string name="desktop_sync_update_notes_on_this_computer">Mettez à jour Notes sur ce PC</string>
     <string name="desktop_section">Bureau</string>
     <string name="desktop_run_in_background">Continuer après la fermeture de la fenêtre</string>

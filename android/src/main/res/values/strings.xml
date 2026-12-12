@@ -946,6 +946,7 @@
     <string name="desktop_sync_status_check">To check</string>
     <string name="desktop_sync_status_unavailable">Unavailable</string>
     <string name="desktop_sync_status_update">To update</string>
+    <string name="desktop_sync_last_sync_short">Last sync: %1$s</string>
     <string name="desktop_sync_update_notes_on_this_computer">Update Notes on this computer</string>
     <string name="desktop_section">Desktop</string>
     <string name="desktop_run_in_background">Keep running after closing the window</string>

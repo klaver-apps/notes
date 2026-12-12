@@ -51,6 +51,7 @@ import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_fold_labels
 import com.klaver.notes.desktop.resources.desktop_open_tabs
+import com.klaver.notes.desktop.resources.desktop_sync_last_sync_short
 import com.klaver.notes.desktop.resources.desktop_sync_status_check
 import com.klaver.notes.desktop.resources.desktop_sync_status_unavailable
 import com.klaver.notes.desktop.resources.desktop_sync_status_update
@@ -67,7 +68,6 @@ import com.klaver.notes.desktop.resources.reminders
 import com.klaver.notes.desktop.resources.rename
 import com.klaver.notes.desktop.resources.settings
 import com.klaver.notes.desktop.resources.sync_devices
-import com.klaver.notes.desktop.resources.sync_last_sync
 import com.klaver.notes.desktop.resources.sync_not_connected
 import com.klaver.notes.desktop.resources.sync_progress
 import com.klaver.notes.desktop.resources.sync_status_synced
@@ -360,13 +360,11 @@ fun NavigationMenu(
                     val today =
                         rememberToday(model.clock, active = devices.any { it.showsLastSync() })
                     devices.forEach { device ->
-                        val status = deviceShortStatus(device, today)
                         ArdoiseDeviceRow(
                             text = device.name,
                             icon = ArdoiseIcons.Mobile,
                             onClick = openDevices,
-                            state = status.text,
-                            stateDescription = status.description,
+                            state = deviceShortStatus(device, today),
                             warning = device.problem?.isVersion == true,
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICE_PREFIX + device.id),
@@ -484,12 +482,6 @@ private fun NavGroup(
 /** The count of a row, none when there is nothing (as the tabs of Android). */
 private fun countText(count: Int?): String? = count?.takeIf { it > 0 }?.toString()
 
-/**
- * What the row of a device in the menu says of its state: [text] on the row, and [description] in
- * full for a screen reader when [text] alone would not be understood (a time).
- */
-internal class DeviceStatus(val text: String, val description: String? = null)
-
 /** Whether the row of [this] device says when it last synchronised (see [deviceShortStatus]). */
 internal fun DeviceRow.showsLastSync(): Boolean = problem == null && !connected && lastSync != null
 
@@ -497,29 +489,27 @@ internal fun DeviceRow.showsLastSync(): Boolean = problem == null && !connected 
  * Where the synchronisation with [device] stands, in a word for its row of the menu, from the same
  * state as the screen of the devices and the system tray: up to date, synchronising (how far it is
  * over all the two devices exchange, a bar under the row with it: C1 of 21f), when it last
- * synchronised while it is not connected (the time alone if it was [today], else the date without
- * its year; "Not connected" if it never did), an app to update (in `warning`, C4 of 21e: said while
- * the phone tries again), or a problem to look at on the screen of the devices (a synchronisation
- * cut short). It follows the state as it changes.
+ * synchronised while it is not connected ("Last sync: 14:32", the time if it was [today], else the
+ * date without its year; "Not connected" if it never did), an app to update (in `warning`, C4 of
+ * 21e: said while the phone tries again), or a problem to look at on the screen of the devices (a
+ * synchronisation cut short). It follows the state as it changes.
  */
 @Composable
-internal fun deviceShortStatus(device: DeviceRow, today: LocalDate): DeviceStatus {
-    val text =
-        when {
-            device.problem?.isVersion == true ->
-                stringResource(Res.string.desktop_sync_status_update)
-            device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
-            syncingAmount(device) != null ->
-                formatPercent((checkNotNull(syncingAmount(device)).fraction * PERCENT).toInt())
-            device.connected -> stringResource(Res.string.sync_status_syncing)
-            device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
-            device.showsLastSync() -> formatLastSyncShort(checkNotNull(device.lastSync), today)
-            else -> stringResource(Res.string.sync_not_connected)
-        }
-    val description =
-        if (device.showsLastSync()) stringResource(Res.string.sync_last_sync, text) else null
-    return DeviceStatus(text, description)
-}
+internal fun deviceShortStatus(device: DeviceRow, today: LocalDate): String =
+    when {
+        device.problem?.isVersion == true -> stringResource(Res.string.desktop_sync_status_update)
+        device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+        syncingAmount(device) != null ->
+            formatPercent((checkNotNull(syncingAmount(device)).fraction * PERCENT).toInt())
+        device.connected -> stringResource(Res.string.sync_status_syncing)
+        device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
+        device.showsLastSync() ->
+            stringResource(
+                Res.string.desktop_sync_last_sync_short,
+                formatLastSyncShort(checkNotNull(device.lastSync), today),
+            )
+        else -> stringResource(Res.string.sync_not_connected)
+    }
 
 /**
  * The day of today, read again every minute while [active] (a row of the menu says a time that

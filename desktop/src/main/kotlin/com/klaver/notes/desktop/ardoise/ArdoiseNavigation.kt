@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -144,9 +143,7 @@ fun ArdoiseNavRow(
  * "Device" row at the bottom of the menu (`.nav.dev`): small icon, secondary text, [state] ("Up to
  * date") on the right in caption. A single click, without a selected state: it opens the devices
  * screen. [compact]: the icon alone, [text] and [state] in its name and its tooltip. [warning]:
- * [state] in warning (`.nav.dev.warn`, "To update"). [stateDescription]: [state] in full for a
- * screen reader and the name of the compact row, when [state] is too short to be understood alone
- * (a time).
+ * [state] in warning (`.nav.dev.warn`, "To update").
  */
 @Composable
 fun ArdoiseDeviceRow(
@@ -157,17 +154,14 @@ fun ArdoiseDeviceRow(
     state: String? = null,
     compact: Boolean = false,
     warning: Boolean = false,
-    stateDescription: String? = null,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val shape = ArdoiseShapes.small
-    val said = stateDescription ?: state
     val row =
         modifier
             .fillMaxWidth()
-            .semantics { stateDescription?.let { this.stateDescription = it } }
             .height(ArdoiseDimens.navRowHeight)
             .ardoiseFocusRing(colors, shape)
             .clip(shape)
@@ -180,7 +174,7 @@ fun ArdoiseDeviceRow(
                 onClick = onClick,
             )
     if (compact) {
-        val name = if (said != null) "$text · $said" else text
+        val name = if (state != null) "$text · $state" else text
         CompactNavRow(name, row) {
             Icon(
                 icon,

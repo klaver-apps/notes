@@ -45,10 +45,10 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   l'étiquette affichée la suit et le réglage « masquée de l'accueil » aussi ; **supprimée** : l'écran revient à Notes
   (`MainModel.followLabelsOfTheDatabase`, qui suit les identités, pas les textes). État d'un appareil (`deviceShortStatus` :
   « À jour », « Synchronisation… », le pourcentage du fichier en cours, « À vérifier » pour un problème que l'écran des appareils
-  détaille ; **appareil non connecté** : l'heure de sa dernière synchro seule si c'était aujourd'hui (« 14:32 », horloge de la
-  session), sinon la date courte sans l'année (« 10 déc. », `SystemFormats.shortDateFormat()` : le format MEDIUM de la session
-  sans son année, `formatLastSyncShort`), « Non connecté » seulement s'il n'a jamais synchronisé ; le lecteur d'écran et la
-  ligne repliée disent « Dernière synchronisation : 14:32 » (`ArdoiseDeviceRow(stateDescription)`). Le jour est relu chaque
+  détaille ; **appareil non connecté** : « Dernière synchro : 14:32 » (`desktop_sync_last_sync_short`, décision du 12/12/2026 :
+  pas l'heure seule), l'heure si c'était aujourd'hui (horloge de la session), sinon la date courte sans l'année (« Dernière
+  synchro : 10 déc. », `SystemFormats.shortDateFormat()` : le format MEDIUM de la session sans son année, `formatLastSyncShort`),
+  « Non connecté » seulement s'il n'a jamais synchronisé. Le jour est relu chaque
   minute tant qu'une ligne dit une heure (`rememberToday`) : après minuit, l'heure devient la date sans rouvrir l'app. La
   barre système n'est pas touchée : `deviceStatusParts` y dit déjà « Non connecté · Dernière synchronisation : … » ;
   tests : `LastSyncShortTest`, `SystemFormatsTest`, `LiveUpdateScreenTest`). L'état se lit dans `SyncService.state`, la même

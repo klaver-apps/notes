@@ -348,19 +348,18 @@ class LiveUpdateScreenTest {
             val row = { onNodeWithTag(NavigationTags.DEVICE_PREFIX + pixel.id) }
             devices.value = listOf(pixel)
             waitForIdle()
-            row().assertTextEquals("Pixel 7", "23:50")
-            // Said in full to a screen reader, the row shows the time alone
-            row().assert(stateDescriptionIs("Dernière synchronisation : 23:50"))
+            row().assertTextEquals("Pixel 7", "Dernière synchro : 23:50")
+            // The row says what the time is: nothing more for a screen reader
+            row().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
             // The app stays open across midnight: the time becomes the date
             data.now = at(12, 0, 5)
             mainClock.advanceTimeBy(2 * MINUTE)
             waitForIdle()
-            row().assertTextEquals("Pixel 7", "11 déc.")
-            row().assert(stateDescriptionIs("Dernière synchronisation : 11 déc."))
+            row().assertTextEquals("Pixel 7", "Dernière synchro : 11 déc.")
             // Another day, an older date
             devices.value = listOf(pixel.copy(lastSync = at(3, 9, 0)))
             waitForIdle()
-            row().assertTextEquals("Pixel 7", "3 déc.")
+            row().assertTextEquals("Pixel 7", "Dernière synchro : 3 déc.")
             // The other states say what they said, with or without a last synchronisation
             devices.value = listOf(pixel.copy(connected = true, upToDate = true))
             waitForIdle()
@@ -375,9 +374,6 @@ class LiveUpdateScreenTest {
             waitForIdle()
             row().assertTextEquals("Pixel 7", "Non connecté")
         }
-
-    private fun stateDescriptionIs(text: String) =
-        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text)
 
     private companion object {
         const val PHONE = "0123456789abcdef0123456789abcdef"
