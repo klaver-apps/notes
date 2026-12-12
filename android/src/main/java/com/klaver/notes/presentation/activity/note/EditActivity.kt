@@ -1130,11 +1130,15 @@ abstract class EditActivity(private val type: Type) :
 
     private var compactHeaderShown = false
 
+    /** Whether the progress of a list under the title is faded out, see [fadeListProgress]. */
+    private var listProgressFaded = false
+
     /**
      * Top bar of the design system: once the title of the content has scrolled out of view, it
      * appears in the bar, between "back" and its actions, with the progress of a list (A1 of 21f:
      * without waiting for the progress under the title to leave too; a list without a title waits
-     * for its progress).
+     * for its progress). The progress under the title, still in view then, fades out meanwhile
+     * ([fadeListProgress]).
      */
     protected fun updateCompactHeader() {
         val header = binding.CompactHeader
@@ -1142,6 +1146,8 @@ abstract class EditActivity(private val type: Type) :
             header.animate().cancel()
             header.visibility = GONE
             compactHeaderShown = false
+            // The search takes the place of the top bar: the progress under the title at once
+            fadeListProgress(false, animate = false)
             return
         }
         val title = binding.EnterTitle.text?.toString()?.trim().orEmpty()
@@ -1157,6 +1163,9 @@ abstract class EditActivity(private val type: Type) :
         val headerTop = noteHeaderTop()
         val show =
             (title.isNotEmpty() || hasProgress) && headerTop != null && headerTop + lastBottom <= 0
+        // Shown once: in the top bar, not under the title too. Without a title, the top bar waits
+        // for the progress to leave the screen, left as it is
+        fadeListProgress(show && title.isNotEmpty())
         if (show == compactHeaderShown) {
             if (header.visibility == GONE) header.visibility = if (show) VISIBLE else INVISIBLE
             return
@@ -1184,6 +1193,34 @@ abstract class EditActivity(private val type: Type) :
                 .setInterpolator(ArdoiseMotion.emphasized())
                 .withEndAction { header.visibility = INVISIBLE }
         }
+    }
+
+    /**
+     * Fades the progress of a list under the title out while the top bar shows it (the title
+     * scrolled away, the progress still in view), and back in, with the same duration and curve as
+     * [updateCompactHeader]. Alpha only: the header of the list editor is a row whose height the
+     * scrollbar remembers (`ListScrollMetrics`); the row keeps its view, and so its alpha, when it
+     * is let go of and shown again. Hidden from accessibility while faded: read in the top bar
+     * (`CompactProgressText`).
+     */
+    private fun fadeListProgress(faded: Boolean, animate: Boolean = true) {
+        if (faded == listProgressFaded) return
+        listProgressFaded = faded
+        val progress = binding.ListProgressLayout
+        progress.importantForAccessibility =
+            if (faded) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        progress.animate().cancel()
+        val alpha = if (faded) 0f else 1f
+        if (!animate) {
+            progress.alpha = alpha
+            return
+        }
+        progress
+            .animate()
+            .alpha(alpha)
+            .setDuration(resources.getInteger(CommonsR.integer.ardoise_duration_state).toLong())
+            .setInterpolator(ArdoiseMotion.emphasized())
     }
 
     /** Colors of the progress of a list, on [background] (the note or its top bar). */

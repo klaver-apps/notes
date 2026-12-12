@@ -5,9 +5,14 @@ import android.os.Looper
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.ImageButton
+import androidx.appcompat.widget.Toolbar
+import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
@@ -34,7 +39,9 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowChoreographer
 
 /**
  * The list editor scrolls the whole note in its list, which only lays out the rows on screen: the
@@ -59,6 +66,7 @@ class EditListScrollingTest {
         }
 
         private const val ITEMS = 60
+        private const val FOLDER = "EditListScrollingTest"
     }
 
     @After
@@ -73,11 +81,25 @@ class EditListScrollingTest {
         }
     }
 
-    private fun insertList(items: List<ListItem> = (0 until ITEMS).map { item("Item $it", it) }) =
+    /**
+     * With [ShadowChoreographer.setPaused]: a frame each time the clock passes the next one, for
+     * [millis] (the clock advanced at once gives only one frame).
+     */
+    private fun pausedFrames(millis: Int) {
+        val frame = ShadowChoreographer.getFrameDelay()
+        repeat((millis / frame.toMillis()).toInt()) {
+            shadowOf(Looper.getMainLooper()).idleFor(frame)
+        }
+    }
+
+    private fun insertList(
+        items: List<ListItem> = (0 until ITEMS).map { item("Item $it", it) },
+        title: String = "Courses",
+    ) =
         runBlocking(Dispatchers.IO) {
             database
                 .getBaseNoteDao()
-                .insert(createBaseNote(type = Type.LIST, title = "Courses", items = items))
+                .insert(createBaseNote(type = Type.LIST, title = title, items = items))
         }
 
     private fun item(body: String, order: Int, isChild: Boolean = false) =
@@ -90,6 +112,33 @@ class EditListScrollingTest {
         fun view(id: Int): View = activity.findViewById(id)
 
         fun close() = controller.pause().stop().destroy()
+
+        /** The header of the note: kept, it isn't found in the window once its row is let go. */
+        val header: View = view(R.id.NoteHeader)
+
+        /** The progress of the list under the title, in [header]. */
+        val progress: View = view(R.id.ListProgressLayout)
+
+        /** The title and the progress in the top bar. */
+        val compact: View = view(R.id.CompactHeader)
+
+        /** Scrolls just past the bottom of the text of the title: the progress still in view. */
+        fun scrollTitleAway() {
+            val title = view(R.id.EnterTitle)
+            list.scrollBy(0, header.top + title.bottom - title.paddingBottom + 1)
+        }
+
+        /** Whether the progress under the title is laid out, at least in part on screen. */
+        fun progressInView(): Boolean = header.parent === list && header.top + progress.bottom > 0
+
+        /** Closes the search with the "close" button of the top bar. */
+        fun closeSearch() {
+            val toolbar = activity.findViewById<Toolbar>(R.id.Toolbar)
+            toolbar.children
+                .filterIsInstance<ImageButton>()
+                .first { it.drawable === toolbar.navigationIcon }
+                .performClick()
+        }
     }
 
     private fun open(id: Long): Editor {
@@ -191,6 +240,197 @@ class EditListScrollingTest {
             editor.close()
         }
     }
+
+    /**
+     * The progress under the title fades out as the top bar shows its own (the title scrolled away,
+     * the progress still in view), with the same duration and curve: never twice on screen, nor
+     * read twice. Alpha only, its row keeps its height (the scrollbar remembers it). Back in as the
+     * top bar lets it go.
+     */
+    @Test
+    fun `the progress under the title fades out as the top bar shows it, back in when scrolled up`() {
+        val editor = open(insertList())
+        try {
+            val height = editor.header.height
+            assertEquals(1f, editor.progress.alpha)
+
+            // Frames only as the clock is advanced: halfway through the fades
+            ShadowChoreographer.setPaused(true)
+            editor.scrollTitleAway()
+            assertTrue("the progress is still in view", editor.progressInView())
+            val duration =
+                editor.activity.resources.getInteger(CommonsR.integer.ardoise_duration_state)
+            pausedFrames(duration / 2)
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+            val alpha = editor.progress.alpha
+            assertTrue("progress fading out: $alpha", alpha > 0f && alpha < 1f)
+            assertEquals(
+                "same duration and curve as the top bar",
+                1f,
+                alpha + editor.compact.alpha,
+                0.02f,
+            )
+            ShadowChoreographer.setPaused(false)
+            frames()
+            assertTrue("the progress is still in view", editor.progressInView())
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+            assertEquals(0f, editor.progress.alpha)
+            assertEquals(View.VISIBLE, editor.progress.visibility)
+            assertEquals(height, editor.header.height)
+            assertEquals(
+                "read in the top bar only",
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                editor.progress.importantForAccessibility,
+            )
+
+            // Back up: the title in view again, the progress back under it as the top bar fades out
+            ShadowChoreographer.setPaused(true)
+            editor.list.scrollToPosition(0)
+            pausedFrames(duration / 2)
+            val back = editor.progress.alpha
+            assertTrue("progress fading in: $back", back > 0f && back < 1f)
+            assertEquals(1f, back + editor.compact.alpha, 0.02f)
+            ShadowChoreographer.setPaused(false)
+            frames()
+            assertEquals(View.INVISIBLE, editor.compact.visibility)
+            assertEquals(1f, editor.progress.alpha)
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,
+                editor.progress.importantForAccessibility,
+            )
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * The header of the note is a row of the list, let go of once scrolled away: back under the top
+     * bar, its progress is faded from its first frame (no flash); straight to the top, shown again.
+     */
+    @Test
+    fun `the progress stays faded when its row comes back under the top bar, shown at the top`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollTitleAway()
+            frames()
+            assertEquals(0f, editor.progress.alpha)
+
+            // Far down: the row of the header let go of
+            val far = editor.list.height * 2
+            editor.list.scrollBy(0, far)
+            frames()
+            assertTrue("row let go of", editor.header.parent !== editor.list)
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+
+            // Back where the title is away, the progress in view
+            editor.list.scrollBy(0, -far)
+            assertTrue("the progress is back in view", editor.progressInView())
+            assertEquals("no flash", 0f, editor.progress.alpha)
+            frames()
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+            assertEquals(0f, editor.progress.alpha)
+
+            // Far down again, then straight to the top: the progress under the title again
+            editor.list.scrollBy(0, far)
+            frames()
+            assertTrue("row let go of", editor.header.parent !== editor.list)
+            editor.list.scrollToPosition(0)
+            frames()
+            assertEquals(View.INVISIBLE, editor.compact.visibility)
+            assertEquals(1f, editor.progress.alpha)
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,
+                editor.progress.importantForAccessibility,
+            )
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * Without a title, the top bar waits for the progress to leave the screen: the progress is left
+     * as it is, and comes back in view as it was, without fading in.
+     */
+    @Test
+    fun `without a title the progress is left as it is`() {
+        val editor = open(insertList(title = ""))
+        try {
+            editor.list.scrollBy(0, editor.header.top + editor.progress.bottom)
+            frames()
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+            assertEquals(1f, editor.progress.alpha)
+
+            // Back in view by a pixel: the top bar lets the progress go, as it was
+            editor.list.scrollBy(0, -1)
+            assertTrue(editor.progressInView())
+            assertEquals(1f, editor.progress.alpha)
+            frames()
+            assertEquals(View.INVISIBLE, editor.compact.visibility)
+            assertEquals(1f, editor.progress.alpha)
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,
+                editor.progress.importantForAccessibility,
+            )
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * The search takes the place of the title and the progress in the top bar: the progress under
+     * the title is shown again meanwhile, and goes back to the top bar once the search is closed.
+     */
+    @Test
+    fun `a search shows the faded progress again, back in the top bar once closed`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollTitleAway()
+            frames()
+            assertEquals(0f, editor.progress.alpha)
+
+            // At once, as the top bar gives way to the search
+            editor.activity.startSearch()
+            assertEquals(View.GONE, editor.compact.visibility)
+            assertEquals(1f, editor.progress.alpha)
+            frames()
+            assertEquals(View.GONE, editor.compact.visibility)
+            assertTrue("the progress is still in view", editor.progressInView())
+            assertEquals(1f, editor.progress.alpha)
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,
+                editor.progress.importantForAccessibility,
+            )
+
+            editor.closeSearch()
+            frames()
+            assertTrue("the progress is still in view", editor.progressInView())
+            assertEquals(View.VISIBLE, editor.compact.visibility)
+            assertEquals(0f, editor.progress.alpha)
+        } finally {
+            editor.close()
+        }
+    }
+
+    /** The title away, the progress still in view under the top bar that shows both. */
+    private fun titleAwayScreenshot(name: String) {
+        val editor = open(insertList())
+        try {
+            editor.scrollTitleAway()
+            frames()
+            editor.activity.window.decorView.captureRoboImage("$FOLDER/$name.png")
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun titleAwayLight() = titleAwayScreenshot("00_title_away_light")
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "+night")
+    fun titleAwayDark() = titleAwayScreenshot("01_title_away_dark")
 
     @Test
     fun `a search result out of sight is scrolled to`() {

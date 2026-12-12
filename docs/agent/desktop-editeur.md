@@ -19,7 +19,9 @@ forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des
 images, dates (« Modifié … · Créé … » : relue après une minute puis à chaque minuit, `rememberNow`, pour que « à l'instant » ne reste pas), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
 étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. **Progression d'une liste** : une fois celle du document sortie de la vue par le haut, elle passe
 dans la barre d'outils après annuler / rétablir : nom de la liste (la moitié de la place au plus), barre, « 3/8 »
-(`CompactProgress`, fondu, comme `updateCompactHeader` d'Android ; `EditorPositions.isAbove`). Les boutons qui ouvrent un popup
+(`CompactProgress`, fondu, comme `updateCompactHeader` d'Android ; `EditorPositions.isAbove`) ; jamais les deux à la fois,
+celle du document étant alors sortie (Android, où la barre prend la progression dès que le titre est sorti, efface celle sous
+le titre : `fadeListProgress`). Les boutons qui ouvrent un popup
 (« Modifier la couleur », « Joindre… », ⋮, « Rappel… », lien) n'ont pas l'accent d'un style allumé : popup ouvert, fond discret
 de la couleur de la note éclaircie (`openButtonColor` ; teinte du survol sur une note presque blanche), `ArdoiseToolButton(open,
 openColor)`, clé de test `ToolButtonOpenKey`. **Barre de défilement** à droite du panneau (`ArdoiseVerticalScrollbar`, tag `EDITOR_SCROLLBAR_TAG`, à

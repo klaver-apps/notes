@@ -54,7 +54,7 @@ avec un service d'accessibilité ou d'autofill.
 - **« En cours depuis » d'une sous-tâche** (`ListItemVH.updateInProgressSince`) : seulement quand son texte a le focus
   (11/12/2026 ; une tâche le montre toujours) ; caché, la case le dit aux lecteurs d'écran (`stateDescription` « In progress
   since 9:40 », sinon « In progress »). La ligne change de hauteur au focus : la barre de défilement suit (la mise en page
-  relance `EditorScrollMetrics`), test `EditListInProgressTest`.
+  relance `ListScrollMetrics`), test `EditListInProgressTest`.
 - **Marges** : celles des anciennes listes (8 dp à gauche des items, 4 dp à droite, 4 dp au-dessus des items et des cochés,
   `actionBarSize` à la fin de la note) sont la décoration `EditListActivity.rowsDecoration`, avec la place que le glisser
   ajoute autour des items.
@@ -65,6 +65,17 @@ avec un service d'accessibilité ou d'autofill.
   la note) et `noteHeaderTop` (titre et progression dans la barre du haut dès que le titre est sorti de l'écran, sans
   attendre la progression comme avant A1 de 21f ; une liste sans titre attend sa progression ; `updateCompactHeader`,
   test `EditListScrollingTest`). Le PC n'a pas l'équivalent pour le titre (il est dans l'onglet), seulement la progression.
+- **Progression jamais deux fois** (12/12/2026) : le titre sorti, la progression sous lui est encore à l'écran quand la barre
+  du haut montre la sienne ; elle s'efface pendant que la barre apparaît, et revient quand la barre s'en va
+  (`EditActivity.fadeListProgress` : même durée et même courbe, `ardoise_duration_state`, `ArdoiseMotion.emphasized`).
+  Alpha seul, jamais `GONE` / `INVISIBLE` : la ligne de l'en-tête garde sa hauteur (`ListScrollMetrics` s'en souvient).
+  Effacée, elle est cachée aux lecteurs d'écran (`IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS`) : la barre la dit
+  (`CompactProgressText`, même `contentDescription`). La ligne de l'en-tête garde sa vue quand elle sort de l'écran et
+  revient (`ViewRowAdapter`) : l'alpha suit, ni éclair à 1 sous la barre, ni 0 resté en haut. Une liste sans titre la laisse
+  telle quelle (la barre attend qu'elle soit sortie) ; la recherche, qui prend la place de la barre, la rend aussitôt.
+  Tests : `EditListScrollingTest` (`the progress under the title fades out…`, `…comes back under the top bar…`, `without a
+  title…`, `a search shows the faded progress again…`), images `EditListScrollingTest/0*_title_away_*`. Le PC n'a pas ce
+  chevauchement : sa barre ne prend la progression qu'une fois celle du document sortie de la vue (`EditorPositions.isAbove`).
 
 ## Barre de défilement
 
