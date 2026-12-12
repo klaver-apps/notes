@@ -309,6 +309,6 @@ private fun Zone(
 private const val ZONE_ALPHA = 0.88f
 private const val DIM_ALPHA = 0.8f
 
-// Dimensions of the zones that Ardoise does not name (`.dz .zone` of the mockup)
+// Dimensions of the zones that the design does not name (`.dz .zone` of the mockup)
 private val ZONE_BORDER = 2.5.dp
 private val DASH = 8.dp

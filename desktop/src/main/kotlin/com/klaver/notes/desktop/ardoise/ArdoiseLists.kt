@@ -105,7 +105,7 @@ fun ArdoiseListGroup(
 /**
  * Separator between two rows of a group, aligned on the text: inset by space-4 on both sides; with
  * a leading icon, aligned on the text at the start (after the icon) and up to the end edge
- * (Commons' "Ardoise separators").
+ * (separators of Commons).
  */
 @Composable
 fun ArdoiseListDivider(modifier: Modifier = Modifier, hasLeadingIcon: Boolean = false) {

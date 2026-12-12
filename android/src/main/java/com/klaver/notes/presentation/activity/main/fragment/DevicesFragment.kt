@@ -186,8 +186,8 @@ class DevicesFragment : Fragment() {
         sync?.takeIf { it.connected && !it.upToDate && it.problem?.isVersion != true }?.amount
 
     /**
-     * The linear bar of Ardoise under the state of the device, over all the two devices exchange
-     * (C1 of 21f of `archive/document-scanning`).
+     * The linear progress bar of Commons under the state of the device, over all the two devices
+     * exchange (C1 of 21f of `archive/document-scanning`).
      */
     private fun showProgress(row: ItemDeviceBinding, amount: SyncAmount) {
         val label = getString(R.string.sync_progress)

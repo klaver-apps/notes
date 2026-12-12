@@ -145,7 +145,7 @@ class AppShortcuts {
 }
 
 /**
- * Content of the main window, in the Ardoise theme (sous-étape 08): the main screen of the notes
+ * Content of the main window, in the app's theme (sous-étape 08): the main screen of the notes
  * (sous-étape 09) and the screens it opens (labels, archive, bin, devices, editor, settings). The
  * texts follow the language chosen in the settings, the session's by default (strings generated
  * from Notes Android).
@@ -642,13 +642,13 @@ private suspend fun Feedback.own(): String =
     }
 
 /**
- * The shortcuts of the window (Ardoise patterns of the physical keyboard): Ctrl+F search, Ctrl+N
- * new note (Ctrl+Shift+N the other type), Ctrl+W close the tab shown (no effect while the editor is
- * not on screen), Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PgDown / Ctrl+PgUp) next / previous tab,
- * Ctrl+A select all, Delete delete the selection, Ctrl+Z undo the last action, Ctrl+1 / Ctrl+2 /
- * Ctrl+3 Notes / Lists / Documents, Esc close the selection, clear the search or go back (it never
- * closes a tab), Alt+← go back. They come here when the element that has the focus did not take
- * them: the editor and a text field keep the keys they use (Esc, Ctrl+F in the editor).
+ * The shortcuts of the window (design patterns of the physical keyboard): Ctrl+F search, Ctrl+N new
+ * note (Ctrl+Shift+N the other type), Ctrl+W close the tab shown (no effect while the editor is not
+ * on screen), Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PgDown / Ctrl+PgUp) next / previous tab, Ctrl+A
+ * select all, Delete delete the selection, Ctrl+Z undo the last action, Ctrl+1 / Ctrl+2 / Ctrl+3
+ * Notes / Lists / Documents, Esc close the selection, clear the search or go back (it never closes
+ * a tab), Alt+← go back. They come here when the element that has the focus did not take them: the
+ * editor and a text field keep the keys they use (Esc, Ctrl+F in the editor).
  *
  * @param listShown whether the list of the notes is on screen (not in a narrow window where the
  *   editor takes its place)

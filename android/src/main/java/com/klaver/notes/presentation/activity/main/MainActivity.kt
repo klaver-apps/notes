@@ -522,10 +522,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private var isOverviewAtTop: Boolean? = null
 
     /**
-     * Large Ardoise title (the name of the app) and Settings button above the search bar, as in
-     * Contacts: on the root screens and in the search. It stays shown in selection mode, whose bar
-     * only replaces the search bar (same height): the list does not jump when the selection starts
-     * or ends (changing the colour of a note, for example).
+     * Large title (the name of the app) and Settings button above the search bar, as in Contacts:
+     * on the root screens and in the search. It stays shown in selection mode, whose bar only
+     * replaces the search bar (same height): the list does not jump when the selection starts or
+     * ends (changing the colour of a note, for example).
      *
      * The title is part of the top bar ([binding.AppBar]) and folds following the finger (nested
      * scroll of the list): the list is only shifted, never resized.
@@ -995,10 +995,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private var foldersOfHiddenNotes: Set<Folder> = emptySet()
 
     /**
-     * Filter chips of the root screens, below the search bar. Ardoise: a single-purpose app has no
-     * navigation drawer, the variants of its content are filters (reminders, the labels), the rare
-     * functions (archived and deleted notes, labels management) and the settings are in the ⋮ menu
-     * of the search bar.
+     * Filter chips of the root screens, below the search bar. Design rule: a single-purpose app has
+     * no navigation drawer, the variants of its content are filters (reminders, the labels), the
+     * rare functions (archived and deleted notes, labels management) and the settings are in the ⋮
+     * menu of the search bar.
      */
     private fun setupFilterChips() {
         repeatOnLifecycleScope {
@@ -1456,7 +1456,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                     .setIcon(R.drawable.sort)
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             }
-            // Rare functions (Ardoise): in the ⋮ menu of the search bar, each with its icon left
+            // Rare functions: in the ⋮ menu of the search bar, each with its icon left
             // of its words (G1 of 21g), those of the PC's menu on the left
             menu.showOptionalIcons()
             menu

@@ -58,7 +58,7 @@ class ErrorActivity : AppCompatActivity() {
     private val backupProgress = MutableStateFlow<Progress?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Crash screen (CustomActivityOnCrash): AppCompatActivity, with the Ardoise overlays
+        // Crash screen (CustomActivityOnCrash): AppCompatActivity, with the Commons overlays
         applyArdoiseThemeOverlays()
         super.onCreate(savedInstanceState)
         val binding = ActivityErrorBinding.inflate(layoutInflater)

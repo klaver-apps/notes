@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Ardoise generator, on a copy of the real resources of Commons and of Notes (in a temporary
+ * The design generator, on a copy of the real resources of Commons and of Notes (in a temporary
  * folder: `../commons` is never modified by the tests).
  */
 class ArdoiseGeneratorTest {

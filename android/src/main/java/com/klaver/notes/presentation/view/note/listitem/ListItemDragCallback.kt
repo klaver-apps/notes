@@ -756,11 +756,11 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     }
 
     companion object {
-        /** Ardoise duration and curve of a control that folds or unfolds. */
+        /** Motion duration and curve of a control that folds or unfolds. */
         const val FOLD_DURATION = 250L
         val FOLD_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-        /** Ardoise duration of a state: items making room for the dragged one. */
+        /** Motion duration of a state: items making room for the dragged one. */
         private const val SHIFT_DURATION = 150L
     }
 }

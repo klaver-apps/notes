@@ -1081,7 +1081,7 @@ class ListItemVH(
         /** Weight of the text of an item in progress. */
         private const val IN_PROGRESS_WEIGHT = 600
 
-        /** Ardoise: an item restored or moved is highlighted for 1 s in all. */
+        /** An item restored or moved is highlighted for 1 s in all. */
         private const val DROP_HIGHLIGHT_HOLD = 700L
         private const val DROP_HIGHLIGHT_FADE = 300L
 

@@ -107,9 +107,9 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
  */
 
 /**
- * The colors of the parts of the editor on the note: those of Ardoise on a note without color, else
- * the ink of the note ([DocumentEditorActivity] gives it), as the controls of the editor of the
- * notes.
+ * The colors of the parts of the editor on the note: those of the theme on a note without color,
+ * else the ink of the note ([DocumentEditorActivity] gives it), as the controls of the editor of
+ * the notes.
  */
 @Immutable
 data class DocumentInk(
@@ -119,7 +119,7 @@ data class DocumentInk(
     val well: Color,
 )
 
-/** [DocumentInk] on a note of the color [noteInk] (its text), Ardoise when `null`. */
+/** [DocumentInk] on a note of the color [noteInk] (its text), the theme when `null`. */
 @Composable
 fun documentInk(noteInk: Color?): DocumentInk {
     val colors = ArdoiseTheme.colors

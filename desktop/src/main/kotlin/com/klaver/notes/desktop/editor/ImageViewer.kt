@@ -76,7 +76,7 @@ internal fun ImageViewer(
         }
     }
     val state = availability.of(AttachmentKind.IMAGE, image.localName)
-    // Behind an image shown alone: the dark background of Ardoise whatever the theme, as the
+    // Behind an image shown alone: the dark background of the design whatever the theme, as the
     // viewers of photos, with its ink
     val viewer = remember {
         ardoiseColors(isDark = true, isHighContrast = false, DefaultArdoiseAccent)

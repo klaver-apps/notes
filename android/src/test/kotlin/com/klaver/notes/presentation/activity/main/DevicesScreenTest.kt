@@ -430,8 +430,8 @@ class DevicesScreenTest {
      * C1 of 21f of `archive/document-scanning`: "the sync doesn't give enough information, I just
      * have 'Synchronising... File: 0%'". While a synchronisation goes on, the row of the computer
      * says how far it is over all the two devices exchange ("1 of 11 · 1 MB of 4.2 MB"), with the
-     * linear bar of Ardoise under it. The computer sends 1 note of 10, then a quarter of its file,
-     * and stops there.
+     * linear progress bar of Commons under it. The computer sends 1 note of 10, then a quarter of
+     * its file, and stops there.
      */
     @Test
     fun aSynchronisationGoingOnSaysHowFarItIsWithABar() {

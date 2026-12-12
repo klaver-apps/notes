@@ -11,9 +11,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Reference images of the Ardoise gallery (offscreen rendering, in French): one image per section,
- * in light and in dark, and the tokens in high contrast. `./gradlew :desktop:recordRoborazziJvm` to
- * record them, `./gradlew :desktop:verifyRoborazziJvm` to verify.
+ * Reference images of the component gallery (offscreen rendering, in French): one image per
+ * section, in light and in dark, and the tokens in high contrast. `./gradlew
+ * :desktop:recordRoborazziJvm` to record them, `./gradlew :desktop:verifyRoborazziJvm` to verify.
  */
 @OptIn(ExperimentalTestApi::class)
 class ArdoiseGalleryScreenshotTest {

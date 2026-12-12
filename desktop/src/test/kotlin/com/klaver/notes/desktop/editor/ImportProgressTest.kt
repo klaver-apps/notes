@@ -27,7 +27,7 @@ import org.junit.Test
 
 /**
  * The bar "Adding files" of the attachments of a note (A10 of the final review of
- * `archive/document-scanning`): the linear progress bar of Ardoise (the accent on its track,
+ * `archive/document-scanning`): the linear progress bar of the design (the accent on its track,
  * without the gap nor the stop point of Material 3), its text from the resources of the app. Image:
  * `desktop/src/screenshots/ImportProgress_*`.
  */

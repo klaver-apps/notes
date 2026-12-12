@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ardoise symbol "description" at the size of the metadata of the cards (badge of the page count of a document) -->
+<!-- Material symbol "description" at the size of the metadata of the cards (badge of the page count of a document) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:width="@dimen/notes_meta_icon"

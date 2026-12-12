@@ -3,9 +3,9 @@ package com.klaver.notes.desktop.ardoise.generator
 import java.io.File
 
 /**
- * The Ardoise resources of Commons (`res/values…/ardoise_*.xml`), and the tracking of what the
+ * The design resources of Commons (`res/values…/ardoise_*.xml`), and the tracking of what the
  * generators made of them. At the end, any resource neither translated nor left out with a reason
- * makes the generation fail: an addition or a change of Ardoise in Commons cannot be silently
+ * makes the generation fail: an addition or a change of the design in Commons cannot be silently
  * forgotten on the computer.
  */
 class ArdoiseSources(val resDir: File) {

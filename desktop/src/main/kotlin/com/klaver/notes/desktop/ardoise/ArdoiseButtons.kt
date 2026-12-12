@@ -49,8 +49,7 @@ import com.klaver.notes.desktop.resources.loading_progress
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Variants of the Ardoise button: a single [Filled] per screen, a destructive action never as the
- * main one.
+ * Variants of the button: a single [Filled] per screen, a destructive action never as the main one.
  */
 enum class ArdoiseButtonVariant {
     Filled,
@@ -80,10 +79,10 @@ object ArdoiseProgressDefaults {
 }
 
 /**
- * The Ardoise button, as a pill (Button): [text] is a verb in the infinitive ("Créer la liste").
- * [loading] replaces the icon with an indicator and disables the button. [compact]: margins of
- * space-4 instead of space-5, for a column or bar button ("New note" of the mockup). [tooltip]: its
- * tooltip and its accessible name, with the shortcut ("New note (Ctrl+N)").
+ * The button, as a pill (Button): [text] is a verb in the infinitive ("Créer la liste"). [loading]
+ * replaces the icon with an indicator and disables the button. [compact]: margins of space-4
+ * instead of space-5, for a column or bar button ("New note" of the mockup). [tooltip]: its tooltip
+ * and its accessible name, with the shortcut ("New note (Ctrl+N)").
  */
 @Composable
 fun ArdoiseButton(

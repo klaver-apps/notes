@@ -1,7 +1,7 @@
 package com.klaver.notes.desktop.ardoise.generator
 
 /**
- * Ardoise colours (`ardoise_colors.xml` light and dark, `ardoise_accent_seeds.xml`) to
+ * Design colours (`ardoise_colors.xml` light and dark, `ardoise_accent_seeds.xml`) to
  * `ArdoiseColorTokens.kt`:
  * - the neutral colours (surfaces, texts, statuses…) and their `_hc` variant (high contrast);
  * - the accent roles: those that Commons binds to the dynamic scheme of the phone

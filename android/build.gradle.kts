@@ -638,7 +638,7 @@ dependencies {
     implementation(libs.bundles.commonmark)
     implementation("com.github.luben:zstd-jni:${libs.versions.zstd.get()}@aar")
 
-    // Documents and scan (archive/document-scanning): Compose on the Ardoise theme of Commons, and
+    // Documents and scan (archive/document-scanning): Compose on the theme of Commons, and
     // the
     // libraries taken from FairScan
     implementation(commonsLibs.bundles.compose)

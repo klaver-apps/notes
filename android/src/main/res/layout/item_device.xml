@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/DeviceName" />
 
-    <!-- During a synchronisation: the linear bar of Ardoise, over everything exchanged (C1 of 21f). -->
+    <!-- During a synchronisation: the linear progress bar of Commons, over everything exchanged (C1 of 21f). -->
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/DeviceProgress"
         android:layout_width="match_parent"

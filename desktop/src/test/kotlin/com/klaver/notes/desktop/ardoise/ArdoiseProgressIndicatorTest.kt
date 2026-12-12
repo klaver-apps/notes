@@ -16,9 +16,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The linear progress bar follows `.ar-progress-linear` of Ardoise: the accent laid on its track,
- * without the gap nor the stop point at the end of the track that Material 3 draws (MP24 of 21d,
- * the same gap as MA19 of Android, corrected in Commons `d5c30fab8`).
+ * The linear progress bar follows `.ar-progress-linear` of the design: the accent laid on its
+ * track, without the gap nor the stop point at the end of the track that Material 3 draws (MP24 of
+ * 21d, the same gap as MA19 of Android, corrected in Commons `d5c30fab8`).
  */
 @OptIn(ExperimentalTestApi::class)
 class ArdoiseProgressIndicatorTest {

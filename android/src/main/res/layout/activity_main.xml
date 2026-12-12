@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    No navigation drawer (Ardoise: a single-purpose app has only one root screen). The home screen
+    No navigation drawer (design rule: a single-purpose app has only one root screen). The home screen
     has, from top to bottom: large title, search bar (Settings and rare functions in its ⋮ menu),
     Notes / Lists selector, filter chips (reminders, archives, labels), see MainActivity.
 -->
@@ -23,7 +23,7 @@
         android:background="@android:color/transparent">
 
         <!--
-            Large Ardoise title of Commons (as in Contacts), above the search bar: shown on the
+            Large title of Commons (as in Contacts), above the search bar: shown on the
             root screens and in the search, it folds when the list scrolls, see
             MainActivity.onAppBarOffsetChanged().
         -->
@@ -55,7 +55,7 @@
                 layout="@layout/overview_tabs" />
 
             <!--
-                Filter chips (Ardoise Chip): a single row that scrolls horizontally, the last
+                Filter chips (Chip of Commons): a single row that scrolls horizontally, the last
                 visible chip is cut by the edge. Only one is checked, the one of the screen shown;
                 tapping it again goes back to all the notes.
             -->

@@ -4,9 +4,10 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * Ardoise generator for the Linux app, run by the Gradle task `:desktop:generateArdoise`.
+ * Generator of the shared design for the Linux app, run by the Gradle task
+ * `:desktop:generateArdoise`.
  *
- * Reads the Ardoise sources in Commons (`../commons/commons/src/main/res`) and the resources of
+ * Reads the design sources in Commons (`../commons/commons/src/main/res`) and the resources of
  * Notes (`android/src/main/res`), and writes:
  * - Kotlin (`--kotlin-out`): colours, dimensions, integer and boolean values, typography, motion
  *   curves, icons;
@@ -14,7 +15,7 @@ import kotlin.system.exitProcess
  *   (`files/com.klaver.notes.svg`, from the launcher icon of Notes: [AppIconGenerator]).
  *
  * Nothing is copied by hand: the output is made again at every change of Commons or of Notes. Any
- * Ardoise resource the generator cannot translate makes it fail.
+ * design resource the generator cannot translate makes it fail.
  */
 class ArdoiseGenerator(private val options: Options) {
     data class Options(

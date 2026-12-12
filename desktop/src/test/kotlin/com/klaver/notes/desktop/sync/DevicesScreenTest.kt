@@ -29,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The screen of the devices, rendered off screen (no window) in the Ardoise theme and compared with
+ * The screen of the devices, rendered off screen (no window) in the app's theme and compared with
  * the reference images of desktop/src/screenshots. The texts follow the default locale: English
  * unless a test asks for French.
  */
@@ -125,7 +125,7 @@ class DevicesScreenTest {
      * C1 of 21f of `archive/document-scanning`: "the sync doesn't give enough information, I just
      * have 'Synchronising... File: 0%'". The row says how far the synchronisation is over all the
      * two devices exchange (notes and files both ways, then their bytes), with the linear bar of
-     * Ardoise under it; nothing of it once up to date.
+     * the design under it; nothing of it once up to date.
      */
     @Test
     fun aSynchronisationGoingOnSaysHowFarItIsWithABar() =
@@ -286,7 +286,7 @@ class DevicesScreenTest {
         }
     }
 
-    /** As in the window: Ardoise theme, background of the page. */
+    /** As in the window: the app's theme, background of the page. */
     @Composable
     private fun Themed(darkTheme: Boolean, content: @Composable () -> Unit) =
         ArdoiseTheme(darkTheme = darkTheme) {

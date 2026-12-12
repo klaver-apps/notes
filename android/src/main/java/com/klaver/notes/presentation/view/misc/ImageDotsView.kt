@@ -13,7 +13,8 @@ import kotlin.math.min
 /**
  * The dots under the images of a note (G2 of 21g), one per image, the one shown in the accent
  * color: a note with several images says so even when nothing moves. Equidistant; when they don't
- * fit, the ones around the image shown (Ardoise "page controls": clipped if too many).
+ * fit, the ones around the image shown (the "page controls" rule of the shared design: clipped if
+ * too many).
  */
 class ImageDotsView
 @JvmOverloads

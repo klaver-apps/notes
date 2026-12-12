@@ -29,7 +29,7 @@ import org.robolectric.shadows.ShadowLooper
 /**
  * A1 of 21e (Q3, MA15, choice of the user: C): the title of the editor is bold (`.edt` of the
  * design, weight 700) for the three types, notes, lists and documents. It was of the weight of the
- * style `title` of Ardoise (650), drawn as a regular one.
+ * style `title` of Commons (650), drawn as a regular one.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

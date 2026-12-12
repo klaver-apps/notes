@@ -33,8 +33,8 @@ import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 /**
- * Base of the screens of Notes: the foundation of Commons ([BaseSimpleActivity]: Ardoise overlays
- * for contrast and accent, recreation when one of them changes, edge-to-edge, Ctrl+F, permissions),
+ * Base of the screens of Notes: the foundation of Commons ([BaseSimpleActivity]: theme overlays for
+ * contrast and accent, recreation when one of them changes, edge-to-edge, Ctrl+F, permissions),
  * plus the biometric lock of Notes, the only one able to protect the key of the encrypted database.
  * `AppLockActivity` of Commons stays inactive.
  */

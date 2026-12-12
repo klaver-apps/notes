@@ -4,7 +4,7 @@ import java.io.File
 import org.w3c.dom.Element
 
 /**
- * Ardoise icons (vector drawables `ardoise_ic_*.xml` of Commons and of Notes) to `ArdoiseIcons.kt`
+ * Design icons (vector drawables `ardoise_ic_*.xml` of Commons and of Notes) to `ArdoiseIcons.kt`
  * (`ImageVector`s, white and tinted where used as on Android), and icon aliases of Notes
  * (`values/ardoise_icon_aliases.xml` of Notes) to `NotesIcons.kt`.
  */
@@ -202,7 +202,7 @@ class IconsGenerator(
             else -> throw GenerationException("Taille d'icône non gérée $value ($xml)")
         }
 
-    /** Icon aliases of Notes (`add` → `ardoise_ic_add`): only those that target an Ardoise icon. */
+    /** Icon aliases of Notes (`add` → `ardoise_ic_add`): only those that target a design icon. */
     fun generateNotesAliases(): KotlinFile {
         val aliasesFile = File(notesResDir, "values/ardoise_icon_aliases.xml")
         val aliases = readValues(aliasesFile)

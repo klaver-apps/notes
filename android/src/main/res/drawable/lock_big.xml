@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ardoise symbol "lock" at the size of an empty screen illustration (ardoise_icon_empty) -->
+<!-- Material symbol "lock" at the size of an empty screen illustration (ardoise_icon_empty) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:width="@dimen/ardoise_icon_empty"

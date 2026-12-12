@@ -51,9 +51,9 @@ val ArdoiseAccent.label: StringResource
         }
 
 /**
- * The choice of the accent (AccentPicker, `ArdoiseChoices.kt` of Commons): the presets of Ardoise
- * (the PC has no accent of the wallpaper). Each swatch (accent-swatch, touch-min) shows the color
- * it gives in the current theme; the selection is a ring in ink and a check in on-accent.
+ * The choice of the accent (AccentPicker, `ArdoiseChoices.kt` of Commons): the presets of the
+ * design (the PC has no accent of the wallpaper). Each swatch (accent-swatch, touch-min) shows the
+ * color it gives in the current theme; the selection is a ring in ink and a check in on-accent.
  */
 @Composable
 fun ArdoiseAccentPicker(

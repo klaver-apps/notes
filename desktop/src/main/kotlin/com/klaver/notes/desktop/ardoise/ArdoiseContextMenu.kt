@@ -52,9 +52,9 @@ const val ARDOISE_CONTEXT_MENU_TAG = "ardoise-context-menu"
 
 /**
  * The menu that Compose opens on a right click in a text (cut, copy, paste, select all), with the
- * surface, the edge and the shadow of the menus of Ardoise ([ArdoiseDropdownMenu]) instead of the
- * bare grey menu of Compose, but compact (rows of the size of a small control, text in subtext): a
- * menu of the desktop, close to the text. Given to the whole app by [ArdoiseTheme]
+ * surface, the edge and the shadow of the menus of the design ([ArdoiseDropdownMenu]) instead of
+ * the bare grey menu of Compose, but compact (rows of the size of a small control, text in
+ * subtext): a menu of the desktop, close to the text. Given to the whole app by [ArdoiseTheme]
  * (`LocalContextMenuRepresentation`), as the words of the items ([ardoiseTextMenuLocalization]).
  */
 object ArdoiseContextMenuRepresentation : ContextMenuRepresentation {

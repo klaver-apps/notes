@@ -484,6 +484,6 @@ class DocumentExportScreenTest {
     @Test @Config(qualifiers = "+night") fun closedDark() = capture("01_export_dark")
 
     // No image with the menu of the quality open: under Robolectric, a popup of Compose (the
-    // DropdownMenu of Ardoise) asks for frames without end, the capture never comes back. Its
+    // DropdownMenu of Commons) asks for frames without end, the capture never comes back. Its
     // choices and sizes are tested by the state (theQualityIsTheOneOfTheSettingsFirst)
 }

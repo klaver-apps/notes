@@ -12,10 +12,10 @@ koin = "4.2.2"
 koinCompilerPlugin = "1.2.1"
 # Compose Multiplatform (desktop app); the Compose compiler follows Kotlin (commonsLibs)
 composeMultiplatform = "1.12.2"
-# --- Ardoise in Compose (sous-étape 08) ---
+# --- Shared design in Compose (sous-étape 08) ---
 # Material 3 of Compose Multiplatform: version matching Compose 1.12.2 (compose.material3 accessor of the plugin)
 composeMaterial3 = "1.9.0"
-# --- end of Ardoise ---
+# --- end of the shared design ---
 # Database of the desktop app (sous-étape 06): SQLite JDBC driver with encryption of the file
 # (SQLite3 Multiple Ciphers, SQLCipher 4 format), derived from org.xerial:sqlite-jdbc
 sqliteJdbcCrypt = "3.53.4.0"
@@ -167,10 +167,10 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 # Desktop (Compose Multiplatform); compose.desktop.currentOs comes from the org.jetbrains.compose plugin
 compose-desktop-ui-test-junit4 = { group = "org.jetbrains.compose.ui", name = "ui-test-junit4", version.ref = "composeMultiplatform" }
 roborazzi-compose-desktop = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-desktop", version.ref = "roborazzi" }
-# --- Ardoise in Compose (sous-étape 08): Material 3 and Compose resources (strings, font) ---
+# --- Shared design in Compose (sous-étape 08): Material 3 and Compose resources (strings, font) ---
 compose-desktop-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
-# --- end of Ardoise ---
+# --- end of the shared design ---
 # Database of the desktop app (sous-étape 06)
 sqlite-jdbc-crypt = { group = "io.github.willena", name = "sqlite-jdbc", version.ref = "sqliteJdbcCrypt" }
 

@@ -108,8 +108,9 @@ class OcrLanguagesColorsTest {
     }
 
     /**
-     * MA19 of 21d (design M7 A, M10 B, `.prog`, and `.ar-progress-linear` of Ardoise): the bar of a
-     * download is the accent on the track, without the gap nor the stop point of Material 3.
+     * MA19 of 21d (design M7 A, M10 B, `.prog`, and `.ar-progress-linear` of the shared design):
+     * the bar of a download is the accent on the track, without the gap nor the stop point of
+     * Material 3.
      */
     @Test
     fun theBarOfADownloadIsTheAccentOnItsTrackAlone() {

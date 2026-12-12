@@ -325,7 +325,7 @@ private fun BandPage(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         // The page chosen is outlined a little away from it (design M4 A, `outline-offset`: MA13
-        // of 21d), as the focus ring of Ardoise
+        // of 21d), as the focus ring of Commons
         Box(
             Modifier.drawBehind {
                     if (selected) {
@@ -367,7 +367,7 @@ private fun BandPage(
 /** The gap between two pages of the band (design M4 A, `.thstrip{gap:10px}`). */
 private val BAND_GAP = 10.dp
 
-/** The outline of the page chosen in the band and its gap: those of the focus ring of Ardoise. */
+/** The outline of the page chosen in the band and its gap: those of the focus ring of Commons. */
 private val CHOSEN_RING = ArdoiseSizes.focusRing
 private val CHOSEN_GAP = ArdoiseSizes.focusRingGap
 

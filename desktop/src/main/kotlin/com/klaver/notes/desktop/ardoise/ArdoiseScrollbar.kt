@@ -16,9 +16,9 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Vertical scrollbar of Ardoise, to lay on the end edge of a scrolling content: the discreet thumb
- * of Commons' `ScrollThumbDrawable` (thin, translucent ink-secondary at rest, darker on hover and
- * while held), which can be grabbed and dragged, and a click on the track scrolls by one page.
+ * Vertical scrollbar of the design, to lay on the end edge of a scrolling content: the discreet
+ * thumb of Commons' `ScrollThumbDrawable` (thin, translucent ink-secondary at rest, darker on hover
+ * and while held), which can be grabbed and dragged, and a click on the track scrolls by one page.
  * Nothing as long as the whole content fits.
  *
  * The touch counterpart of Commons (`Modifier.verticalScrollbar`, `ArdoiseScrollbar.kt`, moved
@@ -128,7 +128,7 @@ private class StaggeredGridScrollbarAdapter(private val grid: LazyStaggeredGridS
     }
 }
 
-// Thumb of Commons' ScrollThumbDrawable (constants of its code, not Ardoise tokens): 6 dp wide at
+// Thumb of Commons' ScrollThumbDrawable (constants of its code, not design tokens): 6 dp wide at
 // 5 dp from the end edge, at least 48 dp high, ink-secondary at 30% at rest and 60% while held
 private val THUMB_WIDTH = 6.dp
 private val THUMB_END_INSET = 5.dp

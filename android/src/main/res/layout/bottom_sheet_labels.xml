@@ -23,7 +23,7 @@
         android:text="@string/labels"
         android:textAppearance="@style/TextAppearance.Ardoise.Headline" />
 
-    <!-- Ardoise SearchField: 48dp pill on surface-high, magnifier at the start, clear at the end -->
+    <!-- Search field of Commons: 48dp pill on surface-high, magnifier at the start, clear at the end -->
     <LinearLayout
         android:id="@+id/QueryField"
         android:layout_width="match_parent"

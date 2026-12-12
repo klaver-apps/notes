@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 /*
  * Labels and pills of the Linux app (mockup, classes `.chip`, `.chip.add`, `.tag`, `.pill`): the
  * label in the document, the dotted add chip, the label of a card and the pill of a card (duration
- * of a sound, reminder…). The filter and information chips of Ardoise (`ArdoiseChip`,
+ * of a sound, reminder…). The filter and information chips of the design (`ArdoiseChip`,
  * `ArdoiseInfoChip`) keep their touch shape.
  */
 

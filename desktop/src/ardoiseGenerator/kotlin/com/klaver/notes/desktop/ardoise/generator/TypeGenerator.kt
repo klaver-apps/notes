@@ -3,7 +3,7 @@ package com.klaver.notes.desktop.ardoise.generator
 import java.io.File
 
 /**
- * Ardoise typography (`ardoise_type.xml`: `TextAppearance.Ardoise*` styles; `font/<family>.xml`) to
+ * Design typography (`ardoise_type.xml`: `TextAppearance.Ardoise*` styles; `font/<family>.xml`) to
  * `ArdoiseTypeTokens.kt`: `ArdoiseTextStyles` (one `TextStyle` per style, inheritance resolved) and
  * `ardoiseFontFamily()` (font of Commons copied into the Compose resources, never copied into the
  * repository).

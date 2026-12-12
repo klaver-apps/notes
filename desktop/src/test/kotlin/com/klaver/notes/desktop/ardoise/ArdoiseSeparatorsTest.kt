@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.Test
 
 /**
- * The separators of Ardoise reported from Commons (`c628f3c51`, "Ardoise separators", Q14 of 21e in
+ * The separators of the design reported from Commons (`c628f3c51`, Q14 of 21e in
  * `archive/document-scanning`): the line under the top bar shows once the content scrolls under it,
  * as `TopAppBarScrollLine` of Commons (the menus and the lines of the groups: images of
  * `ArdoiseGallery_*`).

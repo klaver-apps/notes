@@ -98,7 +98,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         val pager = view.findViewById<ViewPager2>(R.id.OverviewPager)
         this.pager = pager
         tabSlider = TabSlider(view as FrameLayout)
-        // Ardoise: a tab is changed by touching it, the horizontal drag is left to the system back
+        // A tab is changed by touching it, the horizontal drag is left to the system back
         pager.isUserInputEnabled = false
         pager.adapter = PagesAdapter()
         // The other page is ready before it slides in

@@ -50,13 +50,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * Compose theme of Ardoise for the Linux app. All the values come from the code generated from
+ * Compose theme of the shared design for the Linux app. All the values come from the code generated from
  * Commons (ArdoiseColors, ArdoiseDimens, ArdoiseModeTokens, ArdoiseTextStyles, ArdoiseIcons,
  * ArdoiseEasing: task :desktop:generateArdoise); this file only wires them to Material 3, as the
  * Compose theme of Commons (compose/theme/ardoise) does on Android.
  */
 
-/** Access to the Ardoise tokens of the current theme, on top of `MaterialTheme`. */
+/** Access to the design tokens of the current theme, on top of `MaterialTheme`. */
 object ArdoiseTheme {
     val colors: ArdoiseColors
         @Composable @ReadOnlyComposable get() = LocalArdoiseColors.current
@@ -116,7 +116,7 @@ enum class ArdoiseThemeMode {
 /** Default accent on the computer (no accent from the wallpaper as on the phone). */
 val DefaultArdoiseAccent = ArdoiseAccent.Mint
 
-/** Material 3 shapes of Ardoise: radius-sm, radius-md, radius-lg, radius-xl. */
+/** Material 3 shapes of the design: radius-sm, radius-md, radius-lg, radius-xl. */
 val ArdoiseShapes =
     Shapes(
         extraSmall = RoundedCornerShape(ArdoiseDimens.radiusSm),
@@ -145,9 +145,9 @@ val ArdoiseSheetShape: Shape =
 val LocalArdoiseAccent = staticCompositionLocalOf { DefaultArdoiseAccent }
 
 /**
- * The colours of the light ([dark] `false`) or dark theme of Ardoise whatever the theme shown, with
- * the accent of the app: for what is drawn on a paper page (always light) or on a photo, which the
- * mockup sets in both themes (badges of a page, scrim of a photo).
+ * The colours of the light ([dark] `false`) or dark theme of the design whatever the theme shown,
+ * with the accent of the app: for what is drawn on a paper page (always light) or on a photo, which
+ * the mockup sets in both themes (badges of a page, scrim of a photo).
  */
 @Composable
 fun ardoisePalette(dark: Boolean): ArdoiseColors {
@@ -157,8 +157,8 @@ fun ardoisePalette(dark: Boolean): ArdoiseColors {
 }
 
 /**
- * The Ardoise theme: colours (light, dark, high contrast, accent), Figtree typography, shapes and
- * state layers. [darkTheme] follows the theme of the system by default.
+ * The theme of the design: colours (light, dark, high contrast, accent), Figtree typography, shapes
+ * and state layers. [darkTheme] follows the theme of the system by default.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,7 +187,7 @@ fun ArdoiseTheme(
             CompositionLocalProvider(
                 LocalRippleConfiguration provides
                     RippleConfiguration(rippleAlpha = ArdoiseRippleAlpha),
-                // The menu of a right click in a text: the one of Ardoise, in the app's language
+                // The menu of a right click in a text: the one of the design, in the app's language
                 LocalContextMenuRepresentation provides ArdoiseContextMenuRepresentation,
                 LocalLocalization provides ardoiseTextMenuLocalization(),
                 content = content,
@@ -205,7 +205,7 @@ val ArdoiseRippleAlpha =
         pressedAlpha = ArdoiseDimens.statePressedAlpha,
     )
 
-/** The Material 3 `ColorScheme` of Ardoise (same mapping as the Compose theme of Commons). */
+/** The Material 3 `ColorScheme` of the design (same mapping as the Compose theme of Commons). */
 fun ardoiseColorScheme(colors: ArdoiseColors): ColorScheme {
     val base = if (colors.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
@@ -248,7 +248,7 @@ fun ardoiseColorScheme(colors: ArdoiseColors): ColorScheme {
     )
 }
 
-/** Mapping of the seven styles of Ardoise to the text roles of Material 3. */
+/** Mapping of the seven text styles of the design to the text roles of Material 3. */
 fun ardoiseTypography(styles: ArdoiseTextStyles): Typography =
     Typography(
         displayLarge = styles.largeTitle,
@@ -280,7 +280,7 @@ fun Modifier.ardoiseSurfaceEdge(shape: Shape = RectangleShape): Modifier {
 /**
  * Border of a menu (dropdown menu, right-click menu, popover): a thin `line` stroke in the standard
  * themes, surface-edge in high contrast (a single border: it replaces [ardoiseSurfaceEdge]). Like
- * Commons' `ardoiseMenuBorder` ("Ardoise separators").
+ * Commons' `ardoiseMenuBorder`.
  */
 @Composable
 @ReadOnlyComposable

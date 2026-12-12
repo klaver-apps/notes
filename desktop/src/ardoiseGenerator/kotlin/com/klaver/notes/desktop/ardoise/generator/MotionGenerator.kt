@@ -2,7 +2,7 @@ package com.klaver.notes.desktop.ardoise.generator
 
 import java.io.File
 
-/** Courbes de mouvement d'Ardoise (`res/interpolator/ardoise_*.xml`) vers `ArdoiseEasing.kt`. */
+/** Motion curves of the design (`res/interpolator/ardoise_*.xml`) to `ArdoiseEasing.kt`. */
 class MotionGenerator(private val resDir: File, private val packageName: String) {
     fun generate(): KotlinFile {
         val files =

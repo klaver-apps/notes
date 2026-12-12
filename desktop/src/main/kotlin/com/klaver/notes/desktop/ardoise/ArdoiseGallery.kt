@@ -91,9 +91,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Ardoise gallery (debug screen): all the base components, in the current theme. The image tests
+ * Component gallery (debug screen): all the base components, in the current theme. The image tests
  * (ArdoiseGalleryScreenshotTest) take one image per section from it, in light and in dark. The
- * section names are those of the components of the design system (not translated); the texts of
+ * section names are those of the components of the design (not translated); the texts of
  * the components are strings of Notes, to show the translations too.
  */
 

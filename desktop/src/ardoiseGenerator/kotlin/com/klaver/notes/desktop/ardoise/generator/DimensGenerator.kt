@@ -1,7 +1,7 @@
 package com.klaver.notes.desktop.ardoise.generator
 
 /**
- * Ardoise dimensions, integer and boolean values (`<dimen>`, `<item type="dimen">`, `<integer>`,
+ * Design dimensions, integer and boolean values (`<dimen>`, `<item type="dimen">`, `<integer>`,
  * `<bool>` of all the `ardoise_*.xml` files) to `ArdoiseDimens.kt`:
  * - `ArdoiseDimens`, `ArdoiseIntegers`, `ArdoiseBools`: the values identical in light and dark;
  * - `ArdoiseModeTokens.Light` / `.Dark`: those that `values-night` redefines.

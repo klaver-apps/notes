@@ -56,7 +56,7 @@ const val SNACKBAR_WITH_ACTION_MILLIS = 10_000L
 /** Duration of a snackbar without an action. */
 const val SNACKBAR_WITHOUT_ACTION_MILLIS = 4_000L
 
-/** Ardoise snackbar host (Snackbar): to be placed above the toolbar and the FAB. */
+/** Snackbar host of the design (Snackbar): to be placed above the toolbar and the FAB. */
 @Composable
 fun ArdoiseSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(hostState = state, modifier = modifier) { data -> ArdoiseSnackbar(data) }
@@ -359,7 +359,7 @@ private fun TextButtons(ink: Boolean, content: @Composable () -> Unit) {
     if (ink) ArdoiseInkButtons(content) else content()
 }
 
-/** Widths of a Material 3 dialog (AlertDialog), which Ardoise does not redefine. */
+/** Widths of a Material 3 dialog (AlertDialog), which the design does not redefine. */
 private val DIALOG_MIN_WIDTH = 280.dp
 private val DIALOG_MAX_WIDTH = 560.dp
 
@@ -488,9 +488,8 @@ fun ArdoiseBanner(
 
 /**
  * Progress indicator (ProgressIndicator): circular (icon) or linear, determinate if [progress] is
- * given. [label] says what is loading. The linear one is the accent laid on its track, like
- * Ardoise's `.ar-progress-linear`: without the gap nor the stop point of Material 3 (as in
- * Commons).
+ * given. [label] says what is loading. The linear one is the accent laid on its track, like The
+ * design's `.ar-progress-linear`: without the gap nor the stop point of Material 3 (as in Commons).
  */
 @Composable
 fun ArdoiseProgressIndicator(

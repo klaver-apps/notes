@@ -24,7 +24,7 @@ plugins {
 
 val javaTarget = commonsLibs.versions.app.build.kotlinJVMTarget.get()
 
-// Ardoise (sous-étape 08): the generator is a separate source set, run before the compilation
+// Shared design (sous-étape 08): the generator is a separate source set, run before compilation
 val ardoiseGenerator: SourceSet = sourceSets.create("ardoiseGenerator")
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.fromTarget(javaTarget)) } }
@@ -37,7 +37,7 @@ java {
 dependencies {
     implementation(project(":shared"))
     implementation(compose.desktop.currentOs)
-    // Ardoise (sous-étape 08)
+    // Shared design (sous-étape 08)
     implementation(libs.compose.desktop.material3)
     implementation(libs.compose.components.resources)
     // Encrypted database (sous-étape 06)
@@ -58,7 +58,7 @@ dependencies {
     testImplementation(libs.compose.desktop.ui.test.junit4)
     testImplementation(libs.roborazzi.compose.desktop)
     testImplementation(libs.kotlinx.coroutines.test)
-    // Ardoise (sous-étape 08): the Compose compiler, applied to the whole module, requires the
+    // Shared design (sous-étape 08): the Compose compiler, applied to the module, requires the
     // Compose runtime on the classpath of the generator (which does not use it); generator tests
     "ardoiseGeneratorCompileOnly"(compose.runtime)
     testImplementation(ardoiseGenerator.output)
@@ -272,12 +272,12 @@ tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
     exclude("build/**")
 }
 
-// --- Ardoise in Compose (sous-étape 08) ---
-// The Ardoise design system is generated from the sources of ../commons (never copied by hand):
+// --- Shared design in Compose (sous-étape 08) ---
+// The shared design is generated from the sources of ../commons (never copied by hand):
 // colours, dimensions, typography, curves, icons (Kotlin), strings of Notes and font
 // (Compose resources). Output in build/generated/ardoise, made again as soon as a source changes.
-// The generator fails on any Ardoise resource it cannot translate.
-// Details: archive/app-linux-synchro/08-ardoise-compose.md.
+// The generator fails on any design resource it cannot translate.
+// Details: archive/app-linux-synchro/08-design-compose.md.
 val commonsModuleDir = rootProject.layout.projectDirectory.dir("../commons/commons")
 val commonsResDir = commonsModuleDir.dir("src/main/res")
 // Other Commons modules read as part of Commons: :credits holds Figtree and the strings of the

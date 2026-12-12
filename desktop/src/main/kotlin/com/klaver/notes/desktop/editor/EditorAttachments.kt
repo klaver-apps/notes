@@ -387,7 +387,7 @@ internal class ImageWheel(
 /**
  * A dot per image under the images of a note, the one shown in accent, the others in the ink of the
  * note, faint (as Android's `ImageDotsView`). Equidistant; when they don't fit, those around the
- * one shown (Ardoise "page controls": clipped if too many).
+ * one shown (the "page controls" rule of the design: clipped if too many).
  */
 @Composable
 private fun ImageDots(count: Int, current: Int, ink: Color) {
@@ -727,7 +727,7 @@ private fun AudioRow(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space1)
-                // The ring of Ardoise (with the keyboard only), outside the clip
+                // The focus ring of the design (with the keyboard only), outside the clip
                 .ardoiseFocusRing(ArdoiseTheme.colors, shape)
                 .clip(shape)
                 .clickable(role = Role.Button, onClick = onClick)
@@ -1012,7 +1012,7 @@ internal fun ImportProgress(progress: Pair<Int, Int>?, ink: Color) {
             style = ArdoiseTheme.textStyles.subtext,
             color = ink,
         )
-        // The bar of Ardoise (A10 of the final review of archive/document-scanning): the accent on
+        // The design's bar (A10 of the final review of archive/document-scanning): the accent on
         // its track, without the gap nor the stop point of Material 3
         ArdoiseProgressIndicator(
             label,

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Badge on the images of a card: Ardoise scrim, always dark whatever the theme -->
+<!-- Badge on the images of a card: scrim of the theme, always dark whatever the theme -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/ardoise_scrim" />
     <corners android:radius="@dimen/ardoise_radius_sm" />

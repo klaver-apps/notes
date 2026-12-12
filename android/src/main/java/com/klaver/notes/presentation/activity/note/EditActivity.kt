@@ -1134,7 +1134,7 @@ abstract class EditActivity(private val type: Type) :
     private var listProgressFaded = false
 
     /**
-     * Top bar of the design system: once the title of the content has scrolled out of view, it
+     * Top bar of the shared design: once the title of the content has scrolled out of view, it
      * appears in the bar, between "back" and its actions, with the progress of a list (A1 of 21f:
      * without waiting for the progress under the title to leave too; a list without a title waits
      * for its progress). The progress under the title, still in view then, fades out meanwhile
@@ -1576,7 +1576,7 @@ abstract class EditActivity(private val type: Type) :
         binding.Toolbar.apply {
             backgroundTintList = ColorStateList.valueOf(color)
             setControlsContrastColorForAllViews(color)
-            // White Ardoise symbols: tinted as the other controls of the bar
+            // White symbols of Commons: tinted as the other controls of the bar
             menu.tintIcons(context, getContrastFontColor(color))
         }
         setCompactHeaderColor(color)
@@ -1669,7 +1669,7 @@ abstract class EditActivity(private val type: Type) :
     }
 
     /**
-     * Note without colour: bars on the Ardoise token `bar`; otherwise, the colour of the note. The
+     * Note without colour: bars on the design token `bar`; otherwise, the colour of the note. The
      * token is translucent: it is composited over the background of the note to be opaque,
      * otherwise the layers painted one over the other (bottom bar and its content, palette) do not
      * have the same tint.

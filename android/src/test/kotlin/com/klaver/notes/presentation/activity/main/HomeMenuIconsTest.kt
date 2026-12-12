@@ -25,8 +25,8 @@ import org.robolectric.shadows.ShadowLooper
 
 /**
  * G1 of 21g (the user: "accueil téléphone, dans le menu ⋮ mettre également des icônes à côté des
- * boutons pour rendre plus intuitif"): every entry of the ⋮ menu of the home screen shows its
- * Ardoise icon left of its words, as the PC's menu on the left.
+ * boutons pour rendre plus intuitif"): every entry of the ⋮ menu of the home screen shows its icon
+ * left of its words, as the PC's menu on the left.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

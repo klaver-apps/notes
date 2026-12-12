@@ -454,7 +454,7 @@ class CameraScreenTest {
 
     /**
      * A34 of 21b (the user: "Finish" and the gallery a bit bigger; before, MA7 of 21d: a small
-     * button, `control-sm`): "Finish · N" is a medium button of Ardoise (`control-md`, 40 dp).
+     * button, `control-sm`): "Finish · N" is a medium button of Commons (`control-md`, 40 dp).
      */
     @Test
     fun finishIsAMediumButton() {
@@ -483,7 +483,7 @@ class CameraScreenTest {
     }
 
     /**
-     * A34 of 21b: the import from the gallery is a round button of the size of a FAB of Ardoise (56
+     * A34 of 21b: the import from the gallery is a round button of the size of a FAB of Commons (56
      * dp, `ArdoiseSizes.fab`), not of the other round buttons over the preview (48 dp).
      */
     @Test

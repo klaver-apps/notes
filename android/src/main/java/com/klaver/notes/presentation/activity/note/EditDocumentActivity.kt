@@ -282,7 +282,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         if (binding.ScrollView.scrollY >= target) recognizedTextScroll = null
     }
 
-    /** The ink of the note on its color, `null` for a note without color (Ardoise). */
+    /** The ink of the note on its color, `null` for a note without color. */
     private val noteInk = MutableStateFlow<Color?>(null)
 
     /** Where the first pages of a new document come from (MainActivity.startNewDocument). */

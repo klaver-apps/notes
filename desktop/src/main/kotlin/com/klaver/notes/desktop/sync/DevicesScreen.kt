@@ -101,9 +101,9 @@ object DevicesTags {
 
 /**
  * The devices paired with this computer, and the request for pairing when a phone sends one, in the
- * Ardoise design system: the same page as the screen "Devices" of the phone (groups with a header,
- * footer under the group). Opened from the settings (section "Synchronisation", sous-étape 14), as
- * on the phone.
+ * shared design: the same page as the screen "Devices" of the phone (groups with a header, footer
+ * under the group). Opened from the settings (section "Synchronisation", sous-étape 14), as on the
+ * phone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

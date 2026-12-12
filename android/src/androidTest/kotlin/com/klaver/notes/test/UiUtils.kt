@@ -737,7 +737,7 @@ fun waitUntilSucceeds(timeoutMs: Long = 5000, interaction: () -> ViewInteraction
 }
 
 /**
- * Waits until the snackbar is gone ("Undo" stays 10 s, Ardoise): it covers the bottom of the
+ * Waits until the snackbar is gone ("Undo" stays 10 s in Commons): it covers the bottom of the
  * screen, where a click lands on it instead of the view under it.
  */
 fun waitUntilNoSnackbar(timeoutMs: Long = 20_000L) {

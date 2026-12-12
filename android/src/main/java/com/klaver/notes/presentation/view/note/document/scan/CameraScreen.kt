@@ -19,7 +19,7 @@ package com.klaver.notes.presentation.view.note.document.scan
 // (drawn towards the new frame a little each frame, as FairScan, then still), the frozen preview
 // and
 // the shade of the shutter, the focus on a touch. The screen itself is that of the design of Notes
-// (M2, variant C, always dark; M11 "Camera refused"), in Ardoise: the title of the document and the
+// (M2, variant C, always dark; M11 "Camera refused"): the title of the document and the
 // torch at the top, "Page detected" above the shutter, the band of the pages taken (the last one
 // turning while it is processed), the import and "Finish · N" at the bottom. Each page processed
 // is shown big a moment over the preview, then goes into the band (10.2 of 21e).
@@ -550,7 +550,7 @@ private fun BoxScope.ProcessedPagePreview(
         leave.animateTo(1f, tween(PROCESSED_PAGE_LEAVE_MS))
         shown()
     }
-    // The preview darkened under the page (the scrim of Ardoise), the controls drawn over it
+    // The preview darkened under the page (the scrim of the theme), the controls drawn over it
     val scrim = ArdoiseTheme.colors.scrim
     Box(
         Modifier.matchParentSize()

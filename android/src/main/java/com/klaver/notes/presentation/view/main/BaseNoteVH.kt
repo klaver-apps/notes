@@ -175,7 +175,7 @@ class BaseNoteVH(
      */
     fun updateCheck(checked: Boolean, color: String, selectionActive: Boolean = checked) {
         binding.root.apply {
-            // Ardoise: cards without border; accent outline when selected, surface-edge border
+            // Cards without border; accent outline when selected, surface-edge border
             // (visible only in high contrast) otherwise
             strokeWidth =
                 if (checked) 2.dp
@@ -360,7 +360,7 @@ class BaseNoteVH(
         setPagesTextColor(baseNote.color)
     }
 
-    /** The text read from the pages is dimmed: `ink_tertiary` of Ardoise, or the note's color. */
+    /** The text read from the pages is dimmed: `ink_tertiary` of the theme, or the note's color. */
     private fun setPagesTextColor(color: String) {
         if (!showsPagesText) return
         val context = binding.root.context

@@ -69,7 +69,7 @@ fun ardoiseSwitchThumb(checked: Boolean): (@Composable () -> Unit)? =
         }
     } else null
 
-/** Ardoise switch (Switch). */
+/** Switch of the design (Switch). */
 @Composable
 fun ArdoiseSwitch(
     checked: Boolean,
@@ -100,7 +100,7 @@ fun ardoiseCheckboxColors(): CheckboxColors {
     )
 }
 
-/** Ardoise checkbox (Checkbox). */
+/** Checkbox of the design (Checkbox). */
 @Composable
 fun ArdoiseCheckbox(
     checked: Boolean,

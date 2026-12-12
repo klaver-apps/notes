@@ -1035,7 +1035,7 @@ private const val META_SIZE_OFFSET = 4f
 private const val MIN_META_SIZE = 10f
 private const val BODY_LINE_SPACING = 1.1f
 
-// Dimensions of the card that Ardoise does not name
+// Dimensions of the card that the design does not name
 private val CHILD_INDENT = 20.dp
 private val PROGRESS_TOP = 10.dp
 private val PROGRESS_THICKNESS = 4.dp

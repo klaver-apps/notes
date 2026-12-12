@@ -689,7 +689,7 @@ internal fun String.isWebAddress(): Boolean =
 private const val MINUTE_MILLIS = 60_000L
 private const val VIEW_MARGIN = 0.1f
 
-// Dimensions of the bubble (Android: LinkMovementMethod dialog) that Ardoise does not name
+// Dimensions of the bubble (Android: LinkMovementMethod dialog) that the design does not name
 private val BUBBLE_GAP = 4.dp
 private val BUBBLE_MAX_WIDTH = 480.dp
 private const val TAG_ALPHA = 0.1f

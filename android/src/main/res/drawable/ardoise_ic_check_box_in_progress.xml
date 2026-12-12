@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ardoise: "in progress" box of the lists (design/listes-en-cours.html, proposal 6): the outline of the Material
+<!-- "In progress" box of the lists (design/listes-en-cours.html, proposal 6): the outline of the Material
      checkbox (18 dp, 2 dp corners, 2 dp stroke) and its lower left half filled diagonally. White, tinted where used
      (accent), on Android (ListItemVH, cards, widget) and on the computer (ArdoiseIcons.CheckBoxInProgress). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

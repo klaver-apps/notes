@@ -1,8 +1,8 @@
 <resources>
 
     <!--
-        Theme of Notes: the one of Commons (Ardoise). Transition (useDynamicTheme = false in LockedActivity):
-        only the thin cursor and the hidden handle of the editor stay here, missing from the design system.
+        Theme of Notes: the one of Commons. Transition (useDynamicTheme = false in LockedActivity):
+        only the thin cursor and the hidden handle of the editor stay here, missing from Commons.
     -->
     <style name="AppTheme" parent="AppTheme.Base">
         <!-- Thin cursor with rounded ends, without the insertion "drop"; the selection handles stay -->
@@ -84,7 +84,7 @@
 
     <!-- Action row of the settings ("Restore a backup"…): SettingsHolder of Commons, one line -->
 
-    <!-- List row of the widget preview (widget picker of the launcher), on the Ardoise tokens -->
+    <!-- List row of the widget preview (widget picker of the launcher), on the design tokens -->
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
         <item name="android:drawablePadding">@dimen/ardoise_space_2</item>
         <item name="android:drawableStart">@drawable/ardoise_ic_check_box_outline_blank</item>

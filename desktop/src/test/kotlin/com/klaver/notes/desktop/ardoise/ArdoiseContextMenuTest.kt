@@ -39,8 +39,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The menu of a right click in a text (cut, copy, paste, select all): the menu of Ardoise, in the
- * language of the app, and not the bare grey menu of Compose (always in English).
+ * The menu of a right click in a text (cut, copy, paste, select all): the menu of the design, in
+ * the language of the app, and not the bare grey menu of Compose (always in English).
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class ArdoiseContextMenuTest {

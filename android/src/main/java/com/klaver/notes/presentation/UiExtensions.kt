@@ -339,7 +339,7 @@ fun Menu.add(
 }
 
 /**
- * Tints the icons of a toolbar menu: the Ardoise symbols are white and take the colour of the
+ * Tints the icons of a toolbar menu: the symbols of Commons are white and take the colour of the
  * controls of the theme (colorControlNormal), or [color].
  */
 /**
@@ -1115,7 +1115,7 @@ fun Drawable.withTint(@ColorInt color: Int): Drawable {
 }
 
 /**
- * Text readable on a note colour: the Ardoise token `ink` of the light theme on a light note, the
+ * Text readable on a note colour: the design token `ink` of the light theme on a light note, the
  * one of the dark theme on a dark note, whatever the theme of the app.
  */
 @ColorInt
@@ -1150,8 +1150,8 @@ fun @receiver:ColorInt Int.getSlightContrastColor(): Int {
 }
 
 /**
- * Ardoise dialog of Commons ([getAlertDialogBuilder]: theme materialAlertDialogTheme of
- * AppTheme.Ardoise) from an activity context (fragment, view, preference).
+ * Dialog of Commons ([getAlertDialogBuilder]: theme materialAlertDialogTheme of AppTheme.Ardoise)
+ * from an activity context (fragment, view, preference).
  */
 fun Context.alertDialogBuilder(): AlertDialog.Builder =
     requireNotNull(findActivity()) { "Dialogs need an activity context" }.getAlertDialogBuilder()
@@ -1280,7 +1280,7 @@ fun View.showSnackbar(
                     .findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
                     ?.maxLines = it
             }
-            // Snackbar Ardoise de Commons (inverse-surface, radius-md)
+            // Snackbar of Commons (inverse-surface, radius-md)
             context.findActivity()?.let { applyArdoiseStyle(it) }
         }
         .show()

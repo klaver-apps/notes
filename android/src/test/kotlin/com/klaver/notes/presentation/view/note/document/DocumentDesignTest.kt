@@ -452,7 +452,7 @@ class DocumentDesignTest {
         assertTrue("words of ${hex(light.second)} in the badge", white > 0)
     }
 
-    /** The danger of the light theme of Ardoise and its ink, read from the light resources. */
+    /** The danger of the light theme of Commons and its ink, read from the light resources. */
     private fun lightDanger(): Pair<Int, Int> {
         val configuration =
             android.content.res.Configuration(context.resources.configuration).apply {

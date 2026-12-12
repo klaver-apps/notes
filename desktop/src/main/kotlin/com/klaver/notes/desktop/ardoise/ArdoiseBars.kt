@@ -102,7 +102,7 @@ fun ardoiseTopAppBarColors(): TopAppBarColors {
  * [actions] at most, the rest in a [menu] opened by "More options". [large]: large title (root
  * screens and Settings), collapsed on scroll with [scrollBehavior]. When the content passes under
  * it ([scrolled], or [scrollBehavior]), it takes the `bar` colour and a `line` stroke underneath
- * (Commons' "Ardoise separators").
+ * (separators of Commons).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,7 +184,7 @@ fun ArdoiseTopAppBar(
 
 /**
  * A `line` stroke under the top bar once the content passes under it, with the `bar` colour,
- * invisible at rest (Commons' `TopAppBarScrollLine`, "Ardoise separators").
+ * invisible at rest (Commons' `TopAppBarScrollLine`).
  */
 @Composable
 fun ArdoiseTopBarScrollLine(scrolled: Boolean, modifier: Modifier = Modifier) {
