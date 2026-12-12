@@ -135,6 +135,38 @@ class DocumentsScreenshotTest {
             },
         )
 
+    /**
+     * Documents of garbage (handwriting, a photo) among the sample ones: a title and nothing more;
+     * without title, the name of the PDF or when it was scanned or imported, in grey; the readable
+     * lines of an invoice, its line of garbage left out.
+     */
+    @Test fun garbageLight() = captureGarbage("Documents_garbage_light", dark = false)
+
+    @Test fun garbageDark() = captureGarbage("Documents_garbage_dark", dark = true)
+
+    @Test
+    fun garbageListLight() =
+        captureGarbage("Documents_garbage_list_light", dark = false, view = NotesView.LIST)
+
+    private fun captureGarbage(name: String, dark: Boolean, view: NotesView = NotesView.GRID) {
+        val ids = GarbageDocuments.fill(data.storage)
+        // The rows of the list are not all in the window: the first ones
+        val list = view == NotesView.LIST
+        capture(
+            name,
+            dark,
+            cards =
+                if (list) listOf(ids.titled, ids.scanned, ids.named)
+                else listOf(ids.titled, ids.scanned, ids.named, ids.unnamed, ids.invoice),
+            // Without title, and the lease
+            recognized = if (list) 2 else 5,
+            setUp = {
+                it.showType(NoteType.DOCUMENT)
+                it.setView(view)
+            },
+        )
+    }
+
     /** The documents of the hidden notes (P7: listed only there, with the same card). */
     @Test fun hiddenLight() = captureHidden("Documents_hidden_light", dark = false)
 

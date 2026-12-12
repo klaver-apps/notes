@@ -185,6 +185,8 @@ fun DocumentPageViewer(
     // The text of the pages folded at first, whatever the device (A30 of 21b, asked by the user);
     // as it was left from a page to the next
     var textUnfolded by rememberSaveable { mutableStateOf(false) }
+    // Every line of the text, not only its readable ones: kept from a page to the next as well
+    var textShowsAll by rememberSaveable { mutableStateOf(false) }
     val goToPage = stringResource(R.string.go_to_page)
     Column(
         Modifier.fillMaxSize()
@@ -275,6 +277,8 @@ fun DocumentPageViewer(
             actions,
             unfolded = textUnfolded,
             onToggle = { textUnfolded = !textUnfolded },
+            showAll = textShowsAll,
+            onShowAll = { textShowsAll = it },
         )
     }
 }
@@ -588,23 +592,39 @@ internal fun PageTool(
     }
 }
 
-/** What the panel of the text of a page shows: the text, the file it was read from. */
-private class PanelText(val text: String, val file: PageTextFile, val fromPdf: Boolean)
+/**
+ * What the panel of the text of a page shows: the text ([text] whole, its [readable] lines,
+ * [hidden] lines left out), the file it was read from.
+ */
+private class PanelText(
+    val text: String,
+    val readable: String,
+    val hidden: Int,
+    val file: PageTextFile,
+    val fromPdf: Boolean,
+) {
+    fun shown(showAll: Boolean) = if (showAll) text else readable
+}
 
 /** The text of [page] read from its file in [texts], `null` when none is there or it is empty. */
 private fun panelText(page: NotePage, texts: Map<String, PageTextFile>): PanelText? {
     val file = page.text?.file?.let(texts::get) ?: return null
-    val text =
-        if (page.kind == NotePageKind.PDF) {
-            listOf(page).recognizedTexts(texts).joinToString("\n\n") { it.text }
-        } else file.pages.firstOrNull()?.text?.trim().orEmpty()
-    if (text.isBlank()) return null
+    // Each page of a PDF, the readable lines of each
+    val read = listOf(page).recognizedTexts(texts)
+    if (read.isEmpty()) return null
+    val readable = read.map { it.readable }.filter { it.isNotBlank() }.joinToString("\n\n")
     // (its pages without text, left to the OCR, left out)
     val fromPdf =
         file.pages
             .filter { it.origin != PageTextOrigin.NONE }
             .all { it.origin == PageTextOrigin.PDF }
-    return PanelText(text, file, fromPdf)
+    return PanelText(
+        read.joinToString("\n\n") { it.text },
+        readable,
+        read.sumOf { it.hidden },
+        file,
+        fromPdf,
+    )
 }
 
 /** How long the wheel of the panel stays after the work, not to blink between two works. */
@@ -627,6 +647,8 @@ private fun PageTextPanel(
     actions: PageViewerActions,
     unfolded: Boolean,
     onToggle: () -> Unit,
+    showAll: Boolean,
+    onShowAll: (Boolean) -> Unit,
 ) {
     val current = panelText(page, texts)
     // The text shown last for this page, kept while the next one is on its way
@@ -644,7 +666,8 @@ private fun PageTextPanel(
             }
         }
     val textAlpha by animateFloatAsState(if (wheel) 0.6f else 1f, label = "page text")
-    val text = shown.text
+    // Its readable lines only, unless all is asked for
+    val text = shown.shown(showAll)
     val file = shown.file
     val fromPdf = shown.fromPdf
     val colors = ArdoiseTheme.colors
@@ -710,19 +733,29 @@ private fun PageTextPanel(
                     .verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                SelectionContainer {
-                    Crossfade(text, label = "page text") { shownText ->
-                        Text(
-                            shownText,
-                            style = ArdoiseTheme.textStyles.subtext,
-                            color = colors.inkSecondary,
-                            modifier =
-                                Modifier.padding(end = ArdoiseTheme.spacing.s3).graphicsLayer {
-                                    alpha = textAlpha
-                                },
-                        )
+                if (text.isNotBlank()) {
+                    SelectionContainer {
+                        Crossfade(text, label = "page text") { shownText ->
+                            Text(
+                                shownText,
+                                style = ArdoiseTheme.textStyles.subtext,
+                                color = colors.inkSecondary,
+                                modifier =
+                                    Modifier.padding(end = ArdoiseTheme.spacing.s3).graphicsLayer {
+                                        alpha = textAlpha
+                                    },
+                            )
+                        }
                     }
                 }
+                HiddenLines(
+                    hidden = shown.hidden,
+                    showAll = showAll,
+                    nothingReadable = shown.readable.isBlank(),
+                    onShowAll = onShowAll,
+                    color = colors.inkTertiary,
+                    modifier = Modifier.padding(end = ArdoiseTheme.spacing.s3),
+                )
             }
             // Its languages and date, and "Copy": in the panel unfolded only, not beside its title
             // (A32 of 21b, asked by the user: "too conspicuous"); kept in view while the text
@@ -743,16 +776,19 @@ private fun PageTextPanel(
                     color = colors.inkTertiary,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { actions.copy(text) }) {
-                    Icon(
-                        painterResource(R.drawable.content_copy),
-                        contentDescription = null,
-                        modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
-                    )
-                    Text(
-                        stringResource(CommonsR.string.copy),
-                        modifier = Modifier.padding(start = ArdoiseTheme.spacing.s1),
-                    )
+                // Copies what is shown; nothing to copy while no line is
+                if (text.isNotBlank()) {
+                    TextButton(onClick = { actions.copy(text) }) {
+                        Icon(
+                            painterResource(R.drawable.content_copy),
+                            contentDescription = null,
+                            modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
+                        )
+                        Text(
+                            stringResource(CommonsR.string.copy),
+                            modifier = Modifier.padding(start = ArdoiseTheme.spacing.s1),
+                        )
+                    }
                 }
             }
         }

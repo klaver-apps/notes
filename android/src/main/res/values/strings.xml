@@ -439,6 +439,9 @@
     <string name="new_document_pdf_summary">Kept as it is, text and links included</string>
     <string name="document_pdf_badge" translatable="false">PDF</string>
     <string name="document_holds_pdf">Holds a PDF</string>
+    <!-- The card of a document without title whose pages have no readable line: the name of its PDF, else when it was scanned or imported ("Dec 3") -->
+    <string name="document_scanned_on">Scanned on %1$s</string>
+    <string name="document_imported_on">Imported on %1$s</string>
     <plurals name="pages_count">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
@@ -461,6 +464,14 @@
     <string name="recognized_text_of_pages">Recognized text of the pages</string>
     <string name="text_of_pdf">Text of the PDF</string>
     <string name="recognized_on">recognized on %1$s</string>
+    <!-- The recognized text shows its readable lines only (the lines of garbage the OCR wrote for a photo or handwriting are hidden) -->
+    <plurals name="unreadable_lines_hidden">
+        <item quantity="one">%1$d unreadable line hidden</item>
+        <item quantity="other">%1$d unreadable lines hidden</item>
+    </plurals>
+    <string name="no_readable_line">No readable line</string>
+    <string name="show_all_lines">Show all</string>
+    <string name="hide_unreadable_lines">Hide unreadable lines</string>
     <string name="page_text_to_read_again">%1$d · text to read again</string>
     <string name="page_text_reading">%1$d · reading the text</string>
     <string name="page_processing">%1$d · processing…</string>

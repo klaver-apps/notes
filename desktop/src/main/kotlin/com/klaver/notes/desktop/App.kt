@@ -201,6 +201,7 @@ fun NotesApp(
                     documentImporter = DocumentImporter(storage),
                     documentExports = DocumentExports(storage, privateTemp),
                     documentReworks = DocumentReworks(storage),
+                    pageTextFiles = storage.pageTexts::read,
                 )
                 .also {
                     // The devices screen opens above the overview: "Back" leads there

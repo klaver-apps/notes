@@ -60,6 +60,7 @@ import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
 import com.klaver.notes.presentation.withAlpha
 import com.klaver.notes.presentation.withAlphaOver
+import com.klaver.notes.shared.model.documentCardFallback
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
@@ -207,7 +208,7 @@ class BaseNoteVH(
         showsPagesText = false
         when (baseNote.type) {
             Type.NOTE -> bindNote(baseNote, searchKeyword)
-            Type.DOCUMENT -> bindDocument(baseNote, searchKeyword)
+            Type.DOCUMENT -> bindDocument(baseNote, searchKeyword, imageRoot)
             Type.LIST -> bindList(baseNote, searchKeyword)
         }
         val (date, datePrefixResId) =
@@ -295,10 +296,12 @@ class BaseNoteVH(
     }
 
     /**
-     * A document: its own text as a note's, else the start of the text read from its pages, dimmed
-     * (design M1). In a search, the text of the page that holds the keyword when its own doesn't.
+     * A document: its own text as a note's, else the start of the readable lines read from its
+     * pages, dimmed (design M1); with no readable line and no title, the name of its PDF or when it
+     * was scanned or imported (`documentCardFallback`). In a search, the text of the page that
+     * holds the keyword when its own doesn't (the whole text: the search is not filtered).
      */
-    private fun bindDocument(baseNote: BaseNote, keyword: String) {
+    private fun bindDocument(baseNote: BaseNote, keyword: String, imageRoot: File?) {
         val ownTextFound = keyword.isBlank() || baseNote.body.contains(keyword, ignoreCase = true)
         if (baseNote.body.isNotEmpty() && ownTextFound) {
             bindNote(baseNote, keyword)
@@ -317,19 +320,34 @@ class BaseNoteVH(
                 baseNote.pages,
                 keyword,
                 keep = !baseNote.hidden,
+                // The files of the texts, next to the images of the card
+                files = imageRoot?.parentFile?.let { File(it, SUBFOLDER_FILES) },
             ) { text ->
                 // The card shows another note since
                 if (boundId == id) showPagesText(text, keyword, baseNote)
             }
     }
 
-    private fun showPagesText(text: String, keyword: String, baseNote: BaseNote) {
+    private fun showPagesText(text: DocumentCardText, keyword: String, baseNote: BaseNote) {
+        val snippet =
+            if (keyword.isBlank()) null
+            else text.found?.let { binding.Note.extractSearchSnippet(it, keyword) }
+        // Its own text stays when the keyword is not on its pages
+        if (snippet == null && baseNote.body.isNotEmpty()) return
+        val shown =
+            when {
+                snippet != null -> null
+                text.readable.isNotBlank() -> text.readable
+                else ->
+                    documentCardFallback(baseNote.title, baseNote.pages, baseNote.timestamp)?.let {
+                        binding.root.context.documentCardFallbackText(it)
+                    } ?: return
+            }
         binding.Note.apply {
-            val snippet = if (keyword.isBlank()) null else extractSearchSnippet(text, keyword)
             if (snippet != null) {
                 showSearchSnippet(snippet)
             } else {
-                this.text = text
+                this.text = shown
                 maxLines = if (preferences.maxLines < 1) 1 else preferences.maxLines
                 isVisible = true
             }

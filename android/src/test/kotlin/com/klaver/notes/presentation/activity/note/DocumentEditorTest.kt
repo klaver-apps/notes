@@ -42,6 +42,7 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.shared.model.PageWord
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
 import com.klaver.notes.shared.sync.engine.Outgoing
 import com.klaver.notes.shared.sync.engine.SyncSession
@@ -622,6 +623,49 @@ class DocumentEditorTest {
         activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("")
         idle()
         assertNull(activity.pageTextSearch.value)
+    }
+
+    /**
+     * The text read from the pages shows their readable lines only: a word of a line it hides,
+     * found by the search of the bar, shows every line (the results counted and highlighted are
+     * those of the whole text). A word of a readable line doesn't.
+     */
+    @Test
+    fun `a word of a hidden line found by the search shows every line of the pages`() {
+        val page = scan(1)
+        val id = create(document("Physique"), listOf(page))
+        runBlocking {
+            documents.writeText(
+                id,
+                page.id,
+                page.fingerprint,
+                PageTextFile(
+                    pages =
+                        listOf(
+                            PageTextContent(
+                                text = "Cours de physique\nat Lidox jee | Ces (c) ~ — =",
+                                words =
+                                    "Cours de physique at Lidox Ces (c)".split(' ').map {
+                                        PageWord(it, 0, 0, 1, 1)
+                                    },
+                            )
+                        )
+                ),
+            )
+        }
+        val activity = open(id)
+        until { activity.pageTexts.value.size == 1 }
+        activity.startSearch()
+        activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("physique")
+        idle()
+        assertEquals("1/1", activity.findViewById<TextView>(R.id.SearchResults).text.toString())
+        assertFalse("a readable line", activity.recognizedTextShowsAll.value)
+
+        activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("Lidox")
+        idle()
+        assertEquals("1/1", activity.findViewById<TextView>(R.id.SearchResults).text.toString())
+        assertTrue("a hidden line", activity.recognizedTextShowsAll.value)
+        assertEquals(0, activity.pageTextSearch.value?.selected)
     }
 
     /**

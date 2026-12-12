@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.text.format.DateUtils
 import android.util.LruCache
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestManager
@@ -16,15 +17,21 @@ import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
 import com.bumptech.glide.load.model.UnitModelLoader
 import com.bumptech.glide.load.resource.bitmap.BitmapResource
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
+import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.document.imports.AndroidPdfPageRenderer
 import com.klaver.notes.data.document.imports.PdfPageRenderer
+import com.klaver.notes.shared.model.DocumentCardFallback
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.readableStart
 import com.klaver.notes.shared.model.textFiles
+import com.klaver.notes.utils.attachmentFile
 import java.io.File
 import java.lang.ref.WeakReference
 import java.security.MessageDigest
+import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -175,10 +182,19 @@ class TopCrop : BitmapTransformation() {
 }
 
 /**
- * The text read from the pages of a document, as its card shows it: read from the index of the
- * search ([com.klaver.notes.data.sync.PageTextIndex]), off the main thread. A file of a text is
- * never changed, so what was read for some files stays true: it is kept for the next binds, except
- * for a hidden document, whose text is never kept in memory.
+ * What the card of a document shows of the text read from its pages: with a keyword, the whole text
+ * of the first page that holds it ([found], the card shows a snippet around it: the search is never
+ * filtered); else the start of their readable lines ([readable], empty when none is).
+ */
+data class DocumentCardText(val found: String?, val readable: String)
+
+/**
+ * The text read from the pages of a document, as its card shows it, off the main thread: the page
+ * that holds a keyword is found in the index of the search
+ * ([com.klaver.notes.data.sync.PageTextIndex]), the readable lines are read in the files of the
+ * texts (their words tell which lines are readable, the index has the text alone). A file of a text
+ * is never changed, so what was read for some files stays true: it is kept for the next binds,
+ * except for a hidden document, whose text is never kept in memory.
  */
 object DocumentCardTexts {
 
@@ -189,59 +205,97 @@ object DocumentCardTexts {
     private val previews = LruCache<String, String>(128)
 
     /**
-     * Gives to [onText], on the main thread, the text the card of [pages] shows: the start of the
-     * first text read, or with a [keyword], the whole text of the first page that holds it (the
-     * card shows a snippet around it). Not called when there is none. The [Job] is to cancel when
-     * the card shows another note.
+     * Gives to [onText], on the main thread, the text the card of [pages] shows: at once when it is
+     * known (kept, or no page has a text yet: empty), else once read; the files of the texts are in
+     * [files] (the folder of the files of the attachments, next to the images of the card). The
+     * [Job] (`null` when given at once) is to cancel when the card shows another note.
      */
     fun load(
         context: Context,
         pages: List<NotePage>,
         keyword: String,
         keep: Boolean,
-        onText: (String) -> Unit,
+        files: File?,
+        onText: (DocumentCardText) -> Unit,
     ): Job? {
         val names = pages.textFiles()
-        if (names.isEmpty()) return null
+        if (names.isEmpty()) {
+            onText(DocumentCardText(null, ""))
+            return null
+        }
         val key = names.joinToString("\n")
-        if (keyword.isBlank()) {
-            previews[key]?.let {
-                onText(it)
-                return null
-            }
+        val kept = if (keep) previews[key] else null
+        if (keyword.isBlank() && kept != null) {
+            onText(DocumentCardText(null, kept))
+            return null
         }
         val application = context.applicationContext as ContextWrapper
         return scope.launch {
-            val text = withContext(Dispatchers.IO) { read(application, names, keyword) }
-            if (text.isNullOrBlank()) return@launch
-            if (keep && keyword.isBlank()) previews.put(key, text)
+            val text =
+                withContext(Dispatchers.IO) {
+                    val found = if (keyword.isBlank()) null else found(application, names, keyword)
+                    DocumentCardText(
+                        found,
+                        if (found != null) kept.orEmpty()
+                        else
+                            kept
+                                ?: pages.readableStart({ name ->
+                                    files
+                                        ?.attachmentFile(name)
+                                        ?.takeIf { it.isFile }
+                                        ?.let { PageTexts.read(it) }
+                                }),
+                    )
+                }
+            if (keep && text.found == null) previews.put(key, text.readable)
             onText(text)
         }
     }
 
-    private suspend fun read(
+    /** The whole text of the first page that holds [keyword], from the index of the search. */
+    private suspend fun found(
         context: ContextWrapper,
         names: List<String>,
         keyword: String,
     ): String? {
         val dao = NotesDatabase.getDatabase(context).value?.getBaseNoteDao() ?: return null
-        if (keyword.isNotBlank()) {
-            val texts = dao.getPageTexts(names).groupBy { it.name }
-            return names
-                .asSequence()
-                .flatMap { texts[it].orEmpty() }
-                .firstOrNull { it.text.contains(keyword, ignoreCase = true) }
-                ?.text
-        }
-        for (name in names) {
-            val text = dao.getPageTexts(listOf(name)).firstOrNull { it.text.isNotBlank() }?.text
-            if (text != null) return text.trim().take(PREVIEW_LENGTH)
-        }
-        return null
+        val texts = dao.getPageTexts(names).groupBy { it.name }
+        return names
+            .asSequence()
+            .flatMap { texts[it].orEmpty() }
+            .firstOrNull { it.text.contains(keyword, ignoreCase = true) }
+            ?.text
     }
 
     /** Forgets what was kept: for the tests. */
     internal fun clear() {
         previews.evictAll()
     }
+}
+
+/**
+ * What the card of a document without title nor readable text says instead ([fallback]): the name
+ * of its PDF, or "Scanned on Dec 3" / "Imported on Nov 28", the year written when it is not this
+ * one.
+ */
+fun Context.documentCardFallbackText(fallback: DocumentCardFallback): String =
+    when (fallback) {
+        is DocumentCardFallback.FileName -> fallback.name
+        is DocumentCardFallback.Scanned ->
+            getString(R.string.document_scanned_on, cardDay(fallback.timestamp))
+        is DocumentCardFallback.Imported ->
+            getString(R.string.document_imported_on, cardDay(fallback.timestamp))
+    }
+
+/** "Dec 3" this year, "Dec 3, 2025" another one, as the phone writes a short date. */
+private fun Context.cardDay(timestamp: Long): String {
+    val year = { time: Long -> Calendar.getInstance().apply { timeInMillis = time }[Calendar.YEAR] }
+    val thisYear = year(timestamp) == year(System.currentTimeMillis())
+    return DateUtils.formatDateTime(
+        this,
+        timestamp,
+        DateUtils.FORMAT_SHOW_DATE or
+            DateUtils.FORMAT_ABBREV_MONTH or
+            if (thisYear) DateUtils.FORMAT_NO_YEAR else DateUtils.FORMAT_SHOW_YEAR,
+    )
 }

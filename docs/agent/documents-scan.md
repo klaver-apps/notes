@@ -35,6 +35,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; sur un PDF importé, la page seule depuis P9 de 21c : PDF réécrit sans elle), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
 | 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Écrans de licences : voir 20b. |
 | 20b Crédits et licences | Écran « Crédits et licences » dans les réglages des deux apps (Android : `CreditsActivity` de Commons ; PC : `CreditsSettingsSection`), contenu tiré d'une seule source, `Credits` de `:shared`, et textes de `shared/credits/` ; tableau « Components » de `CONTRIBUTORS.md` écrit par `CreditsTest` ; chaque module Maven des deux apps couvert (`CreditsModulesTest`). Voir « Crédits et licences ». |
+| Lignes lisibles (après la clôture) | Les cartes et les panneaux du texte reconnu des deux apps ne montrent que les lignes lisibles du texte lu par Tesseract (confiance de Tesseract et forme des mots, `readableLines` de `:shared`) : « Tout afficher » montre le reste ; une carte sans ligne lisible montre son titre, ou sans titre le nom de son PDF ou « Scanné le 3 déc. ». Recherche, index, exports, PDF, synchro, sauvegardes inchangés. Voir « Lignes lisibles du texte reconnu ». |
 
 ## Build Android (sous-étape 02)
 
@@ -241,6 +242,12 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   --tests '*PageReworkStateTest*' --tests '*DocumentPageToolsTest*' --tests '*DocumentViewerScreenTest*'
 # Gestes des documents dans la fenêtre (21c) : touches, molette, survol, clic droit, glisser, poignées, copier
 ./gradlew :desktop:test --tests '*DocumentGesturesTest*'
+# Lignes lisibles du texte reconnu : règle commune ; cartes et panneaux d'Android ; du PC ; images
+./gradlew :shared:jvmTest --tests '*ReadableTextTest*'
+./gradlew testDebugUnitTest --tests '*DocumentsTabTest*' --tests '*DocumentPageViewerTest*' \
+  --tests '*DocumentEditorTest*' --tests '*DocumentEditorScreenshotTest*'
+./gradlew :desktop:test --tests '*DocumentsModelTest*' --tests '*DocumentsScreenTest*' --tests '*DocumentHiddenLinesTest*'
+./gradlew verifyRoborazziDebug :desktop:verifyRoborazziJvm   # garbage_*, *_hidden_lines_*, Documents_garbage_*
 # Une page retirée d'un PDF importé (P9 de 21c) : PDF réécrit, entrée, fusion ; PC ; Android
 ./gradlew :shared:jvmTest --tests '*NotePagesTest*' --tests '*PagesMergeTest*'
 ./gradlew :desktop:test --tests '*PdfPageRemovalTest*' --tests '*DocumentPageToolsTest*'
@@ -502,10 +509,11 @@ pages ? », et laissait un document sans page) : **les deux apps ne retirent que
   (`PdfPageModel`, `PdfCardImages` : un modèle et un décodeur ajoutés à chaque instance de Glide ; le dessin passe par le
   `PdfPageRenderer` de Koin, un faux dans les tests). Une page dont le fichier n'est pas encore arrivé garde la place
   `colorSurfaceContainerHighest` avec ses badges.
-- **Texte** : celui du document s'il en a un ; sinon le début du texte reconnu des pages, en gris (`textColorTertiary`, ou la
-  couleur du texte de la note atténuée sur une note colorée). Lu dans l'index de la recherche (`PageTextIndex`), hors du fil
-  principal, par `DocumentCardTexts` ; gardé en mémoire (cache par noms des fichiers de texte, qui ne changent jamais), sauf
-  pour un document masqué.
+- **Texte** : celui du document s'il en a un ; sinon le début des **lignes lisibles** du texte reconnu des pages, en gris
+  (`textColorTertiary`, ou la couleur du texte de la note atténuée sur une note colorée), lu par `DocumentCardTexts` dans les
+  fichiers de texte (leurs mots disent les lignes lisibles), hors du fil principal ; gardé en mémoire (cache par noms des
+  fichiers de texte, qui ne changent jamais), sauf pour un document masqué. Aucune ligne lisible : rien de plus avec un titre ;
+  sans titre, le nom de son PDF ou « Scanné le 3 déc. » (voir « Lignes lisibles du texte reconnu »).
 - **Recherche** : un document trouvé par le texte d'une page montre l'extrait de cette page autour du mot, surligné (comme le
   corps d'une note). Requêtes de 04 (`BaseNoteDao.getByKeyword`), inchangées. La carte d'un document qui a des pages est
   refaite à chaque mot (`BaseNoteAdapter.matchesKeyword` : le texte des pages n'est pas dans la note), même quand le mot
@@ -629,6 +637,8 @@ export JAVA_HOME=~/android-studio/jbr
   l'éditeur ait lu le fichier : le panneau disparaissait un instant et tout l'écran bougeait) ; le nouveau arrive en fondu
   et le panneau change de taille en douceur. Une page lue pour la première fois (sans panneau) garde la roue sur la page.
   Tests : `DocumentPageViewerTest`.
+- **Lignes lisibles** (après la clôture) : le panneau de la page ouverte et le texte reconnu des pages ne montrent que les
+  lignes lisibles, « Tout afficher » le reste (voir « Lignes lisibles du texte reconnu ») ; « Copier » copie ce qui est montré.
 - **Texte reconnu des pages** (M5 B, sous le texte) : replié, le nombre de pages lues et les langues (codes de Tesseract
   traduits par `languageNames`) ; déplié, le texte de chaque page (« Page 3 »), en lecture seule et sélectionnable (Q4).
   Absent quand aucune page n'a de texte. Ouvert depuis un résultat de recherche dont les mots sont dans ce texte, il est
@@ -1066,6 +1076,106 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 - Dans les essais par le récepteur de debug, les pages « inventées » (octets au hasard) ne se décodent pas : leur
   lecture échoue une fois (journalisée) et rien n'est écrit, les scénarios de `sync-e2e.sh` et `backup-e2e.sh` ne
   changent pas ; avec `paper=true` (pages dessinées), la page est lue par l'app comme une vraie.
+
+## Lignes lisibles du texte reconnu (cartes et panneaux)
+
+> Après la clôture du chantier, décision de l'utilisateur du 2026-12-11 (maquette, variante C « retenue »). Tesseract écrit une
+> ligne pour tout ce qui ressemble à de l'encre : une photo, de l'écriture manuscrite, un dessin, les touches d'une
+> calculatrice donnent « EDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa ». Les cartes et les panneaux du texte reconnu ne montrent que les
+> lignes lisibles. Code commun : `shared/…/model/ReadableText.kt` (`readableLines`, `Readability`, `readableStart`,
+> `linesByPage`, `documentCardFallback`).
+
+### La règle (`Readability`)
+
+- Une ligne est lisible quand la plupart de ses mots sont des mots dont Tesseract était sûr (les `words` de la page : confiance
+  supérieure à 50, qui tient déjà compte des dictionnaires des langues choisies ; `TesseractTextRecognizer`) **et** ont la
+  forme de mots. Le texte (`getUTF8Text`) et les mots viennent du même itérateur de Tesseract, dans le même ordre : les mots
+  sûrs sont retrouvés dans le texte dans cet ordre (vérifié sur toutes les pages du Pixel 7), sinon comptés.
+- Chaque mot (entre deux espaces, sans les marques autour : parenthèses, guillemets, ponctuation, « # », « № ») vaut :
+  **fort** (mot latin de 4 lettres ou plus, nombre de 3 chiffres ou plus, code « FR76 », « N°84 », « n°12 », adresse e-mail,
+  URL, mot d'une autre écriture), **mot** (3 lettres), **mot court** (les mots d'une ou deux lettres courants du français, de
+  l'anglais et de quelques autres langues de Tesseract, et « n° », « km », « Mr »…), **petit nombre** (« 3 », « 1er »,
+  « 10h30 »), **neutre** (ponctuation de la prose, majuscule seule « A », sigle de deux lettres, « x »), **symbole** (« | »,
+  « ~ », « = » : un demi mauvais mot), **mauvais**. Un mot de bonne forme dont Tesseract n'était pas sûr est mauvais.
+- Forme d'un mot latin : une casse de mot (« maison », « MAISON », « Maison », « McDonald », « iPhone », « PDFs » ; pas
+  « SESanSESe », « bE ») ; jamais trois fois la même lettre de suite (sauf un chiffre romain) ; dès 3 lettres, une voyelle
+  (sauf un sigle en capitales de 5 lettres au plus : « TTC », « SNCF »), pas que des voyelles (sauf « eau », « oui »…), au
+  plus 6 consonnes de suite ; aucun symbole dedans (« ﬁ|| », « D\css », « Fu&ganger ») ; jamais deux écritures dans un mot
+  (« Pαris »). Ces règles ne valent que pour les lettres latines : grec, cyrillique, CJK, arabe… n'ont que la confiance.
+- Une ligne est lisible si : au moins un bon mot ; les bons font au moins 60 % de (bons + mauvais + ½ symboles) ; elle a un
+  mot fort ou un mot, ou au moins trois mots courts (« Il y a un an ») ; seule dans sa ligne, un mot doit être fort
+  (« TOTAL », « 128,40 € », « Mandragore » oui, « Out », « vyv » non) ; lettres et chiffres font au moins 60 % de ses
+  caractères. Les lignes gardées le sont dans leur ordre ; une ligne vide entre deux d'entre elles (paragraphe) est gardée.
+- Texte sans `words` (lu sans ses mots : jeux d'essai, `page text` du PC) : la forme seule. Texte d'un PDF
+  (`origin = PDF`) : du vrai texte, jamais filtré.
+- **Étalonnage** : sur ce que Tesseract a vraiment lu sur le Pixel 7 de test (2026-12-11, `run-as` dans `Files/` : 37 pages
+  lues, notes manuscrites de physique, photos d'objets, calculatrice, couvertures et une page de magazine, un cours imprimé,
+  factures et quittances d'essai) : 87 lignes gardées sur 461. La confiance seule gardait les suites de « | » et de « + »
+  (Tesseract en est sûr) ; la forme seule, des mots d'écriture manuscrite dont il ne l'était pas. Perdu : les lignes de vrai
+  texte dont la plupart des mots sont mal lus (noms propres, « présent numéro, notamment messieurs M. Atsanet… ») ; gardé à
+  tort : une ligne d'un seul mot de capitales lu dans de l'écriture (« — GLED »). Les seuils sont en tête de `Readability`.
+
+### Cartes
+
+- Le début des lignes lisibles (`readableStart` : les fichiers de texte lus dans l'ordre des pages, jusqu'à 400 caractères),
+  en gris comme avant. Les mots ne sont que dans les fichiers de texte, pas dans l'index de la recherche : la carte les lit
+  (pas de changement de schéma ; un fichier de 25 Ko au plus par page, lu une fois puis gardé en cache).
+- Android : `DocumentCardTexts.load` (`presentation/view/main/DocumentCards.kt`) donne un `DocumentCardText` : avec un mot
+  cherché, le texte entier de la page qui le contient (index de la recherche, l'extrait autour du mot : la recherche n'est pas
+  filtrée) ; sinon (ou pas trouvé dans les pages) le début lisible, lu dans le dossier `Files/` à côté des images de la carte
+  (le même que celui de ses images et de son PDF : dans les tests, celui de l'application que tient Koin). Gardé par noms de
+  fichiers (`LruCache`), jamais pour un document masqué. Sans aucun fichier de texte : tout de suite (pas de lecture).
+- PC : `DocumentCardTexts` (`desktop/…/main/DocumentCards.kt`) donne `DocumentCardText(all, readable)` : le texte entier de
+  l'index (recherche) et le début lisible lu dans les fichiers (`MainModel(pageTextFiles = storage.pageTexts::read)`, déchiffrés
+  hors du fil de l'interface ; sans lecteur, tests d'autres écrans : l'index jugé sur la forme seule). `null` tant qu'il est lu.
+- **Aucune ligne lisible** (ou aucun texte) : avec un titre, rien de plus (titre, page, nombre de pages, comme un document
+  sans texte) ; sans titre, `documentCardFallback` : le nom d'origine du premier PDF importé (`originalName`, extension
+  comprise), sinon la date de création du document : « Scanné le 3 déc. » pour des pages image, « Importé le 28 nov. » quand
+  la première page est un PDF sans nom ; sans l'année si c'est l'année en cours, avec sinon ; en gris, comme le texte reconnu.
+  Android : `documentCardFallbackText`, `DateUtils` (`FORMAT_ABBREV_MONTH`, puis `FORMAT_NO_YEAR` ou `FORMAT_SHOW_YEAR` choisi
+  selon l'année : sous Robolectric, `DateUtils` écrit l'année même pour l'année en cours) ; PC : `formatCardDay`
+  (`SystemFormats.shortDateFormat()` l'année de l'horloge du modèle, `dateFormat(MEDIUM)` sinon). Chaînes
+  `document_scanned_on`, `document_imported_on` (anglais et français ; les autres langues prennent l'anglais).
+
+### Panneaux
+
+- Android : « Texte reconnu des pages » de l'éditeur (`RecognizedTextSection`, une page sans ligne lisible n'y est pas listée)
+  et le panneau de la page ouverte (`PageTextPanel`) : les lignes lisibles ; dessous, `HiddenLines` : « 3 lignes illisibles
+  masquées » (« Aucune ligne lisible » quand il n'en reste pas) et « Tout afficher » (`ArdoiseButton` `Plain`, `Small`), puis
+  « Masquer les lignes illisibles ». « Copier » de la page ouverte copie ce qui est montré (absent quand rien ne l'est). État :
+  `EditDocumentActivity.recognizedTextShowsAll` pour l'éditeur ; `rememberSaveable` pour la page ouverte, gardé d'une page à
+  l'autre comme le pli. `PageText` (`DocumentEditorTexts.kt`) a `text` entier, `readable`, `hidden`, `shown(showAll)`.
+- La recherche de la barre compte toujours le texte entier : un mot trouvé dans une ligne masquée fait tout afficher
+  (`queryInHiddenLines`), de même les mots de la recherche qui a ouvert le document ; ses surlignages sont faits sur le texte
+  montré.
+- PC : le panneau de la note (`RecognizedText` de `DocumentViewer.kt`) : les mêmes lignes et le même `HiddenLines` (tag
+  `DOCUMENT_HIDDEN_LINES_TAG`), « Copier » copie ce qui est montré ; le mode édition, onglet « Texte reconnu · page N » : les
+  lignes lisibles de la page, « Tout afficher » à droite du texte (avant « Copier » ; dans la ligne des onglets, il coupait
+  « Texte reconnu · page N ») quand la page a des lignes masquées, « Aucune ligne lisible » pour une page sans ; « Copier le texte reconnu » (clic droit de la bande) copie ce que l'onglet montre. Un seul
+  état pour les deux : `DocumentViewerState.showAllLines`. Lignes par page : `DocumentExports.pageLines` (`linesByPage`).
+- Chaînes : `unreadable_lines_hidden` (pluriel), `no_readable_line`, `show_all_lines`, `hide_unreadable_lines` (anglais et
+  français, communes aux deux apps).
+- **Inchangés** : la recherche et son index (`PageTextIndex`), la couche de texte des PDF, les exports texte (TXT, MD, HTML,
+  JSON), le format de la synchro, les sauvegardes.
+
+### Tests
+
+- `ReadableTextTest` (`:shared`) : lignes de factures et de lettres (français, anglais), lignes courtes gardées si Tesseract en
+  est sûr (« TOTAL », montant, date, IBAN, e-mail), lignes de déchets lues sur le Pixel 7 avec leurs mots sûrs, page
+  mêlée (paragraphe gardé, lignes comptées), mot douteux, mots hors d'ordre, autres écritures (confiance seule, écritures
+  mêlées), texte sans mots, texte d'un PDF, début de la carte (ordre, longueur, lecture arrêtée), ce qui remplace le texte.
+- Android : `DocumentsTabTest` (`garbageLight`/`Dark`, images `08_garbage_*` : titre seul, « Scanned on Nov 28, 2025 », nom du
+  PDF, « Imported on… », lignes lisibles d'une facture ; un document de cette année sans l'année ; un mot d'une ligne de
+  déchets trouvé par la recherche), `DocumentPageViewerTest` (page ouverte : lignes lisibles, « Show all », retour, copie ;
+  page sans ligne lisible), `DocumentEditorTest` (un mot d'une ligne masquée fait tout afficher), `DocumentEditorScreenshotTest`
+  (`15`/`16_recognized_text_hidden_lines_*`, `17`/`18_page_text_hidden_lines_*`).
+- PC : `DocumentsModelTest` (texte des cartes : lisible et entier), `DocumentsScreenTest` (cartes de déchets, recherche),
+  `DocumentHiddenLinesTest` (panneau et onglet du mode édition, copie), images `Documents_garbage_light`, `_dark`,
+  `_list_light`, `DocumentViewer_hidden_lines_light`, `DocumentViewer_hidden_lines_edit_dark`. Jeu d'essai des tests :
+  `GarbageDocuments` (`desktop/src/test/…/main/`).
+- Essai à la main sur le PC : le jeu d'exemple (`--sample-data`) n'a pas de déchets ; `--control "page text <id> <page>
+  <texte>"` écrit un texte sans mots (jugé sur la forme) sur une page d'un dossier d'essai. Sur Android : les documents de
+  notes manuscrites du Pixel 7.
 
 ## Imports et partage sur Android (sous-étape 13)
 
@@ -1852,10 +1962,13 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   pour un PDF importé, sa première page dessinée par PDFBox (`PDFRenderer`) à partir des octets déchiffrés, en mémoire
   seulement (`Thumbnails`, clé `Thumbnails.pdfKey(nom)`). Jamais gardée en mémoire pour un document masqué (`keep = false`,
   `forget` oublie aussi la clé du PDF).
-- **Texte** : celui du document ; sinon le **texte reconnu des pages, en gris** (`TERTIARY_ALPHA`), lu dans l'index de la
-  recherche par `DocumentCardTexts` (hors du fil de l'interface, gardé par noms de fichiers de texte, jamais pour un document
-  masqué). Une recherche trouvée dans une page montre l'extrait de cette page, mot surligné. Tags de test :
-  `DOCUMENT_TEXT_TAG`, `RECOGNIZED_TEXT_TAG`, `DOCUMENT_PAGE_TAG`.
+- **Texte** : celui du document ; sinon le début des **lignes lisibles du texte reconnu des pages, en gris** (`TERTIARY_ALPHA`),
+  par `DocumentCardTexts` (`DocumentCardText` : le texte entier, lu dans l'index de la recherche, et le début lisible, lu dans
+  les fichiers de texte ; hors du fil de l'interface, gardé par noms de fichiers de texte, jamais pour un document masqué). Une
+  recherche trouvée dans une page montre l'extrait de cette page, mot surligné (texte entier : la recherche n'est pas filtrée).
+  Aucune ligne lisible : rien de plus avec un titre ; sans titre, le nom de son PDF ou « Scanné le 3 nov. » (voir « Lignes
+  lisibles du texte reconnu »). Tags de test : `DOCUMENT_TEXT_TAG`, `RECOGNIZED_TEXT_TAG` (le texte reconnu et ce qui le
+  remplace), `DOCUMENT_PAGE_TAG`.
 
 ### Import (`DocumentImporter`)
 
@@ -1982,7 +2095,8 @@ export JAVA_HOME=~/android-studio/jbr
   texte du document modifiable (Q4), puis, au pied du panneau quelle que soit la longueur du texte (colonne au moins aussi haute
   que le panneau, 21d MP8), « Texte reconnu des pages » replié à chaque ouverture d'un document (P15 de 21c : « toujours
   replier le menu OCR par défaut », déjà le cas, gardé par un test) : déplié, le texte lu de chaque page sous « Page N »,
-  sélectionnable, et « Copier ». Document sans page (P7, 21d MP11) : pas de panneau ; sous la barre, titre, étiquettes et
+  sélectionnable, et « Copier » ; ses lignes lisibles seulement, « Tout afficher » pour le reste (voir « Lignes lisibles du
+  texte reconnu »). Document sans page (P7, 21d MP11) : pas de panneau ; sous la barre, titre, étiquettes et
   « 0 page » (le texte du document seulement s'il en a un), puis au milieu de tout l'onglet la zone en pointillés « Aucune
   page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone arrivent ici
   par la synchronisation. » (le dépôt de 17 marche aussi sur cet onglet).

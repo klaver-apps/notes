@@ -44,6 +44,7 @@ import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextRef
+import com.klaver.notes.shared.model.PageWord
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.unstickComposeUiDispatchers
 import java.io.File
@@ -794,6 +795,103 @@ class DocumentPageViewerTest {
         assertEquals(listOf("Texte de la page"), copied)
         touchText(activity, title)
         assertEquals("no Copy folded again", 0, nodes(activity).written(copy).size)
+    }
+
+    /** What Tesseract read on a page: [text], sure of the words [sure] of it, in their order. */
+    private fun tesseract(text: String, sure: String = text) =
+        PageTextFile(
+            engine = "tesseract",
+            languages = "fra",
+            timestamp = 1_795_000_000_000,
+            pages =
+                listOf(
+                    PageTextContent(
+                        text = text,
+                        words =
+                            sure
+                                .split(' ', '\n')
+                                .filter { it.isNotEmpty() }
+                                .map { PageWord(it, 0, 0, 1, 1) },
+                    )
+                ),
+        )
+
+    /** A page of an invoice, a line of garbage among its lines (Tesseract sure of it all). */
+    private val invoice =
+        "Facture n° 2026-118\nEDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa\nMontant TTC : 128,40 €"
+
+    private val invoiceReadable = "Facture n° 2026-118\nMontant TTC : 128,40 €"
+
+    /**
+     * The text of a page opened shows its readable lines only, "1 unreadable line hidden" and "Show
+     * all" under them; "Show all" shows every line as read, "Hide unreadable lines" hides them
+     * again. "Copy" copies what is shown.
+     */
+    @Test
+    fun theTextOfAPageShowsItsReadableLinesAndTheOthersOnDemand() {
+        val copied = mutableListOf<String>()
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page),
+                mapOf("text-1.json" to tesseract(invoice)),
+                page.id,
+                { null },
+                object : PageViewerActions by actions {
+                    override fun copy(text: String) {
+                        copied += text
+                    }
+                },
+            )
+        }
+        settle()
+        touchText(activity, context.getString(R.string.recognized_text))
+        val hidden = context.resources.getQuantityString(R.plurals.unreadable_lines_hidden, 1, 1)
+        val showAll = context.getString(R.string.show_all_lines)
+        val hide = context.getString(R.string.hide_unreadable_lines)
+        val copy = context.getString(CommonsR.string.copy)
+        nodes(activity).let { nodes ->
+            assertEquals("the readable lines", 1, nodes.written(invoiceReadable).size)
+            assertEquals("not the garbage", 0, nodes.written(invoice).size)
+            assertEquals("how many are hidden", 1, nodes.written(hidden).size)
+        }
+        touchText(activity, copy)
+        touchText(activity, showAll)
+        nodes(activity).let { nodes ->
+            assertEquals("every line", 1, nodes.written(invoice).size)
+            assertEquals("the way back", 1, nodes.written(hide).size)
+            assertEquals("no count when all is shown", 0, nodes.written(hidden).size)
+        }
+        touchText(activity, copy)
+        touchText(activity, hide)
+        assertEquals("hidden again", 1, nodes(activity).written(invoiceReadable).size)
+        assertEquals(listOf(invoiceReadable, invoice), copied)
+    }
+
+    /**
+     * A page of garbage only (handwriting): "No readable line" and "Show all", not an empty panel;
+     * nothing to copy until all is shown.
+     */
+    @Test
+    fun aPageWithoutAReadableLineSaysSo() {
+        val garbage = "EDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa\n| | | | j"
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page),
+                mapOf("text-1.json" to tesseract(garbage, sure = "EDF | | | |")),
+                page.id,
+                { null },
+                actions,
+            )
+        }
+        settle()
+        touchText(activity, context.getString(R.string.recognized_text))
+        nodes(activity).let { nodes ->
+            assertEquals(1, nodes.written(context.getString(R.string.no_readable_line)).size)
+            assertEquals(0, nodes.written(garbage).size)
+            assertEquals(0, nodes.written(context.getString(CommonsR.string.copy)).size)
+        }
+        touchText(activity, context.getString(R.string.show_all_lines))
+        assertEquals(1, nodes(activity).written(garbage).size)
     }
 
     /**

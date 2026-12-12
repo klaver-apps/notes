@@ -89,6 +89,7 @@ import com.klaver.notes.presentation.view.note.document.documentInk
 import com.klaver.notes.presentation.view.note.document.documentPageImages
 import com.klaver.notes.presentation.view.note.document.firstPageNumbers
 import com.klaver.notes.presentation.view.note.document.occurrencesOf
+import com.klaver.notes.presentation.view.note.document.queryInHiddenLines
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
 import com.klaver.notes.presentation.view.note.document.scan.CameraLog
 import com.klaver.notes.presentation.view.note.document.scan.CameraModel
@@ -192,6 +193,12 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     internal val recognizedTextUnfolded = MutableStateFlow(false)
 
+    /**
+     * Whether the text read from the pages shows every line, not only the readable ones ("Show
+     * all", or a word searched in a line hidden).
+     */
+    internal val recognizedTextShowsAll = MutableStateFlow(false)
+
     /** The search of the bar in the text read from the pages, `null` without search (A2 of 21b). */
     internal val pageTextSearch: StateFlow<PageTextSearch?>
         field = MutableStateFlow<PageTextSearch?>(null)
@@ -213,9 +220,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             return bodyResults
         }
         val read = noteModel.shownPages.value.recognizedTexts(pageTexts.value)
-        val inPages =
-            withContext(Dispatchers.Default) { read.occurrencesOf(search).sumOf { it.size } }
+        val (inPages, inHiddenLines) =
+            withContext(Dispatchers.Default) {
+                read.occurrencesOf(search).sumOf { it.size } to read.queryInHiddenLines(search)
+            }
         if (inPages > 0) recognizedTextUnfolded.value = true
+        // The results count the whole text: a line hidden that holds one is shown
+        if (inHiddenLines) recognizedTextShowsAll.value = true
         pageTextSearch.value = PageTextSearch(search)
         return bodyResults + inPages
     }
@@ -1148,8 +1159,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         pageTexts.value = known.filterKeys { it in names } + read
         if (read.isNotEmpty() && isInSearchMode()) updateSearchResults(search.query)
         searchedWords?.let { words ->
-            if (pages.recognizedTexts(pageTexts.value).any { it.text.contains(words, true) }) {
+            val read = pages.recognizedTexts(pageTexts.value)
+            if (read.any { it.text.contains(words, true) }) {
                 recognizedTextUnfolded.value = true
+                // In a line hidden: every line shown, the words with them
+                if (read.none { it.readable.contains(words, true) }) {
+                    recognizedTextShowsAll.value = true
+                }
                 searchedWords = null
             }
         }
@@ -1297,12 +1313,15 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         val unfolded by recognizedTextUnfolded.collectAsState()
         val ink by noteInk.collectAsState()
         val search by pageTextSearch.collectAsState()
+        val showAll by recognizedTextShowsAll.collectAsState()
         RecognizedTextSection(
             pages = pages,
             texts = texts,
             expanded = unfolded,
             onToggle = { recognizedTextUnfolded.value = !unfolded },
             ink = documentInk(ink),
+            showAll = showAll,
+            onShowAll = { recognizedTextShowsAll.value = it },
             search = search,
             highlight = Color(binding.EnterBody.highlightColor),
             onSelectedShown = ::scrollToRecognizedText,

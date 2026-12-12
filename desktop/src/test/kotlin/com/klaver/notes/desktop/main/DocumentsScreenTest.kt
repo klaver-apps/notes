@@ -1,7 +1,13 @@
 package com.klaver.notes.desktop.main
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +23,7 @@ import java.nio.file.Files
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -115,5 +122,61 @@ class DocumentsScreenTest {
             waitForIdle()
             assertEquals(null, model.editors.active.value)
             assertEquals(2, model.notes.value!!.size)
+        }
+
+    /** The texts the card of the document [id] shows. */
+    private fun ComposeUiTest.cardTexts(id: String): List<String> =
+        onAllNodes(
+                hasAnyAncestor(hasTestTag(NOTE_CARD_TAG + id)) and hasText("", substring = true),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+            .map { it.text }
+
+    /**
+     * The cards of documents of garbage (handwriting, a photo): a title and nothing more; without
+     * title, the name of its PDF, else when it was scanned ("Scanné le 3 nov.", with its year when
+     * it is not this one) or imported, in grey; the readable lines of a page that has some. Never a
+     * line of garbage.
+     */
+    @Test
+    fun theCardsOfDocumentsOfGarbageShowTheirTitleTheirNameOrWhenTheyWereScanned() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val ids = GarbageDocuments.fill(data.storage)
+            showMainWindow(data, setUp = { it.showType(NoteType.DOCUMENT) })
+            awaitText("Scanné le 3 nov.")
+            awaitText("Importé le 28 nov. 2025")
+            awaitText("releve-compteur.pdf")
+            awaitText(GarbageDocuments.INVOICE_READABLE)
+            assertEquals(
+                listOf("Cours de physique"),
+                cardTexts(ids.titled).filter { it.length > 2 },
+            )
+            val shown =
+                onAllNodes(hasText("", substring = true))
+                    .fetchSemanticsNodes()
+                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                    .map { it.text }
+            assertTrue(shown.toString(), shown.none { "ﬁ||" in it || "| | |" in it })
+            onAllNodesWithTag(RECOGNIZED_TEXT_TAG, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .let { assertTrue(it.size >= 4) }
+        }
+
+    /** A word of a line of garbage finds its document: its card shows that line around the word. */
+    @Test
+    fun aWordOfALineOfGarbageIsFoundAndShownAroundIt() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val ids = GarbageDocuments.fill(data.storage)
+            showMainWindow(
+                data,
+                setUp = {
+                    it.showType(NoteType.NOTE)
+                    it.setKeyword("Lidox")
+                },
+            )
+            awaitCard(ids.titled)
+            waitUntil(timeoutMillis = TIMEOUT) { cardTexts(ids.titled).any { "Lidox" in it } }
         }
 }

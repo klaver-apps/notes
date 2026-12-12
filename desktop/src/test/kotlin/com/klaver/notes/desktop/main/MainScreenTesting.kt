@@ -28,6 +28,7 @@ import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.desktop.settings.LocalDesktopIntegration
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.SyncService
+import com.klaver.notes.shared.model.PageTextFile
 import java.io.File
 
 /**
@@ -59,6 +60,8 @@ internal fun ComposeUiTest.showMainWindow(
     documentExports: DocumentExports? = null,
     /** The pages worked again (sous-étape 19): none by default, their tools do nothing. */
     documentReworks: DocumentReworks? = null,
+    /** The files of the texts of the pages (their words: the readable lines of the cards). */
+    pageTextFiles: ((String) -> PageTextFile?)? = data.storage.pageTexts::read,
     /** How files are opened with another application: never a real one. */
     fileOpener: FileOpener = NoFileOpener,
     /** The clipboard (a fake, never the one of the session); `null`: the window's own. */
@@ -80,6 +83,7 @@ internal fun ComposeUiTest.showMainWindow(
                     documentImporter = documentImporter,
                     documentExports = documentExports,
                     documentReworks = documentReworks,
+                    pageTextFiles = pageTextFiles,
                 )
                 .also(setUp)
         }

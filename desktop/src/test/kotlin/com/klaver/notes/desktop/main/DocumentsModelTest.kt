@@ -53,6 +53,7 @@ class DocumentsModelTest {
                 clock = { data.now },
                 lock = lock,
                 documentImporter = DocumentImporter(data.storage, clock = { data.now }),
+                pageTextFiles = data.storage.pageTexts::read,
             )
         files = Files.createTempDirectory("notes-documents-test").toFile()
     }
@@ -126,14 +127,36 @@ class DocumentsModelTest {
     fun theCardOfADocumentShowsTheTextReadFromItsPages() = runBlocking {
         val note = data.database.note(lease)!!.note
         val text = model.documentTexts.of(note)
-        assertEquals(SampleData.LEASE_TEXTS.joinToString("\n"), text)
+        assertEquals(SampleData.LEASE_TEXTS.joinToString("\n"), text.all)
+        assertEquals(SampleData.LEASE_TEXTS.joinToString("\n"), text.readable)
         assertEquals(text, model.documentTexts.peek(note))
         // A hidden document is read each time, never kept
         val hidden = note.copy(hidden = true)
         assertEquals(text, model.documentTexts.of(hidden))
         assertNull(model.documentTexts.peek(hidden))
         // Without pages, nothing to read
-        assertEquals("", model.documentTexts.of(note.copy(pages = emptyList())))
+        assertEquals(DocumentCardText.NONE, model.documentTexts.of(note.copy(pages = emptyList())))
+    }
+
+    /**
+     * The card shows the readable lines of the text read from the pages, never the garbage the OCR
+     * wrote for handwriting (told by the words Tesseract was sure of, in the files of the texts);
+     * the search keeps the whole text.
+     */
+    @Test
+    fun theCardOfADocumentShowsTheReadableLinesOfItsPagesOnly() = runBlocking {
+        val ids = GarbageDocuments.fill(data.storage)
+        val invoice = model.documentTexts.of(data.database.note(ids.invoice)!!.note)
+        assertEquals(GarbageDocuments.INVOICE_READABLE, invoice.readable)
+        assertEquals(GarbageDocuments.INVOICE, invoice.all)
+        val titled = model.documentTexts.of(data.database.note(ids.titled)!!.note)
+        assertEquals("", titled.readable)
+        assertEquals(GarbageDocuments.HANDWRITING, titled.all)
+        // Found by a word of a line of garbage
+        model.showType(NoteType.NOTE)
+        model.setKeyword("Lidox")
+        await(model.notes) { notes -> notes?.map { it.id }?.contains(ids.titled) == true }
+        Unit
     }
 
     @Test

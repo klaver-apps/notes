@@ -273,6 +273,13 @@ class DocumentViewerState(
     var recognizedOpen by mutableStateOf(false)
         private set
 
+    /**
+     * Whether the recognized text shows every line, not only the readable ones ("Show all"), in the
+     * panel of the note and in the text of a page of the edition mode.
+     */
+    var showAllLines by mutableStateOf(false)
+        private set
+
     /** The text under the page in the edition mode. */
     var textTab by mutableStateOf(DocumentTextTab.DOCUMENT)
         private set
@@ -387,6 +394,11 @@ class DocumentViewerState(
 
     fun toggleRecognized() {
         recognizedOpen = !recognizedOpen
+    }
+
+    /** "Show all" ([all]), or "Hide unreadable lines". */
+    fun showAllLines(all: Boolean) {
+        showAllLines = all
     }
 
     /**

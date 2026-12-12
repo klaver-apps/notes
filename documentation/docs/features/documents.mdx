@@ -37,7 +37,8 @@ In the editor of a document, the pages are at the top: touch and hold a page, th
 Notes reads the text of the pages **on the phone, offline** (Tesseract), in the background, as soon as a page is ready: after a scan, after a page is worked again (also on the computer), or when a PDF without text is imported. The editor shows **reading the text** under the page being read.
 
 - The search of Notes finds a document by the text of its pages; its card shows the passage found.
-- The recognized text is shown under the pages, and can be copied.
+- Tesseract also writes lines for what is not text (a photo, handwriting, a drawing, the keys of a calculator): Notes shows only the lines that can be read, told by how sure Tesseract was of their words and by their shape. The card of a document without text of its own shows the start of its readable lines, in grey. When none of its pages has a readable line, the card shows its title alone; without a title, the name of its PDF, or the day it was scanned or imported (**Scanned on Dec 3**, **Imported on Nov 28**), in grey too.
+- The recognized text is shown under the pages, and can be copied. It shows the readable lines; when lines were hidden, it says how many, and **Show all** shows the whole text as read (**Hide unreadable lines** goes back). **Copy** copies what is shown. The search, the exports and the PDF always keep the whole text: a word of a hidden line is found, and the editor then shows every line.
 - The text of an imported PDF is taken from the PDF itself; only its pages without text are read.
 - A page worked again keeps its old text until it is read again (**text to read again**): the search still finds it meanwhile.
 

@@ -84,7 +84,9 @@ import com.klaver.notes.desktop.resources.cant_load_image
 import com.klaver.notes.desktop.resources.checked_items_progress
 import com.klaver.notes.desktop.resources.creation_date
 import com.klaver.notes.desktop.resources.document_holds_pdf
+import com.klaver.notes.desktop.resources.document_imported_on
 import com.klaver.notes.desktop.resources.document_pdf_badge
+import com.klaver.notes.desktop.resources.document_scanned_on
 import com.klaver.notes.desktop.resources.empty_list
 import com.klaver.notes.desktop.resources.empty_note
 import com.klaver.notes.desktop.resources.images_count
@@ -97,16 +99,21 @@ import com.klaver.notes.desktop.resources.more_labels
 import com.klaver.notes.desktop.resources.pages_count
 import com.klaver.notes.desktop.resources.reminder_on
 import com.klaver.notes.desktop.resources.selected
+import com.klaver.notes.shared.model.DocumentCardFallback
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.documentCardFallback
 import com.klaver.notes.shared.model.hasPdf
 import com.klaver.notes.shared.model.pageCount
 import com.klaver.notes.shared.model.shownInProgressSince
 import com.klaver.notes.shared.reminder.ReminderTimes
 import java.text.DateFormat
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
+import java.util.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -170,7 +177,7 @@ fun NoteCard(
     val withImages =
         !document && note.images.isNotEmpty() && !options.hideImages && thumbnails != null
     val cardPage = if (document && !options.hideImages) note.pages.cardPage() else null
-    val recognized = if (document) recognizedText(note, documentTexts) else ""
+    val recognized = if (document) recognizedText(note, documentTexts) else DocumentCardText.NONE
     Box(
         modifier =
             modifier
@@ -337,8 +344,11 @@ private fun CardContent(
     keyword: String,
     ink: Color,
     now: Long,
-    /** The text read from the pages of a document (empty: none, or not a document). */
-    recognized: String = "",
+    /**
+     * The text read from the pages of a document ([DocumentCardText.NONE]: none, or not a document;
+     * `null` while it is read).
+     */
+    recognized: DocumentCardText? = DocumentCardText.NONE,
 ) {
     val styles = ArdoiseTheme.textStyles
     val titleSize = options.textSize.sp
@@ -366,7 +376,7 @@ private fun CardContent(
         )
     }
     when (note.type) {
-        NoteType.DOCUMENT -> DocumentText(note, keyword, recognized, options, hasTitle, ink)
+        NoteType.DOCUMENT -> DocumentText(note, keyword, recognized, options, hasTitle, ink, now)
         NoteType.NOTE ->
             if (note.body.isNotEmpty() && (options.maxLines > 0 || !hasTitle)) {
                 val snippet = searchSnippet(note.body, keyword)
@@ -410,32 +420,33 @@ private fun CardContent(
 }
 
 /**
- * The text read from the pages of [note] (a document), from [texts]; empty while it is read, and
- * when no page has a text yet.
+ * The text read from the pages of [note] (a document), from [texts]: `null` while it is read,
+ * [DocumentCardText.NONE] when no page has a text yet.
  */
 @Composable
-private fun recognizedText(note: Note, texts: DocumentCardTexts?): String {
-    if (texts == null || note.pages.isEmpty()) return ""
+private fun recognizedText(note: Note, texts: DocumentCardTexts?): DocumentCardText? {
+    if (texts == null || note.pages.isEmpty()) return DocumentCardText.NONE
     val text by
-        produceState(texts.peek(note) ?: "", texts, note.pages, note.hidden) {
-            value = texts.of(note)
-        }
+        produceState(texts.peek(note), texts, note.pages, note.hidden) { value = texts.of(note) }
     return text
 }
 
 /**
  * The text of the card of a document (design P1, carte A): its own text, else the beginning of the
- * text read from its pages, in grey; a search shows the part that has the word, of its text or of a
- * page.
+ * readable lines read from its pages, in grey; without title nor readable line, the name of its PDF
+ * or when it was scanned or imported ([documentCardFallback]), in grey too. A search shows the part
+ * that has the word, of its text or of a page (the whole text of the pages: the search is never
+ * filtered).
  */
 @Composable
 private fun DocumentText(
     note: Note,
     keyword: String,
-    recognized: String,
+    recognized: DocumentCardText?,
     options: CardOptions,
     hasTitle: Boolean,
     ink: Color,
+    now: Long,
     /** In a row (`.crow .cx`): smaller, and its own text grey too. */
     row: Boolean = false,
 ) {
@@ -445,14 +456,21 @@ private fun DocumentText(
             .coerceAtLeast(MIN_META_SIZE)
             .sp
     val bodySnippet = searchSnippet(note.body, keyword)
-    val pageSnippet = if (bodySnippet == null) searchSnippet(recognized, keyword) else null
+    val pageSnippet =
+        if (bodySnippet == null) recognized?.let { searchSnippet(it.all, keyword) } else null
     val ownText = note.body.isNotEmpty() && pageSnippet == null
+    val fallback =
+        if (recognized != null && recognized.readable.isBlank()) {
+            documentCardFallback(note.title, note.pages, note.timestamp)
+        } else null
     val text =
         when {
             bodySnippet != null -> highlighted(bodySnippet.text, keyword)
             pageSnippet != null -> highlighted(pageSnippet.text, keyword)
             ownText -> formatted(note.body, note.spans)
-            recognized.isNotBlank() -> AnnotatedString(recognized)
+            recognized == null -> return
+            recognized.readable.isNotBlank() -> AnnotatedString(recognized.readable)
+            fallback != null -> AnnotatedString(documentCardFallbackText(fallback, now))
             else -> return
         }
     if (options.maxLines < 1 && hasTitle) return
@@ -474,6 +492,32 @@ private fun DocumentText(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.testTag(if (ownText) DOCUMENT_TEXT_TAG else RECOGNIZED_TEXT_TAG),
     )
+}
+
+/**
+ * What the card of a document without title nor readable text says ([fallback]): the name of its
+ * PDF, or "Scanné le 3 déc." / "Importé le 28 nov." ([formatCardDay]).
+ */
+@Composable
+private fun documentCardFallbackText(fallback: DocumentCardFallback, now: Long): String =
+    when (fallback) {
+        is DocumentCardFallback.FileName -> fallback.name
+        is DocumentCardFallback.Scanned ->
+            stringResource(Res.string.document_scanned_on, formatCardDay(fallback.timestamp, now))
+        is DocumentCardFallback.Imported ->
+            stringResource(Res.string.document_imported_on, formatCardDay(fallback.timestamp, now))
+    }
+
+/**
+ * The day of [millis] as the session writes a short date: without its year when it is the year of
+ * [now] ("3 déc."), with it otherwise ("3 déc. 2025").
+ */
+internal fun formatCardDay(millis: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    val year = { time: Long -> Instant.ofEpochMilli(time).atZone(zone).year }
+    val format =
+        if (year(millis) == year(now)) SystemFormats.shortDateFormat()
+        else SystemFormats.dateFormat(DateFormat.MEDIUM)
+    return format.apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date(millis))
 }
 
 /** The text of a document on its card: its own, or read from its pages (tests). */
@@ -595,7 +639,7 @@ private fun DocumentRow(
     page: CardPage?,
     thumbnails: Thumbnails?,
     keyword: String,
-    recognized: String,
+    recognized: DocumentCardText?,
     ink: Color,
     now: Long,
 ) {
@@ -649,6 +693,7 @@ private fun DocumentRow(
                 CardOptions(maxLines = 1),
                 hasTitle = false,
                 ink,
+                now,
                 row = true,
             )
             if (note.labels.isNotEmpty()) CardLabels(note, ink)

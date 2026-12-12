@@ -35,6 +35,7 @@ import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
+import com.klaver.notes.shared.model.PageWord
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.context
@@ -79,6 +80,16 @@ class DocumentEditorScreenshotTest {
 
     companion object {
         private const val FOLDER = "DocumentEditorScreenshotTest"
+
+        /** A page of an invoice, a line of garbage among its lines. */
+        private const val INVOICE =
+            "Facture n° 2026-118\nEDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa\nMontant TTC : 128,40 €"
+
+        private const val INVOICE_READABLE = "Facture n° 2026-118\nMontant TTC : 128,40 €"
+
+        /** A page of handwriting, as Tesseract read it on the Pixel 7. */
+        private const val HANDWRITING =
+            "| | | | j\nat Lidox jee | Ces (c) ~ — =\n+ | | = La De | | | | + + + + +"
 
         @JvmStatic
         @BeforeClass
@@ -295,6 +306,131 @@ class DocumentEditorScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun pageTextUnfoldedDark() = pageTextUnfolded("14_page_text_unfolded_dark")
+
+    /**
+     * A document of an invoice (a line of garbage among its lines) and of a page of handwriting
+     * (garbage only), as Tesseract read them: the words it was sure of with each text.
+     */
+    private fun invoiceAndNotes(): Long = runBlocking {
+        val documents = DocumentPages(appContext, database)
+        val invoice = scanned("invoice")
+        val notes = scanned("notes")
+        val id =
+            documents.create(
+                createBaseNote(type = Type.DOCUMENT, title = "Facture EDF")
+                    .copy(pages = listOf(invoice, notes))
+            )
+        fun read(text: String, sure: String) =
+            PageTextFile(
+                engine = "tesseract",
+                languages = "fra",
+                timestamp = 1_795_000_000_000,
+                pages =
+                    listOf(
+                        PageTextContent(
+                            text = text,
+                            words =
+                                sure
+                                    .split(' ', '\n')
+                                    .filter { it.isNotEmpty() }
+                                    .map { PageWord(it, 0, 0, 1, 1) },
+                        )
+                    ),
+            )
+        documents.writeText(
+            id,
+            invoice.id,
+            invoice.fingerprint,
+            read(INVOICE, sure = INVOICE),
+        )
+        documents.writeText(id, notes.id, notes.fingerprint, read(HANDWRITING, sure = "| | | |"))
+        id
+    }
+
+    /**
+     * The text read from the pages, unfolded: the readable lines of the invoice, the page of
+     * handwriting left out, "4 unreadable lines hidden" and "Show all" under them; "Show all" shows
+     * every line, under the number of every page.
+     */
+    private fun recognizedTextHiddenLines(name: String) =
+        open(invoiceAndNotes()) { scenario ->
+            scenario.onActivity { it.recognizedTextUnfolded.value = true }
+            idle()
+            scenario.onActivity { activity ->
+                // At the end, where the text read from the pages is
+                activity.findViewById<ViewGroup>(R.id.ScrollView).apply {
+                    scrollTo(0, getChildAt(0).height)
+                }
+            }
+            idle()
+            onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
+            scenario.onActivity { activity ->
+                assertEquals(1, activity.written(INVOICE_READABLE))
+                assertEquals(0, activity.written(INVOICE))
+                assertEquals(0, activity.written(activity.getString(R.string.page_number, 2)))
+                val hidden =
+                    activity.resources.getQuantityString(R.plurals.unreadable_lines_hidden, 4, 4)
+                assertEquals(1, activity.written(hidden))
+                touchText(activity, activity.getString(R.string.show_all_lines))
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertEquals(1, activity.written(INVOICE))
+                assertEquals(1, activity.written(HANDWRITING))
+                assertEquals(1, activity.written(activity.getString(R.string.page_number, 2)))
+                assertEquals(
+                    1,
+                    activity.written(activity.getString(R.string.hide_unreadable_lines)),
+                )
+            }
+        }
+
+    @Test
+    fun recognizedTextHiddenLinesLight() =
+        recognizedTextHiddenLines("15_recognized_text_hidden_lines_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun recognizedTextHiddenLinesDark() =
+        recognizedTextHiddenLines("16_recognized_text_hidden_lines_dark")
+
+    /** The page of the invoice opened, its text unfolded: its readable lines, "Show all". */
+    private fun pageTextHiddenLines(name: String) =
+        open(invoiceAndNotes()) { scenario ->
+            scenario.onActivity { it.openPage(it.noteModel.shownPages.value.first().id) }
+            idle()
+            idle()
+            scenario.onActivity { touchText(it, it.getString(R.string.recognized_text)) }
+            idle()
+            scenario.onActivity { activity ->
+                descendantsOf(activity.window.decorView)
+                    .filterIsInstance<ViewRootForTest>()
+                    .forEach { it.measureAndLayoutForTest() }
+            }
+            idle()
+            onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
+            scenario.onActivity { activity ->
+                assertEquals(1, activity.written(INVOICE_READABLE))
+                assertEquals(0, activity.written(INVOICE))
+            }
+        }
+
+    @Test fun pageTextHiddenLinesLight() = pageTextHiddenLines("17_page_text_hidden_lines_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun pageTextHiddenLinesDark() = pageTextHiddenLines("18_page_text_hidden_lines_dark")
+
+    /** How many nodes of Compose show [text]. */
+    private fun Activity.written(text: String): Int {
+        fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
+        return descendantsOf(window.decorView)
+            .filterIsInstance<ViewRootForTest>()
+            .flatMap { it.semanticsOwner.unmergedRootSemanticsNode.all() }
+            .count { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+            }
+    }
 
     private fun descendantsOf(view: View): Sequence<View> =
         sequenceOf(view) +

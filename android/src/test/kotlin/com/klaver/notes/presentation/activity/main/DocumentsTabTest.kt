@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.TransitionDrawable
+import android.text.format.DateUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -50,6 +51,7 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageWord
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.context
@@ -580,6 +582,182 @@ class DocumentsTabTest {
                 activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("Pamplemousse")
             }
             settle(scenario) { activity -> "Pamplemousse" in activity.highlightedWords() }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The garbage the OCR writes for a photo or handwriting
+    // ---------------------------------------------------------------------------------------
+
+    /** What Tesseract read: [text], sure of the words [sure] of it, in their order. */
+    private fun tesseract(text: String, sure: String = text) =
+        PageTextContent(
+            text = text,
+            words =
+                sure.split(' ', '\n').filter { it.isNotEmpty() }.map { PageWord(it, 0, 0, 1, 1) },
+        )
+
+    /**
+     * Lines Tesseract really wrote for handwriting on the Pixel 7, with the words it was sure of.
+     */
+    private val handwriting =
+        tesseract(
+            "EDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa\n| | | | j\nat Lidox jee | Ces (c) ~ — =\n" +
+                "+ | | = La De | | | | + + + + +",
+            "EDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa | | | | at Lidox Ces (c) + | | = | | | | + + + + +",
+        )
+
+    /** 28 November 2025: a year before the tests, its date is written with its year. */
+    private val lastYear = 1_764_324_000_000L
+
+    /** A document of [pages] created at [created], the text read from each page in [texts]. */
+    private fun read(
+        title: String,
+        pages: List<NotePage>,
+        texts: Map<NotePage, List<PageTextContent>>,
+        created: Long = lastYear,
+    ): Long = runBlocking {
+        val documents = DocumentPages(appContext, database)
+        val id =
+            documents.create(
+                createBaseNote(
+                        type = Type.DOCUMENT,
+                        title = title,
+                        timestamp = created,
+                        modifiedTimestamp = created,
+                    )
+                    .copy(pages = pages)
+            )
+        texts.forEach { (page, contents) ->
+            documents.writeText(
+                id,
+                page.id,
+                page.fingerprint,
+                PageTextFile(engine = "tesseract", pages = contents),
+            )
+        }
+        id
+    }
+
+    private fun pdf(id: String, name: String): NotePage {
+        File(files, "$id.pdf").writeText("%PDF-1.7 test")
+        return NotePage(
+            id = id.padEnd(32, '0'),
+            kind = NotePageKind.PDF,
+            original = NoteFile("$id.pdf", name, "application/pdf"),
+        )
+    }
+
+    /** "Nov 28, 2025" as the cards write a date, [thisYear]: "Dec 3". */
+    private fun shortDate(timestamp: Long, thisYear: Boolean = false) =
+        DateUtils.formatDateTime(
+            context,
+            timestamp,
+            DateUtils.FORMAT_SHOW_DATE or
+                DateUtils.FORMAT_ABBREV_MONTH or
+                if (thisYear) DateUtils.FORMAT_NO_YEAR else DateUtils.FORMAT_SHOW_YEAR,
+        )
+
+    /**
+     * Documents whose pages hold garbage only (handwriting, a photo): the card of one with a title
+     * shows its title, page and number of pages, nothing more; without title, the name of its PDF,
+     * else when it was scanned or imported, dimmed. A page with readable lines shows them only.
+     */
+    private fun garbage(name: String) {
+        val notes = imagePage("notes", paper("notes.png", white, ink))
+        read("Cours de physique", listOf(notes), mapOf(notes to listOf(handwriting)))
+        val scan = imagePage("scan", paper("scan.png", white, ink))
+        read("", listOf(scan), mapOf(scan to listOf(handwriting)), created = lastYear + 1000)
+        val named = pdf("named", "releve-compteur.pdf")
+        read("", listOf(named), mapOf(named to listOf(handwriting)), created = lastYear + 2000)
+        val unnamed = pdf("unnamed", "")
+        read("", listOf(unnamed), mapOf(unnamed to listOf(handwriting)), created = lastYear + 3000)
+        val invoice = imagePage("invoice", paper("invoice.png", white, ink, lines = 9))
+        read(
+            "",
+            listOf(invoice),
+            mapOf(
+                invoice to
+                    listOf(
+                        tesseract(
+                            "Facture n° 2026-118\nEDF ‘—~ ﬁ|| ;Ê_ ee ee a — ——_ Sa\n" +
+                                "Montant TTC : 128,40 €"
+                        )
+                    )
+            ),
+            created = lastYear + 4000,
+        )
+        runBlocking(Dispatchers.IO) {
+            preferences.notesView.save(NotesView.GRID)
+            preferences.overviewTab.save(Type.DOCUMENT.name)
+        }
+        val scanned = context.getString(R.string.document_scanned_on, shortDate(lastYear + 1000))
+        val imported = context.getString(R.string.document_imported_on, shortDate(lastYear + 3000))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            settle(scenario) { activity ->
+                activity.pagesShown(3) && imported in activity.shownTexts()
+            }
+            onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
+            scenario.onActivity { activity ->
+                val texts = activity.shownTexts()
+                assertTrue(texts.toString(), "Cours de physique" in texts)
+                assertTrue(texts.toString(), scanned in texts)
+                assertTrue(texts.toString(), "releve-compteur.pdf" in texts)
+                assertTrue(texts.toString(), imported in texts)
+                assertTrue(texts.toString(), "2025" in scanned)
+                assertTrue(
+                    texts.toString(),
+                    "Facture n° 2026-118\nMontant TTC : 128,40 €" in texts,
+                )
+                // Never a line of garbage
+                assertFalse(texts.toString(), texts.any { "ﬁ||" in it || "| | |" in it })
+            }
+        }
+    }
+
+    @Test fun garbageLight() = garbage("08_garbage_light")
+
+    @Test @Config(qualifiers = "+night") fun garbageDark() = garbage("09_garbage_dark")
+
+    /**
+     * A document of this year without title nor readable text: the date it was scanned, without its
+     * year; the cards whose text is known already say it at once (no text file to read).
+     */
+    @Test
+    fun `a document of this year says the day it was scanned, without the year`() {
+        val created = System.currentTimeMillis()
+        val scan = imagePage("scan", paper("scan.png", white, ink))
+        read("", listOf(scan), mapOf(scan to listOf(handwriting)), created = created)
+        val unread = imagePage("unread", paper("unread.png", white, ink))
+        read("", listOf(unread), emptyMap(), created = created)
+        runBlocking(Dispatchers.IO) { preferences.overviewTab.save(Type.DOCUMENT.name) }
+        val scanned =
+            context.getString(R.string.document_scanned_on, shortDate(created, thisYear = true))
+        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()
+        assertFalse(scanned, year in scanned)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            settle(scenario) { activity -> activity.shownTexts().count { it == scanned } == 2 }
+        }
+    }
+
+    /**
+     * The search is not filtered: a word of a line of garbage finds its document, whose card shows
+     * that line around the word.
+     */
+    @Test
+    fun `a word of a line of garbage is found and shown by the search`() {
+        val scan = imagePage("scan", paper("scan.png", white, ink))
+        read("Cours de physique", listOf(scan), mapOf(scan to listOf(handwriting)))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.EnterSearchKeyword).performClick()
+            }
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("Lidox")
+            }
+            settle(scenario) { activity -> "Lidox" in activity.highlightedWords() }
         }
     }
 

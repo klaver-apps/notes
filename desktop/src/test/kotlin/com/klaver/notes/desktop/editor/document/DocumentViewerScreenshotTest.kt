@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -88,6 +89,42 @@ class DocumentViewerScreenshotTest {
             runOnIdle {
                 viewer.toggleRecognized()
                 viewer.zoomOut(90)
+            }
+        }
+
+    /**
+     * The recognized text of an invoice (a line of garbage among its lines) and of a page of
+     * handwriting, unfolded: the readable lines of the invoice only, "5 lignes illisibles masquées"
+     * and "Tout afficher".
+     */
+    @Test
+    fun hiddenLinesLight() =
+        capture(
+            "DocumentViewer_hidden_lines_light",
+            DocumentHiddenLinesTest.invoiceAndNotes(data),
+            dark = false,
+        ) { viewer ->
+            runOnIdle { viewer.toggleRecognized() }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithText("Tout afficher").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+    /** The edition mode, the recognized text of the invoice: "Tout afficher" beside it. */
+    @Test
+    fun hiddenLinesEditDark() =
+        capture(
+            "DocumentViewer_hidden_lines_edit_dark",
+            DocumentHiddenLinesTest.invoiceAndNotes(data),
+            dark = true,
+        ) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(0)
+                viewer.showText(DocumentTextTab.RECOGNIZED)
+            }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithText("Tout afficher").fetchSemanticsNodes().isNotEmpty()
             }
         }
 

@@ -24,6 +24,7 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.documentTitleOf
 import java.io.File
 import java.sql.SQLException
@@ -350,6 +351,12 @@ class MainModel(
      * the pages do nothing.
      */
     val documentReworks: DocumentReworks? = null,
+    /**
+     * The file of the text of the pages of a name (`PageTexts.read`): its words tell the readable
+     * lines the cards of the documents show; `null` (tests of other screens): the index of the
+     * search alone, judged on the shape of its lines.
+     */
+    pageTextFiles: ((String) -> PageTextFile?)? = null,
 ) {
     /**
      * The images of each note hidden since: what keeps thumbnails in memory forgets them
@@ -1317,7 +1324,7 @@ class MainModel(
      * The text read from the pages of the documents, for their cards (the text of the document when
      * it has none, the part found by a search).
      */
-    val documentTexts = DocumentCardTexts(database)
+    val documentTexts = DocumentCardTexts(database, pageTextFiles)
 
     /**
      * Shows the tab [step] places after the one shown (-1: before it), around the ends (Ctrl+Tab,

@@ -210,8 +210,10 @@ import com.klaver.notes.desktop.resources.desktop_zoom_out
 import com.klaver.notes.desktop.resources.document_pdf_badge
 import com.klaver.notes.desktop.resources.document_text_hint
 import com.klaver.notes.desktop.resources.hide_note
+import com.klaver.notes.desktop.resources.hide_unreadable_lines
 import com.klaver.notes.desktop.resources.move_to_bin
 import com.klaver.notes.desktop.resources.no_pages
+import com.klaver.notes.desktop.resources.no_readable_line
 import com.klaver.notes.desktop.resources.page_number
 import com.klaver.notes.desktop.resources.pages_count
 import com.klaver.notes.desktop.resources.pin_note
@@ -221,14 +223,17 @@ import com.klaver.notes.desktop.resources.restore
 import com.klaver.notes.desktop.resources.rotate_left_description
 import com.klaver.notes.desktop.resources.rotate_right_description
 import com.klaver.notes.desktop.resources.scan_done
+import com.klaver.notes.desktop.resources.show_all_lines
 import com.klaver.notes.desktop.resources.text_copied
 import com.klaver.notes.desktop.resources.unarchive
 import com.klaver.notes.desktop.resources.undo
 import com.klaver.notes.desktop.resources.unhide_note
 import com.klaver.notes.desktop.resources.unpin
+import com.klaver.notes.desktop.resources.unreadable_lines_hidden
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.ReadableLines
 import com.klaver.notes.shared.model.textFiles
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -1771,12 +1776,8 @@ private fun RecognizedText(
         )
     }
     if (!viewer.recognizedOpen) return
-    val texts = rememberPageTexts(viewer, fields.state.note)
-    val pages = texts?.mapIndexedNotNull { index, text ->
-        text.trim().takeIf { it.isNotEmpty() }?.let { index + 1 to it }
-    }
-    if (pages == null) return
-    if (pages.isEmpty()) {
+    val lines = rememberPageLines(viewer, fields.state.note) ?: return
+    if (lines.all { it.all.isBlank() }) {
         Text(
             text = stringResource(Res.string.desktop_no_recognized_text),
             style = ArdoiseTheme.textStyles.subtext,
@@ -1784,45 +1785,116 @@ private fun RecognizedText(
         )
         return
     }
+    // Their readable lines only, unless all is asked for: the pages with something to show
+    val showAll = viewer.showAllLines
+    val pages = lines.mapIndexedNotNull { index, page ->
+        page.shown(showAll).trim().takeIf { it.isNotEmpty() }?.let { index + 1 to it }
+    }
     Column(
         modifier = Modifier.fillMaxWidth().testTag(DOCUMENT_RECOGNIZED_TEXT_TAG),
         verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
     ) {
-        ArdoiseButton(
-            text = stringResource(Res.string.copy),
-            onClick = { onCopy(pages.joinToString("\n\n") { it.second }) },
-            variant = ArdoiseButtonVariant.Plain,
-            icon = ArdoiseIcons.ContentCopy,
-            compact = true,
-        )
-        SelectionContainer {
-            Column(verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2)) {
-                for ((number, text) in pages) {
-                    Text(
-                        text = stringResource(Res.string.page_number, number),
-                        style = ArdoiseTheme.textStyles.caption,
-                        color = fields.secondaryInk,
-                    )
-                    Text(text = text, style = ArdoiseTheme.textStyles.subtext, color = fields.ink)
+        if (pages.isNotEmpty()) {
+            ArdoiseButton(
+                text = stringResource(Res.string.copy),
+                onClick = { onCopy(pages.joinToString("\n\n") { it.second }) },
+                variant = ArdoiseButtonVariant.Plain,
+                icon = ArdoiseIcons.ContentCopy,
+                compact = true,
+            )
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2)) {
+                    for ((number, text) in pages) {
+                        Text(
+                            text = stringResource(Res.string.page_number, number),
+                            style = ArdoiseTheme.textStyles.caption,
+                            color = fields.secondaryInk,
+                        )
+                        Text(
+                            text = text,
+                            style = ArdoiseTheme.textStyles.subtext,
+                            color = fields.ink,
+                        )
+                    }
                 }
             }
         }
+        HiddenLines(
+            hidden = lines.sumOf { it.hidden },
+            showAll = showAll,
+            nothingReadable = pages.isEmpty(),
+            onShowAll = viewer::showAllLines,
+            color = fields.secondaryInk,
+        )
     }
 }
 
 /**
- * The text read from each page of [note], `null` while it is read (again when the texts change).
+ * Under the recognized text whose lines of garbage are hidden (the lines the OCR of the phone
+ * writes for a photo or handwriting): how many are ("3 lignes illisibles masquées", "Aucune ligne
+ * lisible" when none is left) and "Tout afficher"; once all is shown, "Masquer les lignes
+ * illisibles". Nothing when no line is hidden.
  */
 @Composable
-private fun rememberPageTexts(viewer: DocumentViewerState, note: Note): List<String>? {
+private fun HiddenLines(
+    hidden: Int,
+    showAll: Boolean,
+    nothingReadable: Boolean,
+    onShowAll: (Boolean) -> Unit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (hidden == 0) return
+    Row(
+        modifier = modifier.testTag(DOCUMENT_HIDDEN_LINES_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+    ) {
+        if (!showAll) {
+            Text(
+                text =
+                    if (nothingReadable) stringResource(Res.string.no_readable_line)
+                    else pluralStringResource(Res.plurals.unreadable_lines_hidden, hidden, hidden),
+                style = ArdoiseTheme.textStyles.caption,
+                color = color,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        ShowAllButton(showAll, onShowAll)
+    }
+}
+
+/** "Tout afficher", or "Masquer les lignes illisibles" once all is shown. */
+@Composable
+private fun ShowAllButton(showAll: Boolean, onShowAll: (Boolean) -> Unit) {
+    ArdoiseButton(
+        text =
+            stringResource(
+                if (showAll) Res.string.hide_unreadable_lines else Res.string.show_all_lines
+            ),
+        onClick = { onShowAll(!showAll) },
+        variant = ArdoiseButtonVariant.Plain,
+        compact = true,
+    )
+}
+
+/** The lines of the recognized text hidden and "Show all" (tests). */
+const val DOCUMENT_HIDDEN_LINES_TAG = "document-hidden-lines"
+
+/**
+ * The lines of the text read from each page of [note] (all, readable), `null` while they are read
+ * (again when the texts change).
+ */
+@Composable
+private fun rememberPageLines(viewer: DocumentViewerState, note: Note): List<ReadableLines>? {
     val exports = viewer.exports
     val files = note.pages.textFiles()
     val pages = note.pages
-    val texts by
-        produceState<List<String>?>(null, exports, files) {
-            value = exports?.pageTexts(pages) ?: emptyList()
+    val lines by
+        produceState<List<ReadableLines>?>(null, exports, files) {
+            value = exports?.pageLines(pages) ?: emptyList()
         }
-    return texts
+    return lines
 }
 
 /**
@@ -2234,8 +2306,9 @@ private fun StripMenu(
     onSaveImage: (ViewerPage) -> Unit,
 ) {
     if (!expanded) return
-    val texts = rememberPageTexts(viewer, note)
-    val text = texts?.getOrNull(page.number - 1)?.trim().orEmpty()
+    // What the text of the page shows: its readable lines, or all of them
+    val lines = rememberPageLines(viewer, note)
+    val text = lines?.getOrNull(page.number - 1)?.shown(viewer.showAllLines)?.trim().orEmpty()
     val image = viewer.canRework(page)
     val first = viewer.entryOf(page)?.id == note.pages.firstOrNull()?.id
     fun then(action: () -> Unit): () -> Unit = {
@@ -2437,11 +2510,13 @@ private fun TextZone(viewer: DocumentViewerState, fields: NoteFields, onCopy: (S
                 if (viewer.textTab == DocumentTextTab.DOCUMENT || page == null) {
                     DocumentBody(fields, textStyle = ArdoiseTheme.textStyles.subtext)
                 } else {
-                    val texts = rememberPageTexts(viewer, fields.state.note)
-                    val text = texts?.getOrNull(page.number - 1)?.trim()
+                    val lines = rememberPageLines(viewer, fields.state.note)
+                    val read = lines?.getOrNull(page.number - 1)
+                    // Its readable lines only, unless all is asked for
+                    val text = read?.shown(viewer.showAllLines)?.trim()
                     when {
-                        text == null -> Unit
-                        text.isEmpty() ->
+                        read == null || text == null -> Unit
+                        read.all.isBlank() ->
                             Text(
                                 text = stringResource(Res.string.desktop_no_recognized_text),
                                 style = ArdoiseTheme.textStyles.subtext,
@@ -2449,19 +2524,38 @@ private fun TextZone(viewer: DocumentViewerState, fields: NoteFields, onCopy: (S
                             )
                         else ->
                             Row(verticalAlignment = Alignment.Top) {
-                                SelectionContainer(modifier = Modifier.weight(1f)) {
+                                if (text.isEmpty()) {
                                     Text(
-                                        text = text,
+                                        text = stringResource(Res.string.no_readable_line),
                                         style = ArdoiseTheme.textStyles.subtext,
-                                        color = colors.ink,
-                                        modifier = Modifier.testTag(DOCUMENT_RECOGNIZED_TEXT_TAG),
+                                        color = fields.secondaryInk,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    SelectionContainer(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = text,
+                                            style = ArdoiseTheme.textStyles.subtext,
+                                            color = colors.ink,
+                                            modifier =
+                                                Modifier.testTag(DOCUMENT_RECOGNIZED_TEXT_TAG),
+                                        )
+                                    }
+                                }
+                                // Lines hidden: "Tout afficher", beside the text (the tabs keep
+                                // their room)
+                                if (read.hidden > 0) {
+                                    Box(Modifier.testTag(DOCUMENT_HIDDEN_LINES_TAG)) {
+                                        ShowAllButton(viewer.showAllLines, viewer::showAllLines)
+                                    }
+                                }
+                                if (text.isNotEmpty()) {
+                                    ArdoiseToolButton(
+                                        ArdoiseIcons.ContentCopy,
+                                        stringResource(Res.string.copy),
+                                        { onCopy(text) },
                                     )
                                 }
-                                ArdoiseToolButton(
-                                    ArdoiseIcons.ContentCopy,
-                                    stringResource(Res.string.copy),
-                                    { onCopy(text) },
-                                )
                             }
                     }
                 }

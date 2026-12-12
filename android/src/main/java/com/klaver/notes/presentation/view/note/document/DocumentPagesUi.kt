@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
+import com.klaver.commons.compose.components.ardoise.ArdoiseButtonSize
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.components.ardoise.ArdoiseProgressIndicator
 import com.klaver.commons.compose.theme.ardoise.ArdoiseSizes
@@ -89,6 +90,7 @@ import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.utils.findAllOccurrences
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -747,12 +749,15 @@ private fun AddPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * "Text read from the pages", folded under the text of the document (design M5 B): the number of
- * pages read and their languages; unfolded, the text of each page, read-only and copyable (Q4).
- * Nothing when no page has a text.
+ * pages read and their languages; unfolded, the text of each page, read-only and copyable (Q4): its
+ * readable lines only, unless [showAll] (the lines of garbage the OCR writes for a photo or
+ * handwriting are hidden: [HiddenLines] says how many, with "Show all", [onShowAll]). Nothing when
+ * no page has a text.
  *
  * The [search] of the bar of the editor highlights its occurrences in [highlight] (the one selected
  * in full, the others lightly, as in the text of the document); [onSelectedShown] gets the top of
- * the line of the one selected in this section, to scroll to it (A2 of sous-étape 21b).
+ * the line of the one selected in this section, to scroll to it (A2 of sous-étape 21b). Its results
+ * count the whole text: the editor shows every line when one of them is in a line hidden.
  */
 @Composable
 fun RecognizedTextSection(
@@ -762,14 +767,26 @@ fun RecognizedTextSection(
     onToggle: () -> Unit,
     ink: DocumentInk,
     modifier: Modifier = Modifier,
+    showAll: Boolean = false,
+    onShowAll: (Boolean) -> Unit = {},
     search: PageTextSearch? = null,
     highlight: Color = Color.Unspecified,
     onSelectedShown: (top: Int) -> Unit = {},
 ) {
     val read = remember(pages, texts) { pages.recognizedTexts(texts) }
+    // The pages that show something: their readable lines, or all of them
+    val shown =
+        remember(read, showAll) {
+            read.mapNotNull { page ->
+                page.shown(showAll).takeIf { it.isNotBlank() }?.let { page to it }
+            }
+        }
     val occurrences =
-        remember(read, search?.query) {
-            search?.query?.takeIf { it.isNotEmpty() }?.let { read.occurrencesOf(it) }
+        remember(shown, search?.query) {
+            search
+                ?.query
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { query -> shown.map { (_, text) -> text.findAllOccurrences(query) } }
         }
     if (read.isEmpty()) return
     val languages = remember(pages, texts) { pages.recognizedLanguages(texts) }
@@ -820,42 +837,92 @@ fun RecognizedTextSection(
             )
         }
         if (expanded) {
-            SelectionContainer {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .padding(
-                            start = ArdoiseTheme.spacing.screen,
-                            end = ArdoiseTheme.spacing.screen,
-                            bottom = ArdoiseTheme.spacing.s4,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
-                ) {
-                    var before = 0
-                    read.forEachIndexed { index, page ->
-                        val found = occurrences?.getOrNull(index).orEmpty()
-                        val selected =
-                            search?.selected?.minus(before)?.takeIf { it in found.indices }
-                        before += found.size
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                stringResource(R.string.page_number, page.number),
-                                style = ArdoiseTheme.textStyles.caption,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ink.inkSecondary,
-                            )
-                            FoundText(
-                                page.text,
-                                found,
-                                selected,
-                                highlight,
-                                ink.ink,
-                                onSelectedShown,
-                            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = ArdoiseTheme.spacing.screen,
+                        end = ArdoiseTheme.spacing.screen,
+                        bottom = ArdoiseTheme.spacing.s4,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
+            ) {
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3)) {
+                        var before = 0
+                        shown.forEachIndexed { index, (page, text) ->
+                            val found = occurrences?.getOrNull(index).orEmpty()
+                            val selected =
+                                search?.selected?.minus(before)?.takeIf { it in found.indices }
+                            before += found.size
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    stringResource(R.string.page_number, page.number),
+                                    style = ArdoiseTheme.textStyles.caption,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ink.inkSecondary,
+                                )
+                                FoundText(
+                                    text,
+                                    found,
+                                    selected,
+                                    highlight,
+                                    ink.ink,
+                                    onSelectedShown,
+                                )
+                            }
                         }
                     }
                 }
+                HiddenLines(
+                    hidden = read.sumOf { it.hidden },
+                    showAll = showAll,
+                    nothingReadable = shown.isEmpty(),
+                    onShowAll = onShowAll,
+                    color = ink.inkSecondary,
+                )
             }
         }
+    }
+}
+
+/**
+ * Under the text read from pages whose lines of garbage are hidden: how many are ("3 unreadable
+ * lines hidden", or "No readable line" when none is left) and "Show all"; once all is shown, "Hide
+ * unreadable lines". Nothing when no line is hidden.
+ */
+@Composable
+internal fun HiddenLines(
+    hidden: Int,
+    showAll: Boolean,
+    nothingReadable: Boolean,
+    onShowAll: (Boolean) -> Unit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (hidden == 0) return
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s2),
+    ) {
+        if (!showAll) {
+            Text(
+                if (nothingReadable) stringResource(R.string.no_readable_line)
+                else pluralStringResource(R.plurals.unreadable_lines_hidden, hidden, hidden),
+                style = ArdoiseTheme.textStyles.caption,
+                color = color,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        ArdoiseButton(
+            text =
+                stringResource(
+                    if (showAll) R.string.hide_unreadable_lines else R.string.show_all_lines
+                ),
+            onClick = { onShowAll(!showAll) },
+            variant = ArdoiseButtonVariant.Plain,
+            size = ArdoiseButtonSize.Small,
+        )
     }
 }
 

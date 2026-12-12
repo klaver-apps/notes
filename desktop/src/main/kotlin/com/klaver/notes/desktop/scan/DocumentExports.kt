@@ -18,6 +18,8 @@ import com.klaver.notes.scancore.pdf.PdfImages
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PdfEntry
+import com.klaver.notes.shared.model.ReadableLines
+import com.klaver.notes.shared.model.linesByPage
 import com.klaver.notes.shared.model.pdfPlan
 import com.klaver.notes.shared.model.textsByPage
 import com.klaver.notes.shared.sync.AttachmentKind
@@ -129,6 +131,13 @@ class DocumentExports(
      */
     suspend fun pageTexts(pages: List<NotePage>): List<String> =
         withContext(Dispatchers.IO) { pages.textsByPage(storage.pageTexts::read) }
+
+    /**
+     * The lines of the text read from each page of [pages], page after page as [pageTexts]: all of
+     * them and the readable ones (`readableLines`); empty for a page without text.
+     */
+    suspend fun pageLines(pages: List<NotePage>): List<ReadableLines> =
+        withContext(Dispatchers.IO) { pages.linesByPage(storage.pageTexts::read) }
 
     /** The PDF of [note] in [quality] to [output] (left open); throws as [DocumentPdfs.write]. */
     private fun writePdf(note: Note, quality: ScanQuality, output: OutputStream) {

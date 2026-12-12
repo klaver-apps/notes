@@ -38,7 +38,8 @@ object PageTexts {
         return read(file)
     }
 
-    private fun read(file: File): PageTextFile? =
+    /** The file of a text [file], read; `null` if it is not the file of a text. */
+    internal fun read(file: File): PageTextFile? =
         try {
             PageTextFile.decode(file.readText())
         } catch (_: IOException) {

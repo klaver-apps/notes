@@ -4,6 +4,7 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
+import com.klaver.notes.shared.model.readableLines
 import com.klaver.notes.utils.findAllOccurrences
 import java.util.Locale
 
@@ -70,8 +71,28 @@ fun List<PageText>.occurrencesOf(query: String): List<List<Pair<Int, Int>>> = ma
     it.text.findAllOccurrences(query)
 }
 
-/** The text read from a page of the document, with its number. */
-data class PageText(val number: Int, val text: String, val origin: PageTextOrigin)
+/**
+ * The text read from a page of the document, with its number: [text] whole, as read (the search,
+ * the copy of "Show all"), and its [readable] lines, [hidden] lines left out ([readableLines]).
+ */
+data class PageText(
+    val number: Int,
+    val text: String,
+    val origin: PageTextOrigin,
+    val readable: String = text,
+    val hidden: Int = 0,
+) {
+    /** What the panels show: the readable lines, or every line when [showAll]. */
+    fun shown(showAll: Boolean): String = if (showAll) text else readable
+}
+
+/**
+ * Whether [query] is in lines [read] hides: the search of the bar found it there, the panels show
+ * every line for it to be seen (its results count the whole text).
+ */
+fun List<PageText>.queryInHiddenLines(query: String): Boolean =
+    query.isNotEmpty() &&
+        any { it.text.findAllOccurrences(query).size > it.readable.findAllOccurrences(query).size }
 
 /**
  * The texts read from the pages ([texts]: the files of the texts by their names), in the order of
@@ -83,9 +104,15 @@ fun List<NotePage>.recognizedTexts(texts: Map<String, PageTextFile>): List<PageT
         val file = page.text?.file?.let(texts::get) ?: return@flatMapIndexed emptyList()
         val count = if (page.kind == NotePageKind.PDF) page.pageCount.coerceAtLeast(1) else 1
         file.pages.take(count).mapIndexedNotNull { offset, content ->
-            content.text
-                .takeIf { it.isNotBlank() }
-                ?.let { PageText(numbers[index] + offset, it.trim(), content.origin) }
+            if (content.text.isBlank()) return@mapIndexedNotNull null
+            val lines = content.readableLines()
+            PageText(
+                numbers[index] + offset,
+                lines.all,
+                content.origin,
+                lines.readable,
+                lines.hidden,
+            )
         }
     }
 }
