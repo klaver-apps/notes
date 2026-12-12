@@ -1,6 +1,6 @@
 # Nouveau design de l'app PC (menu à gauche, onglets d'éditeurs)
 
-> Mise en œuvre de la maquette `archive/design/app-linux/maquette.html` (piste G, commit `a4416725`) dans l'app Linux (`:desktop`, Compose
+> Mise en œuvre de la maquette `archive/design/app-linux/maquette.html` (piste G, commit `fbfc6eda`) dans l'app Linux (`:desktop`, Compose
 > Desktop sur le design commun). `maquette.dc.html` est la même maquette au format du canevas Design de claude.ai, d'où elle vient.
 
 ## Suivi des sous-étapes

@@ -68,7 +68,7 @@ Aucune.
 ### Fusion (2026-11-12)
 
 - `main` propre (la ligne `ongoing` du tableau committée à part : `docs: 08b en cours`), puis `git merge --no-ff sous-etape-08`
-  (2306b243, 8f9ea1ef). **Un seul conflit**, `desktop/src/main/kotlin/com/klaver/notes/desktop/App.kt` : la 05 y avait ajouté la synchro
+  (c250de8b, cdab9e79). **Un seul conflit**, `desktop/src/main/kotlin/com/klaver/notes/desktop/App.kt` : la 05 y avait ajouté la synchro
   (bouton « Appareils », paramètres `sync`, `strings`, `showDevices`) dans un thème Material 2, la 08 y passait le thème à `ArdoiseTheme`.
   Résolu en gardant les deux : `NotesApp(darkTheme, sync, showDevices)` sous `ArdoiseTheme` (fond `bg`), le bouton devient un
   `ArdoiseButton` (Plain). `CLAUDE.md`, `desktop/build.gradle.kts`, `gradle/libs.versions.toml` fusionnés sans conflit (la 05 n'avait
@@ -131,8 +131,8 @@ sous la charge du passage complet (tests Robolectric en parallèle, délais de t
 
 ### Statut
 
-`done`. Commits sur `main`, non poussés : `f31cb140` (docs : ligne `ongoing`), `c0551b96` (fusion `--no-ff` de `sous-etape-08` et
-passage de l'écran « Appareils » au design commun), `a66ee7de` (fix : course de `PairingSession`), puis le commit de cette documentation.
+`done`. Commits sur `main`, non poussés : `d80dbab4` (docs : ligne `ongoing`), `d08d1421` (fusion `--no-ff` de `sous-etape-08` et
+passage de l'écran « Appareils » au design commun), `b803a02d` (fix : course de `PairingSession`), puis le commit de cette documentation.
 Worktree `Notes-08` et branche `sous-etape-08` laissés en place pour l'orchestrateur. Aucun outil installé, Commons non modifié,
 aucun téléphone utilisé.
 
