@@ -654,9 +654,9 @@ vérifiée, pas un défaut (raison), question -->
 
 **A34 · point 1 de `tests-manuels.md` (M2) · mineure · validée par l'utilisateur après correction (`f0cfe0fe`) (source : utilisateur, 2026-12-06, design) : boutons de la caméra trop petits**
 - Mot pour mot : « sur la vue caméra mettre les boutons finish et gallery un peu plus gros ».
-- Attendu : « Finish · N » et le bouton de la galerie plus grands (cible tactile et contenu), dans les tailles d'Ardoise, sans casser la disposition de la caméra (déclencheur au centre, bande des pages) ; images Roborazzi de la caméra.
-- **Fait (tour de correction 14)** : « Finish · N » passe du petit bouton (`ArdoiseButtonSize.Small`, 32 dp, texte `subtext`, MA7 de 21d) au bouton moyen d'Ardoise (`Medium`, `control-md`, 40 dp, texte `labelLarge`) ; le bouton rond de la galerie passe de 48 dp (`touchMin`, comme fermer et la torche) à 56 dp (`ArdoiseSizes.fab`). Disposition gardée : barre du bas inchangée (galerie à gauche, « Finish » à droite), fermer et la torche à 48 dp, déclencheur et bande inchangés ; la barre prend 8 dp de plus, pris sur la place noire au-dessus de l'aperçu.
-- Choix tranchés seul (à vérifier par l'utilisateur au point 1 de `tests-manuels.md`) : `Medium` et pas `Large` (52 dp) pour « Finish » (« un peu plus gros ») ; l'icône de la galerie reste à 24 dp (`ArdoiseSizes.icon`, pas de taille d'icône d'Ardoise entre 24 et 48 dp) dans un rond plus grand.
+- Attendu : « Finish · N » et le bouton de la galerie plus grands (cible tactile et contenu), dans les tailles du design commun, sans casser la disposition de la caméra (déclencheur au centre, bande des pages) ; images Roborazzi de la caméra.
+- **Fait (tour de correction 14)** : « Finish · N » passe du petit bouton (`ArdoiseButtonSize.Small`, 32 dp, texte `subtext`, MA7 de 21d) au bouton moyen du design commun (`Medium`, `control-md`, 40 dp, texte `labelLarge`) ; le bouton rond de la galerie passe de 48 dp (`touchMin`, comme fermer et la torche) à 56 dp (`ArdoiseSizes.fab`). Disposition gardée : barre du bas inchangée (galerie à gauche, « Finish » à droite), fermer et la torche à 48 dp, déclencheur et bande inchangés ; la barre prend 8 dp de plus, pris sur la place noire au-dessus de l'aperçu.
+- Choix tranchés seul (à vérifier par l'utilisateur au point 1 de `tests-manuels.md`) : `Medium` et pas `Large` (52 dp) pour « Finish » (« un peu plus gros ») ; l'icône de la galerie reste à 24 dp (`ArdoiseSizes.icon`, pas de taille d'icône du design commun entre 24 et 48 dp) dans un rond plus grand.
 - Tests rouges avant (`the height of Finish in dp expected:<40.0> but was:<32.0>`, `the width of the gallery button in dp expected:<56.0> but was:<48.0>`), verts après : `CameraScreenTest.finishIsAMediumButton` (remplace `finishIsASmallButton`) et `CameraScreenTest.theGalleryButtonIsBig`, chacun rouge sans sa partie de la correction ; `closeTheTorchAndTheShutterAreOnThePreview` (disposition) reste vert. Images refaites et regardées : `CameraScreenScreenshotTest/00` à `03`, `DocumentCameraTest/00_camera`.
 - Pixel 7 : **pas de vérification à l'écran** (consigne de l'orchestrateur : l'utilisateur faisait tourner `backup-e2e.sh --reset-phone` sur le téléphone) ; elle reste à faire au point 1 de `tests-manuels.md`.
 
@@ -903,10 +903,10 @@ vérifiée, pas un défaut (raison), question -->
 **Réponse de l'utilisateur (2026-11-28, donnée au tour de correction 2)** :
 - Q4 / A14 : retirer l'extension du titre d'un document créé depuis un fichier partagé ou importé (« essai13-quittance », export « essai13-quittance.pdf »), sur Android **et** sur le PC (import du PC, sous-étape 17) ; le code commun s'il y en a un, testé des deux côtés.
 
-- **Q5 (A20, non bloquante)** : la maquette dessine plusieurs boutons secondaires **en contour** (fond transparent, bord gris, texte blanc ou noir : « Scan again » de la revue, « Cancel » du recadrage, « Save » de l'export, « Import » du document vide, « Retry » d'une langue ; sur le PC « Détecter », « Image entière », « Gauche », « Droite » du retravail). Ardoise n'a pas de bouton en contour : l'app y met le bouton `secondary` d'Ardoise (fond gris `surface-high`, même texte). Faut-il ajouter une variante « en contour » à Ardoise (Commons, Compose de Commons et composants du PC, pour toutes les apps) et l'utiliser là, ou garder `secondary` ? Le texte de ces boutons a déjà la couleur de la maquette ; seul le fond diffère.
+- **Q5 (A20, non bloquante)** : la maquette dessine plusieurs boutons secondaires **en contour** (fond transparent, bord gris, texte blanc ou noir : « Scan again » de la revue, « Cancel » du recadrage, « Save » de l'export, « Import » du document vide, « Retry » d'une langue ; sur le PC « Détecter », « Image entière », « Gauche », « Droite » du retravail). Le design commun n'a pas de bouton en contour : l'app y met le bouton `secondary` du design commun (fond gris `surface-high`, même texte). Faut-il ajouter une variante « en contour » au design commun (Commons, Compose de Commons et composants du PC, pour toutes les apps) et l'utiliser là, ou garder `secondary` ? Le texte de ces boutons a déjà la couleur de la maquette ; seul le fond diffère.
 
 **Réponse de l'utilisateur à Q5 (2026-12-06, validation des choix ; appliquée par 21e, B6)** : garder le bouton `secondary` plein gris
-d'Ardoise, sans variante en contour (Q1 de `choix-a-valider.md`).
+du design commun, sans variante en contour (Q1 de `choix-a-valider.md`).
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
@@ -948,19 +948,19 @@ Tour de correction 5 (retour de l'utilisateur, A17 à A20) :
 - A19 : ombre sous le titre du document (blanc sur l'aperçu), comme le `text-shadow` de la maquette ; fermer et la torche gardent leur voile rond.
 - A18 : la roue du panneau tourne pendant le traitement de l'image **et** la lecture (la page sera relue), et reste 0,4 s de plus pour ne pas clignoter entre les deux ; le texte gardé est estompé à 60 %.
 - A20 : un outil choisi (« Color » ouvert) est en `accent-soft` / `on-accent-soft` (la maquette ne le montre pas ouvert) ; un outil grisé garde la couleur grisée de Material.
-- A20, PC : « Ajouter des pages… » et « Annuler » écrits en `ink` en changeant le `primary` du thème Material autour du bouton `plain` (`InkText`), sans toucher aux composants Ardoise du PC (suivis par `checkArdoiseSources`).
+- A20, PC : « Ajouter des pages… » et « Annuler » écrits en `ink` en changeant le `primary` du thème Material autour du bouton `plain` (`InkText`), sans toucher aux composants du design du PC (suivis par `checkArdoiseSources`).
 
 Tour de correction 6 (écarts de 21d) :
 - MA7 : `ArdoiseButtonSize.Small` ajoutée à Commons avec les valeurs de celle du PC (32 dp, pas les 34 px de la maquette) ; le design
   system (`../design`, Button : `lg`, `md`) ne la cite pas encore.
-- MA13 : contour de la page choisie aux valeurs de l'anneau de focus d'Ardoise (2 dp, à 2 dp) plutôt que les 2,5 px de la maquette.
+- MA13 : contour de la page choisie aux valeurs de l'anneau de focus du design commun (2 dp, à 2 dp) plutôt que les 2,5 px de la maquette.
 - MA14 : la page de la bande de l'éditeur grandit (56 % → 210/306 de la largeur, comme la maquette ; 401 dp de haut sur le Pixel 7) :
   le titre et le texte descendent d'autant ; le style « feuille de papier » (coins de 1 dp, filet, ombre) vaut pour toutes les pages
   montrées par l'app (bandes, page ouverte, aperçu de l'export), pas la carte de la liste (Views).
 - MA19 : changé dans Commons, donc dans toutes les apps qui ont une barre linéaire (aucun écart, mais leurs images Roborazzi peuvent
   changer) ; même défaut sur le PC, laissé à son agent.
 - MA20 : sans croix, le message d'échec d'une langue reste au moins 10 s (délai d'accessibilité) ou jusqu'à « Réessayer ».
-- MA32 : badge « PDF » au `danger` du thème clair d'Ardoise (`#c0261d`, lu dans les ressources claires) plutôt que le `#b3261e` de la
+- MA32 : badge « PDF » au `danger` du thème clair du design commun (`#c0261d`, lu dans les ressources claires) plutôt que le `#b3261e` de la
   maquette, comme le PC ; l'icône PDF du nom au-dessus de la bande garde la couleur du thème (la maquette la veut saumon en sombre).
 - Relevé sans lien : sous la charge d'un autre build, des tests à délais réels tombent dans la suite complète et passent seuls
   (`DocumentEditorScreenshotTest.aZoomedPageStaysUnderTheBar` et `aPageInLandscapeIsWholeInTheBand`, `DocumentReviewTest`,
@@ -995,7 +995,7 @@ Tour de correction 12 (A30, A31) :
   importé ne dit plus « pages 2 to 4 » (la place du PDF dans le document) mais la page montrée, comme la visionneuse ;
   la bande de l'éditeur garde « nom · pages 2 to 4 ». « Copy » reste dans le titre du panneau replié. Le repli est
   gardé d'une page à l'autre et à la rotation, pas d'une ouverture à l'autre. La barre est dans Notes
-  (`Scrollbars.kt`), pas dans Commons : Commons n'a pas de barre en Compose, et ses sources Ardoise sont suivies par
+  (`Scrollbars.kt`), pas dans Commons : Commons n'a pas de barre en Compose, et ses sources du design sont suivies par
   `checkArdoiseSources` du PC (une barre commune aux apps irait dans Commons, à voir en 22).
 - A31 : le focus est ôté du texte pour tous les écrans posés sur l'éditeur (caméra, revue, page ouverte, recadrage),
   pas seulement la caméra : le curseur n'est plus dans le texte au retour (un toucher le remet).

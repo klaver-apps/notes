@@ -49,7 +49,7 @@ donner la preuve autrement.
 8. **Dossier de données en `rwxrwxr-x`** (`NotesStorage.kt`) : créer le dossier (et ses sous-dossiers sensibles) en `rwx------`, et
    corriger les permissions d'un dossier existant au lancement ; test.
 9. **Remarques diverses** du rapport : miniatures des notes masquées vidées de la mémoire au reverrouillage (test) ; couleur locale
-   dans `ImageViewer.kt` (passer par Ardoise) ; mainteneur du paquet (`desktop/build.gradle.kts`) : ne pas mettre l'adresse de
+   dans `ImageViewer.kt` (passer par le design commun) ; mainteneur du paquet (`desktop/build.gradle.kts`) : ne pas mettre l'adresse de
    l'utilisateur ; mettre un nom neutre sans adresse personnelle, valide pour `dpkg`, et le noter dans « Choix à vérifier » ;
    `PrivateTemp` qui retombe sur le disque sans `$XDG_RUNTIME_DIR` (refuser ou utiliser un dossier `0700` effacé, le noter) ;
    commande `npm run build` de `CLAUDE.md` (ajouter `NO_UPDATE_NOTIFIER=1` ou la bonne commande).
@@ -142,7 +142,7 @@ Aucune pendant la sous-étape.
 - [x] 8. Permissions (`c969e6a2`) : `prepareDataDirectory` (rwx------ à la création, remis à rwx------ au lancement, avec `attachments`,
   `sync`, `logs`). `NotesStorageTest` rouge avant (`rwxrwxr-x`), vert après.
 - [x] 9. Divers (`12f71e65`) : miniatures oubliées au reverrouillage (`Thumbnails.clear`, `HiddenNotesScreenTest.theirImagesAre…` rouge
-  avant, vert après) ; visionneuse aux couleurs d'Ardoise sombre (`ardoiseColors(isDark = true)`) ; mainteneur neutre ;
+  avant, vert après) ; visionneuse aux couleurs du design commun sombre (`ardoiseColors(isDark = true)`) ; mainteneur neutre ;
   `PrivateTemp` dans `/dev/shm` sans `XDG_RUNTIME_DIR` (`AttachmentImportTest.withoutARuntimeFolder…` rouge avant, vert
   après) ; `NO_UPDATE_NOTIFIER=1` dans `CLAUDE.md`.
 - [x] 10. Restauration (`07445b06`) Android : une note qui garde son identité garde les noms de ses fichiers (si aucun fichier de ce nom
@@ -191,7 +191,7 @@ Aucune.
 4. **Point 9 : `PrivateTemp` sans `XDG_RUNTIME_DIR`** : `/dev/shm/com.klaver.notes-<utilisateur>` (mémoire), refusé si ce dossier
    n'est pas à l'utilisateur, en `rwx------`, ou est un lien ; le dossier de données (`tmp/`, `rwx------`, vidé) seulement en
    dernier recours, avec un avertissement au journal (pas de refus : l'enregistrement et la lecture restent possibles).
-5. **Point 9 : visionneuse d'images** aux couleurs d'Ardoise sombre quel que soit le thème (fond `bg` 0x111113, encre `ink`), comme
+5. **Point 9 : visionneuse d'images** aux couleurs du design commun sombre quel que soit le thème (fond `bg` 0x111113, encre `ink`), comme
    avant mais par les tokens ; les miniatures sont toutes oubliées au reverrouillage des notes masquées (pas seulement les leurs).
 6. **Point 5 : liens amont.** Site : `url: 'http://localhost'`, `baseUrl: '/'`, plus de liens d'édition ni GitHub ; README, FAQ,
    contribution, TRANSLATIONS : plus de lien d'issue, de bêta ni de traduction vers NotallyX, empreinte du certificat de NotallyX

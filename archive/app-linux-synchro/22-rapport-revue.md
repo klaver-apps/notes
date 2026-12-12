@@ -261,7 +261,7 @@ sur le vrai dossier. Proposition : ne corriger que le dossier par défaut, ou un
 | 2. Clé déplacée vers le portefeuille au premier lancement où il répond | **Garder**, mais **à discuter** : le fichier `master.key` est supprimé sans rien demander ; si le portefeuille est ensuite perdu ou refusé, les données du PC sont illisibles (le téléphone en a une copie). Le dire dans les réglages (« Avancé ») et pas seulement au journal. L'essai réel de KDE Wallet reste à faire. |
 | 3. Mainteneur `Notes for Linux <noreply@notes.invalid>` | **Garder.** |
 | 4. `PrivateTemp` dans `/dev/shm` sans `XDG_RUNTIME_DIR` | **Garder** (vérifications correctes). |
-| 5. Visionneuse aux couleurs d'Ardoise sombre ; miniatures | **Garder** ; finir le point des miniatures (remarque 9). |
+| 5. Visionneuse aux couleurs du design commun sombre ; miniatures | **Garder** ; finir le point des miniatures (remarque 9). |
 | 6. Liens amont retirés, `url: 'http://localhost'` | **Garder** tant qu'il n'y a pas de dépôt public. |
 | 7. `--control` refuse toute commande hors liste | **Garder.** |
 | 8. `forget`, `pairing close \| reject`, `status` permis sur le vrai dossier | **Garder** ; `status` donne le code d'un appairage en cours, sans effet puisque `pairing accept` est refusé. |

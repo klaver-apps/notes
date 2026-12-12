@@ -12,7 +12,7 @@ automatique, 05/07 appareils et synchro) d'ajouter leurs sections dans leurs pro
 
 1. `CLAUDE.md` (section Desktop), `AGENTS.md`
 2. La spec : « Décisions prises » (fonctions hors PC), « Règles communes »
-3. Ce fichier, puis les notes du sous-agent de la [09](09-desktop-ecran-principal.md) et de la [08](08-ardoise-compose.md)
+3. Ce fichier, puis les notes du sous-agent de la [09](09-desktop-ecran-principal.md) et de la [08](08-design-compose.md)
 4. Android : `presentation/activity/main/fragment/settings/SettingsFragment.kt` et son dossier, la classe des préférences
    (`presentation/viewmodel/preference/NotesPreferences.kt`), `documentation/docs/settings.mdx`
 
@@ -26,7 +26,7 @@ automatique, 05/07 appareils et synchro) d'ajouter leurs sections dans leurs pro
 ## Tâches
 
 1. Stockage des réglages côté PC (lecture observable, écriture hors du fil de l'interface).
-2. Écran de réglages avec sections et lignes Ardoise (composants de la 08), et le point d'extension pour les autres sous-étapes.
+2. Écran de réglages avec sections et lignes communes (composants de la 08), et le point d'extension pour les autres sous-étapes.
 3. Toutes les options Android pertinentes, avec le même effet sur l'app PC (tri par défaut, affichage, aperçus, thème, langue, etc.).
 4. Section « Appareils et synchro » branchée sur ce que la 05 et la 07 exposent (liste des appareils, dernière synchro), si elles sont
    terminées ; sinon, emplacement prévu.
@@ -86,7 +86,7 @@ Fichiers (`desktop/src/main/kotlin/com/klaver/notes/desktop/`) :
 | `App.kt`, `Main.kt`, `LaunchOptions.kt` | Thème (sauf `--theme`), accent et langue des réglages appliqués à la fenêtre (`key(locale)`), écrans des réglages, messages ; `SettingsStore.inDataDir` ouvert au lancement, langue appliquée avant la fenêtre, fermé à l'arrêt ; option `--settings` (et `-Pcapture.settings`) ; `--theme` sans défaut (`null` : réglages) |
 | `lock/LockSettingsSection.kt` | `ProvisionalSettingsScreen` retiré (la section reste celle de la 13) |
 
-Ailleurs : générateur d'Ardoise (`StringsGenerator.languagesFile`, `Main.kt`) qui écrit `NotesLanguages.kt` (les langues des
+Ailleurs : générateur du design commun (`StringsGenerator.languagesFile`, `Main.kt`) qui écrit `NotesLanguages.kt` (les langues des
 traductions de Notes) ; `android/src/main/res/values{,-fr}/strings.xml` (3 chaînes PC `desktop_language_session`,
 `desktop_data_folder`, `desktop_data_folder_footer`, bloc commenté « Réglages de l'app PC ») ; `desktop/build.gradle.kts`
 (`-Pcapture.settings`) ; `CLAUDE.md` (section « Réglages (desktop) », lignes de la 09 et de la 13 mises à jour), `AGENTS.md`

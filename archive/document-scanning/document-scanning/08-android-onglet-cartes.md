@@ -23,7 +23,7 @@ La recherche trouve les documents par leur texte, OCR compris, et l'écran des n
 - **D5** : troisième segment « Documents », à droite de « Notes » et « Listes », dans le `MaterialButtonToggleGroup` de
   `overview_tabs.xml`. Les préférences `overviewTab` et `hiddenOverviewTab` prennent la nouvelle valeur, et les anciennes valeurs se
   lisent toujours. Il n'y a pas de menu latéral sur Android.
-- **D18** : la vue d'ensemble et ses cartes restent en Views (`BaseNoteVH`), aux styles et tokens d'Ardoise de Commons, sans copier de
+- **D18** : la vue d'ensemble et ses cartes restent en Views (`BaseNoteVH`), aux styles et tokens du design commun de Commons, sans copier de
   valeur ni de ressource de Commons.
 - La carte (vignette de la première page traitée, nombre de pages, labels…) suit le design. Les vignettes se chargent hors du fil
   principal, comme les images des notes.

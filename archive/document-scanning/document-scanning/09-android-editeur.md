@@ -25,7 +25,7 @@ Un éditeur de document sur Android, selon le design. Il a :
 
 ## Contexte utile
 
-- **D18** : les écrans des documents sont en Compose, en Ardoise. Le texte doit avoir la mise en forme de l'éditeur de note, qui est en
+- **D18** : les écrans des documents sont en Compose, avec le design commun. Le texte doit avoir la mise en forme de l'éditeur de note, qui est en
   Views (`EditActivity`, spans, `FormattingActionModeCallback`). C'est au sous-agent de choisir comment, selon le design. Par exemple :
   `EditActivity` et `NoteModel` repris pour les documents avec une partie Compose pour les pages (`ComposeView`), ou un écran Compose qui
   embarque l'éditeur en Views. Il note son choix.

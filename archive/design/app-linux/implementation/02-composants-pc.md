@@ -9,7 +9,7 @@ Les composants `Ardoise*` dont la maquette a besoin existent sur le PC, construi
 
 ## À lire avant de commencer
 
-1. `CLAUDE.md` (« App Linux (desktop) », « Ardoise sur le PC »), `AGENTS.md` (« Linux app UI »).
+1. `CLAUDE.md` (« App Linux (desktop) », « Design commun sur le PC »), `AGENTS.md` (« Linux app UI »).
 2. Ce fichier, `archive/design/app-linux/implementation.md`, `archive/design/app-linux/implementation/correspondance-jetons.md` (écrit par 01).
 3. `archive/design/app-linux/maquette.html` (classes `.nav`, `.lblhead`, `.mini`, `.nav.dev`, `.seg`, `.btn.filled`, `.ibtn`, `.ibtn.on`,
    `.ibtn.fmt`, `.tab`, `.x`, `.edbar`, `.vsep`, `.chip`, `.chip.add`, `.tag`, `.pill`, `.cap`, `.search`, `.kbd`).

@@ -43,7 +43,7 @@ l'utilisateur après 4 tours d'essai sans convergence. Les statuts et la forme d
   l'orchestrateur te dit dans ton prompt que le téléphone est libre. Sinon, marque-les `[p]` (attendent le Pixel 7).
 - **D'autres agents tournent en parallèle** (corrections Android, comparaison à la maquette) : **jamais `./gradlew --stop`** ; si
   Gradle attend un verrou, patiente ; si la mémoire manque, découpe les commandes.
-- `:desktop:checkArdoiseSources` est rouge à cause de commits de Commons d'une autre session (séparateurs Ardoise) : pas une anomalie de
+- `:desktop:checkArdoiseSources` est rouge à cause de commits de Commons d'une autre session (séparateurs communs) : pas une anomalie de
   21c, ne le corrige pas. Au prochain `:desktop:updateArdoiseSources` (quand l'utilisateur aura dit qui le règle), relire aussi
   `ArdoiseButton.kt` et `ArdoiseFeedback.kt` de Commons (`d5c30fab8` : taille `Small`, barre linéaire sans écart ni point d'arrêt) :
   le PC les suit déjà (P1 et P5), leur empreinte est à inclure.
@@ -378,20 +378,20 @@ P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `a9d
   touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
 - **Vérifiée** (tour d'essai 3, 2026-12-04) : fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}` (`<scratchpad>/21c-tour3/list-light.png`) : la page du « Contrat d'assurance » a un filet gris (220, 220, 226) de 1 dp sur ses bords, là où le tour 2 relevait 255 partout ; en sombre (`list-dark.png`) la page blanche reste nette ; `Documents_list_light/dark` (Roborazzi) idem ; `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` vert.
 
-P5 · composant Ardoise (barre de progression linéaire) · mineure · vérifiée (corrigée `9bb7539a`) : la barre linéaire du PC a l'écart et le
+P5 · composant commun (barre de progression linéaire) · mineure · vérifiée (corrigée `9bb7539a`) : la barre linéaire du PC a l'écart et le
 point d'arrêt de Material 3
 
 - **Relevée par** l'orchestrateur après MA19 de `21d-ecarts-android.md` (même composant d'Android corrigé dans Commons `d5c30fab8`) ;
   aussi notée dans `21d-ecarts-pc.md` (MP24).
 - **Étapes** : `ArdoiseProgressIndicator(label, linear = true, progress = { 0.45f })` du PC (`ardoise/ArdoiseFeedback.kt`), en clair ou en
   sombre ; image de la galerie `ArdoiseGallery_Feedback_light/dark` (seul endroit du PC qui la dessine aujourd'hui).
-- **Attendu** (`.ar-progress-linear` d'Ardoise, `.prog` de la maquette) : l'accent posé sur la piste `surface-high`, 4 dp, bouts
+- **Attendu** (`.ar-progress-linear` du design commun, `.prog` de la maquette) : l'accent posé sur la piste `surface-high`, 4 dp, bouts
   arrondis, rien d'autre.
 - **Observé** : un écart de 4 dp entre la barre et la piste et un point d'accent au bout de la piste (valeurs par défaut de
   `LinearProgressIndicator` de Material 3).
 - **Gravité** : mineure (aucun écran des documents du PC ne la montre ; vaut pour tout écran qui la prendrait).
 - **Correction** (tour de correction 4, `9bb7539a`) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre déterminée,
-  `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs de l'Ardoise du PC inchangées (`accent`, `surfaceHigh`). Test rouge avant
+  `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs de le design du PC inchangées (`accent`, `surfaceHigh`). Test rouge avant
   (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
   `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (clair et sombre). Chaque partie retirée à son tour : sans
   `drawStopIndicator`, 2 pixels d'accent après la piste ; sans `gapSize`, 4 pixels ni barre ni piste. Images réenregistrées :
@@ -459,7 +459,7 @@ P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · validée par l'u
 - **Observé** (l'utilisateur) : « la barre d'onglets affiche tous les éléments ouverts, aucun moyen de scroll dans la liste d'onglets, on
   est obligé de cliquer sur l'élément à l'extrémité pour que les onglets se décalent et voir celui qu'on veut ».
 - **Attendu** : la molette (verticale ou horizontale) et le pavé tactile font défiler la barre d'onglets ; l'onglet choisi (clic,
-  Ctrl+Tab, ouverture d'une note) est amené en vue ; indice visible qu'il y a d'autres onglets (fondu au bord ou flèches, selon Ardoise
+  Ctrl+Tab, ouverture d'une note) est amené en vue ; indice visible qu'il y a d'autres onglets (fondu au bord ou flèches, selon le design commun
   et la maquette de `archive/design/app-linux/`). Vaut pour tous les onglets (notes, listes, documents) : code de l'éditeur du PC.
 - **Gravité** : importante.
 - **Cause** (tour de correction 5) : la barre défilait déjà à la molette verticale (gestionnaire de `ArdoiseTabBar`) et à une
@@ -546,7 +546,7 @@ P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · validée
 P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée par l'utilisateur après correction (`272f25e0`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
 
 - **Observé** : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ; également l'icône à côté du nom du PDF est une icône bizarre étirée, utilise celle de l'onglet Documents ».
-- **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (Ardoise), à ses proportions. Partie Android : A26 de 21b (autre agent).
+- **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (design commun), à ses proportions. Partie Android : A26 de 21b (autre agent).
 - **Correction** (`272f25e0`) : un calque sur l'éditeur, comme la visionneuse des images (`PdfViewer`,
   `AttachmentsController.viewedPdf`), qui reprend le lecteur des documents (`Reader` de `DocumentViewer.kt`,
   `DocumentPageImages.pdfPageCount`) : nom, « Page 1 sur N » (la page la plus visible), « Ouvrir avec l'app par défaut »
@@ -558,7 +558,7 @@ P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · validée pa
 P11 · point 5 de `tests-manuels.md` (P7) · mineure · validée par l'utilisateur après correction (`bd641f0e`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
 
 - **Demande** : « il faudrait garder dans l'onglet la couleur de la note mais en plus foncé quand l'onglet n'est pas actif ».
-- **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens d'Ardoise (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
+- **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens du design commun (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
 - **Correction** (`bd641f0e`) : `ArdoiseTab(colored)` ; inactif, la couleur de la note mêlée à la teinte la plus sombre du thème
   (`inactiveTabColor` : 12 % d'`ink` en clair, 35 % de `surfaceTabs` en sombre, moitié au survol), titre en `ink` (le
   `inkSecondary` des onglets gris ne tenait pas 4,5:1 sur les pastels assombris : 3,6). Test rouge avant (« light theme:
@@ -702,7 +702,7 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · validée par l'utilisat
   puces sur le "Go to page" et "Fit to width" mais assure-toi qu'elles soient au-dessus du bouton sans le bloquer ».
 - Attendu : pas de bulle sur « − » et « + » du zoom ; bulles de « Page X of N » (« Go to page (Ctrl+G) ») et de la valeur du zoom
   (« Fit to width ») placées au-dessus de leur bouton, sans le couvrir ni prendre ses clics.
-- **Cause** : la bulle d'Ardoise du PC (`ArdoiseTooltip`, `TooltipArea` de Compose) était posée sous le pointeur ; en bas de la
+- **Cause** : la bulle du design du PC (`ArdoiseTooltip`, `TooltipArea` de Compose) était posée sous le pointeur ; en bas de la
   fenêtre, faute de place, elle remontait **sur** le pointeur et prenait les clics du bouton (zoom des documents, en bas à
   droite). Toutes les bulles étaient en cause près du bas de la fenêtre.
 - **Correction** (`fe5077cf`) : le composant pose la bulle à côté de l'élément, centrée sur lui, jamais dessus (dessous par
@@ -792,7 +792,7 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
   page, ligne « Texte reconnu » à y = 330 sur 680, « Modifié » en majuscule, zone de texte de 160 dp, panneau d'un document vide,
   « + » de 32 dp, « CADRE » absent, « PDF » saumon dans la bande, coin de page arrondi, miniature de 64 dp, ligne du PDF absente)
   et passent après.
-- Ardoise du PC : `ardoisePalette(dark)` (jetons d'un thème fixé), `ArdoiseInkButtons`, `ArdoiseDialog(confirmFilled,
+- Design du PC : `ardoisePalette(dark)` (jetons d'un thème fixé), `ArdoiseInkButtons`, `ArdoiseDialog(confirmFilled,
   neutralIcon)`, `ArdoiseTextField(readOnly)` ; `LabelTags(trailing)`, `BodyField(textStyle)` (valeurs par défaut inchangées :
   les autres écrans ne bougent pas, images vérifiées).
 - **Vérifié** : `:desktop:test` (1 192 tests) vert ; `verifyRoborazziJvm` des 16 classes d'images vert (après
@@ -803,7 +803,7 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
   `Settings_language_light`, `Lock_settings_light/dark` ; `ArdoiseGallery_Icons_*` à part (`8900b263`) : deux icônes ajoutées à
   Commons par l'autre session (`d5c30fab8`).
 - Documentation : `docs/agent/documents-scan.md` (cartes, lecture, édition, export, retravail, paramètres, tests),
-  `docs/agent/desktop-regles.md` (Ardoise : thème fixé, boutons en encre, dialogue, champ en lecture seule).
+  `docs/agent/desktop-regles.md` (design commun : thème fixé, boutons en encre, dialogue, champ en lecture seule).
 
 ### Tour d'essai 2 (`sonnet` / `high`, 2026-12-04, vers 1 h 45 à 2 h 30)
 
@@ -821,7 +821,7 @@ tour : `<scratchpad>/21c-tour2/`.
   `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (40 dp au lieu de 32 avant),
   `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` (bords de la page blancs comme la carte avant). Chaque
   correction n'a qu'une partie.
-- Couleur et trait depuis Ardoise du PC (`ArdoiseTheme.colors.line`, `ArdoiseDimens.lineWidth`, `ArdoiseButtonSize.Small`),
+- Couleur et trait depuis le design du PC (`ArdoiseTheme.colors.line`, `ArdoiseDimens.lineWidth`, `ArdoiseButtonSize.Small`),
   aucune valeur recopiée.
 - Images réenregistrées (lues : barre du retravail, ligne en clair et en sombre) : `DocumentViewer_rework_light`, `_rework_dark`,
   `_rework_loupe_light`, `Documents_list_light`, `_list_dark`.
@@ -842,13 +842,13 @@ laissée lancée, port 47231 libre. Captures : `<scratchpad>/21c-tour3/`.
 **La boucle du PC a convergé** (hors points 97 à 107, qui attendent le Pixel 7) : trois tours d'essai, trois tours de correction ;
 le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vérifiées`.
 
-### Tour de correction 4 (`opus` / `high`, 2026-12-04) : barre linéaire d'Ardoise du PC (MA19 reporté)
+### Tour de correction 4 (`opus` / `high`, 2026-12-04) : barre linéaire du design du PC (MA19 reporté)
 
 - **P5 / MP24 corrigée** (`9bb7539a`) : `ArdoiseProgressIndicator(linear = true)` du PC (`ardoise/ArdoiseFeedback.kt`) suit
-  `.ar-progress-linear` d'Ardoise, sans l'écart ni le point d'arrêt de Material 3, comme Commons `d5c30fab8` (MA19 d'Android). Test
+  `.ar-progress-linear` du design commun, sans l'écart ni le point d'arrêt de Material 3, comme Commons `d5c30fab8` (MA19 d'Android). Test
   rouge d'abord (2 pixels d'accent après la piste), vert après : `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone`
   (clair et sombre) ; chaque partie retirée à son tour fait échouer le test (voir « Anomalies »). Aucune valeur recopiée : couleurs
-  `accent` / `surfaceHigh` et hauteur `ArdoiseProgressDefaults.linearHeight` de l'Ardoise du PC, inchangées.
+  `accent` / `surfaceHigh` et hauteur `ArdoiseProgressDefaults.linearHeight` de le design du PC, inchangées.
 - Images réenregistrées : `ArdoiseGallery_Feedback_light`, `_dark` (les seules à changer ; lues : piste pleine, plus de point).
   Aucun écran des documents ne montre cette barre.
 - **Vérifié** : `:desktop:test :desktop:verifyRoborazziJvm` (1 195 tests) vert sauf
@@ -861,7 +861,7 @@ le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vér
 - Relevé sans correction (hors de la tâche) : deux `LinearProgressIndicator` de Material 3 écrits à la main gardent l'écart et le point :
   « Ajout des fichiers · N/M » de `editor/EditorAttachments.kt` (encre de la note) ; celui de `RecordAudioDialog.kt` et la barre de
   `NoteCard.kt` les retirent déjà.
-- Documentation : `docs/agent/desktop-regles.md` (barre linéaire d'Ardoise). Un tour d'essai revérifie P5 et MP24.
+- Documentation : `docs/agent/desktop-regles.md` (barre linéaire du design commun). Un tour d'essai revérifie P5 et MP24.
 
 ### Tour d'essai 4 (`sonnet` / `high`, 2026-12-04, vers 3 h à 4 h) : P5 / MP24 et points 97 à 107 avec le Pixel 7
 
@@ -961,7 +961,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 ### Tour de correction 10 (`opus` / `high`, 2026-12-06) : P17 (demande du sixième passage)
 
-- **P17 corrigée** (`fe5077cf`), tests rouges d'abord (voir « Anomalies ») ; la bulle d'Ardoise du PC corrigée pour tous les
+- **P17 corrigée** (`fe5077cf`), tests rouges d'abord (voir « Anomalies ») ; la bulle du design du PC corrigée pour tous les
   boutons (jamais sur son élément). Ni le Pixel 7 ni l'app PC réelle (tests Compose hors écran et images Roborazzi) ; ni
   `android/` ni 21b touchés ; aucune chaîne ajoutée.
 - **Vérifié** : `:desktop:verifyRoborazziJvm` et `:desktop:check` hors `checkArdoiseSources` (1 248 tests, verts), `ktfmtFormat` ;
@@ -999,7 +999,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 - **P1, taille de bouton** (correction 1) : la maquette dessine « Ajouter des pages… » et « Terminé » en petits boutons
-  (`.dbtn.s`, 32 px) ; Ardoise (Commons) n'a que Large et Medium. Le PC a reçu `ArdoiseButtonSize.Small` (control-sm, texte
+  (`.dbtn.s`, 32 px) ; le design commun (Commons) n'a que Large et Medium. Le PC a reçu `ArdoiseButtonSize.Small` (control-sm, texte
   subtext en graisse de label) ; Android n'en a pas besoin ici. À reporter dans Commons si d'autres écrans en veulent.
 - **P1, place qui manque** : sous ~620 px d'éditeur, « Ajouter des pages… » est coupé (« Ajou… ») plutôt que de perdre ⋮ ou
   « Terminé ». Autre choix possible : l'icône seule.
@@ -1010,7 +1010,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 - **21d, document vide** (MP11) : la maquette ne montre pas le texte du document ; il n'est montré que s'il en a un (jamais
   caché), sans champ pour en écrire un tant que le document n'a pas de page. Où : `DocumentViewer.kt` `EmptyBody`.
-- **21d, dialogue d'export** (MP3) : libellé « Nom du fichier » au-dessus du champ (règle d'Ardoise, jamais flottant), titre à la
+- **21d, dialogue d'export** (MP3) : libellé « Nom du fichier » au-dessus du champ (règle du design commun, jamais flottant), titre à la
   taille de tous les dialogues, deux phrases sous la qualité (taille, PDF cherchable) au lieu d'une. Où : `DocumentExportDialog.kt`.
 - **21d, numéro des pages** (MP7) : retiré à la demande de l'utilisateur (P14, tour 9) ; plus de choix à vérifier.
 - **21d, zone de texte repliée** (MP10) : l'état replié est celui de l'onglet ouvert (oublié à sa fermeture) ; un onglet du texte

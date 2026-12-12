@@ -221,7 +221,7 @@ Notes « feat: documents, caméra du scan sur Android (sous-étape 10) » ; Comm
    (hors des captures) gardés sans rien refaire. Où : `EditDocumentActivity.addDocumentParts` / `Camera()`.
 2. **Pas d'aperçu de la page traitée après la photo** (FairScan la montre 1,5 s) : la page arrive dans la bande avec une roue
    et on peut prendre la suivante tout de suite. Où : `CameraModel.onPhotoTaken`.
-3. **« Terminer » reste actif sans page** et ferme alors la caméra (règle Ardoise : pas de bouton grisé sans aide qui dit
+3. **« Terminer » reste actif sans page** et ferme alors la caméra (règle du design commun : pas de bouton grisé sans aide qui dit
    pourquoi). Où : `CameraScreen.BottomBar`.
 4. **Pas de message quand aucune page n'est détectée** (la maquette C n'en montre pas) ; « Page détectée » apparaît seulement
    quand le cadre est stable.

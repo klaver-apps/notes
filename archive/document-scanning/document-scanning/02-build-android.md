@@ -7,7 +7,7 @@
 
 Les fondations du build Android, sans rien de visible pour l'utilisateur :
 
-- `:android` compile avec Compose et le thème Ardoise Compose de Commons, avec un écran de démonstration testé par Roborazzi ;
+- `:android` compile avec Compose et le thème Compose commun de Commons, avec un écran de démonstration testé par Roborazzi ;
 - les dépendances de FairScan sont au catalogue, accordées avec celles de Notes et de Commons ;
 - le modèle TFLite et les langues `fra` et `eng` sont embarqués, téléchargés au build, gardés en cache et contrôlés par SHA-256 ;
 - l'APK ne contient que `arm64-v8a`.
@@ -24,7 +24,7 @@ Les fondations du build Android, sans rien de visible pour l'utilisateur :
    `ardoise/`) et `compose/components/ardoise/` ; les samples de Commons (`../commons/samples/`).
 6. FairScan : `~/projects/android-apps/not-our-apps/FairScan/app/build.gradle.kts` (dont `DownloadTFLiteModelTask`) et
    `gradle/libs.versions.toml`.
-7. `docs/agent/android-tests-instrumentes.md` ; `archive/app-linux-synchro/08-ardoise-compose.md` (Ardoise en Compose sur le PC, pour
+7. `docs/agent/android-tests-instrumentes.md` ; `archive/app-linux-synchro/08-design-compose.md` (design commun en Compose sur le PC, pour
    rester cohérent).
 
 ## Contexte utile
@@ -71,7 +71,7 @@ Les fondations du build Android, sans rien de visible pour l'utilisateur :
 3. Accorder les versions (Compose, lifecycle, activity, AGP si nécessaire) et trancher D32 (SDK 37 ou non), en suivant les conditions
    ci-dessus.
 4. Activer Compose dans `:android` : plugin `org.jetbrains.kotlin.plugin.compose`, à la version de Kotlin de `commonsLibs`, et
-   `buildFeatures`. Brancher le thème Ardoise Compose de Commons. Faire un écran de démonstration vide, que l'utilisateur ne peut pas
+   `buildFeatures`. Brancher le thème Compose commun de Commons. Faire un écran de démonstration vide, que l'utilisateur ne peut pas
    atteindre (test seulement, ou build debug seulement). Le tester par Roborazzi en clair et en sombre.
 5. Ajouter au catalogue les dépendances de FairScan qui serviront : CameraX, LiteRT, `pdfbox-android`, `tesseract4android`,
    `reorderable`, `zoomable`. Aux versions accordées, avec un commentaire sur ce qui les borne.
@@ -117,7 +117,7 @@ Aucune.
 
 ## Notes du sous-agent
 
-- **Statut proposé** : `done` — commentaire : « Compose + Ardoise, deps FairScan en SDK 36, assets au build avec SHA-256,
+- **Statut proposé** : `done` — commentaire : « Compose + design commun, deps FairScan en SDK 36, assets au build avec SHA-256,
   arm64 ». Commit `feat: fondations du build Android des documents (Compose, dépendances de FairScan, modèle et langues OCR)`
   sur `feat/documents-fondations` (non poussé). Commons n'a pas changé (pas de SDK 37, pas de composant manquant).
 - **Worktree** : `../Notes-fondations` existait déjà (branche `feat/documents-fondations`). Le build y échouait d'emblée :
@@ -134,7 +134,7 @@ Aucune.
   (debug seulement, atteint par aucun écran : `AppTheme`, `TopAppBar` avec `ardoiseTopAppBarColors`, deux `ArdoiseButton`, chaînes
   existantes de Notes). Test `android/src/testDebug/kotlin/com/klaver/notes/debug/ComposeDemoScreenTest.kt` (`roborazzi-compose`,
   ajouté au catalogue), images `android/src/screenshots/ComposeDemoScreenTest/00_light.png` et `01_dark.png` (vérifiées à l'œil :
-  Figtree, couleurs Ardoise claires et sombres).
+  Figtree, couleurs communes claires et sombres).
 - **Piège trouvé** : la première version du test (sans `ShadowContextImplMedia`) faisait échouer 4 tests existants dans la suite
   complète (`ScreenshotTests.settings`, `redesignHomeLight`, `redesignHomeDark`, `EditListUnindentSubtaskTest` « swiped left out of
   sight ») alors qu'ils passaient seuls : la classe `com.klaver.notes.debug…` tourne avant `preference` et `presentation` dans la

@@ -430,7 +430,7 @@ Corps du texte…                                (BodyLarge, interligne 1,5)
 
 ---
 
-## 4. Design system proposé
+## 4. Design proposé
 
 ### 4.1 Tokens — Sombre (défaut)
 

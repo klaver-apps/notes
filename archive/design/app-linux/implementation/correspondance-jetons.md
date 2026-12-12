@@ -1,4 +1,4 @@
-# Correspondance maquette → Ardoise (PC)
+# Correspondance maquette → design commun (PC)
 
 > Produite par la sous-étape [01](01-jetons-maquette.md). Sert à toutes les sous-étapes d'interface (02 à 08) : pour une valeur de
 > `archive/design/app-linux/maquette.html`, chercher ici le jeton à utiliser dans `desktop/`. Jamais de valeur recopiée : `ArdoiseTheme.colors.x`,
@@ -14,7 +14,7 @@
   14 → `space4` (16) ; 18 → `space5` (20) ; 26 → `space6` (24) ; 28 → `space8` (32) ; 36 → `space10` (40). Les marges et les gouttières
   du PC sont donc de 2 dp plus larges que la maquette par endroits.
 - **Rayons hors jeton** : 6 et 10 → `radiusSm` (8). 20 → `radiusLg`, 999 → `ArdoisePillShape` (`radiusFull`), 8 → `radiusSm`.
-- Les couleurs des notes (`--n-*`) ne sont pas des jetons d'Ardoise : ce sont celles de Notes, déjà dans `:shared` (`NoteColor`, valeurs
+- Les couleurs des notes (`--n-*`) ne sont pas des jetons du design commun : ce sont celles de Notes, déjà dans `:shared` (`NoteColor`, valeurs
   claire et sombre) et appliquées par `noteColor(color, dark, default)` (`main/NoteSections.kt`). Les 11 valeurs claires et les 11 sombres de la
   maquette sont identiques à `NoteColor` (vérifié).
 
@@ -58,7 +58,7 @@ identique), donc déjà générée (`ArdoiseIcons.StickyNote2`, alias `NotesIcon
 
 ## Variables CSS de `.app`
 
-| Variable de la maquette                                     | Jeton Ardoise (PC)                                                  | Remarque |
+| Variable de la maquette                                     | Jeton du design commun (PC)                                         | Remarque |
 | ----------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
 | `--bg`                                                      | `colors.bg`                                                         | identique (clair `#F2F2F5`, sombre `#111113`) |
 | `--surface`                                                 | `colors.surface`                                                    | identique |
@@ -73,20 +73,20 @@ identique), donc déjà générée (`ArdoiseIcons.StickyNote2`, alias `NotesIcon
 | `--hover`                                                   | `colors.hover`                                                      | **ajouté** |
 | `--well` (fond de la colonne des notes)                     | `colors.bg`                                                         | `--well` vaut `--bg` en clair et en sombre : pas de jeton |
 | `--title` (barre de titre dessinée)                         | aucun                                                               | la maquette ne s'en sert pas (la fenêtre garde la barre du système) : non ajouté, comme demandé |
-| `--shadow`                                                  | aucun                                                               | déclarée mais jamais lue dans la maquette ; les menus et dialogues gardent l'élévation d'Ardoise (`floatElevation`) |
+| `--shadow`                                                  | aucun                                                               | déclarée mais jamais lue dans la maquette ; les menus et dialogues gardent l'élévation du design commun (`floatElevation`) |
 | `--accent`, `--on-accent`, `--accent-soft`, `--on-accent-soft` | `colors.accent`, `onAccent`, `accentSoft`, `onAccentSoft`        | identiques, pour Menthe (`#007A55`…), Océan, Lavande, Corail, Ambre en clair et en sombre (vérifié ligne à ligne avec `ArdoiseAccent`) |
 | `--n-coral` … `--n-clay` (11)                               | `NoteColor.CORAL.light` / `.dark` … (`:shared`), via `noteColor(…)` | identiques à Notes |
 | `font-family: Figtree`                                      | `ardoiseFontFamily()` (via `ArdoiseTheme`)                          | police de Commons, déjà copiée par le générateur |
 | `-webkit-font-smoothing`                                    | rien                                                                | rendu du système |
 
 Contraste élevé : la maquette ne le montre pas ; les trois couleurs ajoutées ont leur variante `_hc` (voir plus haut), le reste suit les
-variantes `_hc` d'Ardoise.
+variantes `_hc` du design commun.
 
 ## Classes et styles de la maquette
 
 ### Texte
 
-| Classe ou style de la maquette                             | Taille / interligne / graisse                | Style Ardoise (`ArdoiseTheme.textStyles.`)                    | Écart accepté |
+| Classe ou style de la maquette                             | Taille / interligne / graisse                | Style commun (`ArdoiseTheme.textStyles.`)                     | Écart accepté |
 | ---------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- | ------------- |
 | `h1` « Notes » (titre de la colonne)                       | 24 / 30 / 650, -0,01 em                      | `title`                                                       | aucun, exact |
 | `.cap` (Étiquettes, Épinglées, Autres)                     | 12 / 16 / 600, +0,06 em, capitales, ink-2    | `captionSection` (`captionSectionAllCaps`)                    | graisse 500 au lieu de 600, interlettre +0,02 au lieu de +0,06 |
@@ -106,13 +106,13 @@ variantes `_hc` d'Ardoise.
 | Date du document (« Modifiée aujourd'hui… »)               | 13, ink-2                                    | `subtext`, `inkSecondary`                                     | 14 au lieu de 13 |
 | `h2` titre du document                                     | 30 / 36 / 700, -0,015 em                     | `ArdoiseTheme.textStyles.documentTitle` (`TextAppearance.Ardoise.DocumentTitle`, ajouté dans Commons en 11) | 30 / 36 / 700, -0,015 em ; remplace le `title` × 1,25 de 01 |
 | `.edbody p` (texte de la note)                             | 16 / 26                                      | `body`                                                        | interligne 24 au lieu de 26 |
-| `.edbody code` (chasse fixe)                               | monospace 14,5                               | `FontFamily.Monospace` comme `RichTextStyles.kt`              | pas de police mono dans Ardoise (JetBrains Mono et DejaVu Sans Mono ne sont pas copiées) |
+| `.edbody code` (chasse fixe)                               | monospace 14,5                               | `FontFamily.Monospace` comme `RichTextStyles.kt`              | pas de police mono dans le design commun (JetBrains Mono et DejaVu Sans Mono ne sont pas copiées) |
 
 Graisses : 400 `weightRegular`, 500 `weightMedium`, 600 `weightSemibold`, 650 `weightTitle`, 700 `weightBold`.
 
 ### Dimensions des composants
 
-| Classe ou style de la maquette                            | Valeur de la maquette                | Jeton Ardoise (PC)                              | Écart accepté |
+| Classe ou style de la maquette                            | Valeur de la maquette                | Jeton du design commun (PC)                     | Écart accepté |
 | --------------------------------------------------------- | ------------------------------------ | ----------------------------------------------- | ------------- |
 | `.ic` (icône par défaut)                                  | 20                                   | `iconSmall` (20)                                | aucun |
 | `.ic.sm`                                                  | 16                                   | `iconXs` (16, ajouté)                           | aucun |
@@ -160,13 +160,13 @@ Graisses : 400 `weightRegular`, 500 `weightMedium`, 600 `weightSemibold`, 650 `w
 | `@media (max-width: 900px)`                               | les trois zones passent l'une sous l'autre | choix de 04 (comportement en fenêtre étroite) | — |
 | `.titlebar`                                               | 32, jamais affichée                  | aucun (barre du système)                        | — |
 | `:focus-visible`                                          | contour 2 `accent`, décalage 2       | `ardoiseFocusRing`, `focusRingWidth`, `focusRingGap` | aucun |
-| `.btn.filled:hover`                                       | `brightness(1.06)`                   | calque d'état d'`ArdoiseButton`                 | rendu du survol propre à Ardoise |
+| `.btn.filled:hover`                                       | `brightness(1.06)`                   | calque d'état d'`ArdoiseButton`                 | rendu du survol propre au design commun |
 | `button:disabled` (`opacity: .38`)                        | 0,38                                 | `stateDisabled` (0,38)                          | aucun |
 | `.ibtn.on` (épingle active)                               | fond `accentSoft`, texte `onAccentSoft` | `colors.accentSoft`, `colors.onAccentSoft` (`ArdoiseIconButton` à deux états) | aucun |
 
 ### Couleurs d'usage
 
-| Usage dans la maquette                                    | Jeton Ardoise |
+| Usage dans la maquette                                    | Jeton du design commun |
 | --------------------------------------------------------- | ------------- |
 | texte courant, titres                                     | `ink` |
 | texte secondaire (`.dim`, `.nav .ic`, compteurs, dates)   | `inkSecondary` |

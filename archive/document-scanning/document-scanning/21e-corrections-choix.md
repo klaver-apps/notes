@@ -40,10 +40,10 @@ sections « Choix à vérifier » des sous-étapes.
   bulles, aide des raccourcis, site).
 - **B3 · 21c.1** : dans un éditeur étroit, « Ajouter des pages… » devient **l'icône seule** (avec sa bulle) quand la place manque.
 - **B4 · 21c.8** : « Enregistrer l'image… » retire aussi les **métadonnées des WebP** (comme JPEG et PNG, demande P8).
-- **B5 · Q14** : reporter les **séparateurs d'Ardoise** de Commons (`2be9c188d`, `c628f3c51`) sur les composants du PC, avec
+- **B5 · Q14** : reporter les **séparateurs du design commun** de Commons (`2be9c188d`, `c628f3c51`) sur les composants du PC, avec
   `ArdoiseButton.kt` et `ArdoiseFeedback.kt` de `d5c30fab8`, puis `:desktop:updateArdoiseSources` : `:desktop:checkArdoiseSources`
   vert.
-- **B6 · Q1 et Q5** (rien à changer) : boutons secondaires pleins gris et piste pleine des segments restent ceux d'Ardoise.
+- **B6 · Q1 et Q5** (rien à changer) : boutons secondaires pleins gris et piste pleine des segments restent ceux du design commun.
 
 ## Lot C · Commun (`opus` / `high`, après A et B)
 
@@ -90,7 +90,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après. Pixe
 rien vu à l'écran, tout est vérifié par les tests JVM ; à voir à la main : points « 21e › Téléphone » de `tests-manuels.md`.
 
 - **A1 · Q3 (C)** : titre de l'éditeur en gras (700) pour notes, listes et documents (`activity_edit.xml`,
-  `textFontWeight="@integer/ardoise_weight_bold"` sur le style `title` d'Ardoise, 650) ; « + Label » et barre du bas inchangés.
+  `textFontWeight="@integer/ardoise_weight_bold"` sur le style `title` du design commun, 650) ; « + Label » et barre du bas inchangés.
   `EditorTitleTest` (trois types) : rouge `expected:<700> but was:<400>` (sous Robolectric, le 650 était dessiné en 400 : c'est
   ce que MA15 avait vu sur les images). **PC** : le titre des notes et des listes est déjà en gras (`documentTitle`, 700,
   `TitleField`) ; le titre du panneau d'un document de la visionneuse reste en `title` / `headline` (650 / 600), non touché.
@@ -145,7 +145,7 @@ rien vu à l'écran, tout est vérifié par les tests JVM ; à voir à la main :
   (`ArdoiseTopAppBar(scrolled)`, réglages et appareils). `ArdoiseButton.kt` et `ArdoiseFeedback.kt` étaient déjà suivis.
   `:desktop:updateArdoiseSources` fait, `checkArdoiseSources` vert. Test `ArdoiseSeparatorsTest` ; 34 images réenregistrées
   (galerie, menus, réglages, appareils, crédits…), regardées. Commons non modifié.
-- **B6 · Q1, Q5** : rien à changer (bouton `Secondary` plein et piste pleine des segments d'Ardoise gardés).
+- **B6 · Q1, Q5** : rien à changer (bouton `Secondary` plein et piste pleine des segments du design commun gardés).
 
 ### Lot C (commun)
 
@@ -227,7 +227,7 @@ de `tests-manuels.md`.
   sur l'aperçu ; 1 s puis 0,35 s de sortie (rapetisse vers le bas, s'efface), sans viser la case exacte de la bande ; seulement
   pour les pages de cette ouverture de la caméra, la dernière quand plusieurs finissent ensemble, aucune si le traitement échoue.
   Où : `ProcessedPagePreview`, `CameraModel.onPagesProcessed`.
-- **A · pastille** : le `scrim` sombre d'Ardoise (65 %, 80 % en contraste élevé) plutôt qu'un 64 % recopié. Où : `pageCountBadgeColor`.
+- **A · pastille** : le `scrim` sombre du design commun (65 %, 80 % en contraste élevé) plutôt qu'un 64 % recopié. Où : `pageCountBadgeColor`.
 - **A · notes vides au démarrage** : nettoyées au premier écran principal du processus (pas au démarrage de l'application : un
   éditeur restauré y aurait perdu sa note) ; une note vide qui n'a qu'une étiquette, une couleur ou un rappel est supprimée,
   comme à la fermeture de l'éditeur ; limite : un éditeur d'une autre tâche (partage) pas encore recréé perd sa note vide si

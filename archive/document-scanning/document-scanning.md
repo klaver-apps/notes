@@ -18,7 +18,7 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | Sous-étape                                                                          | Description                                                                                                         | Statut | Commentaire | Modèle            |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------ | ----------- | ----------------- |
 | [01 Design](document-scanning/01-design.md)                                         | maquettes de l'app mobile **et** de l'app PC : artefact HTML, plusieurs designs par écran, itérations ; `design/`   | `done` | validé en v5 ; `design/design.md` | `opus` / `high`   |
-| [02 Build Android](document-scanning/02-build-android.md)                           | Compose et thème Ardoise dans `:android`, dépendances de FairScan, SDK, TFLite et `fra`/`eng` au build, `arm64-v8a` | `done` | worktree, pendant 01 ; fusionné dans main | `opus` / `high`   |
+| [02 Build Android](document-scanning/02-build-android.md)                           | Compose et thème commun dans `:android`, dépendances de FairScan, SDK, TFLite et `fra`/`eng` au build, `arm64-v8a` | `done` | worktree, pendant 01 ; fusionné dans main | `opus` / `high`    |
 | [03 Module de traitement d'images](document-scanning/03-module-images.md)           | `imageprocessing` commun aux deux apps, OpenCV sur Android et sur le PC (hors de `/tmp`, dans le `.deb`)            | `done` | worktree, pendant 01 ; fusionné dans main | `opus` / `medium` |
 | [04 Modèle et bases](document-scanning/04-modele-bases.md)                          | type `DOCUMENT`, modèle des pages, Room (arrêt D33), schéma du PC, recherche OCR, API des pages et de l'OCR         | `done` | D33 : B (Room 16 avec les repères de synchro) ; `NotePage` commun, schéma PC 4, `DocumentPages` ; limites de synchro fermées ; `Migration14EncryptedTest` déjà rouge avant (voir fichier) | `fable` / `high`  |
 | [05 Comportements par type](document-scanning/05-comportements-type.md)             | widgets, conversion, exports texte avec l'OCR, doublons, rappels, notes masquées, des deux côtés                    | `done` | exports avec le texte des pages (commun), pas de PDF de note ni de « Convertir » pour un document, widgets sans document, import JSON en note, doublons par les pages | `opus` / `medium` |
@@ -131,7 +131,7 @@ Notes pour l'orchestration :
     l'utilisateur (21).
 
   - Relevés par 20b : `:desktop:checkArdoiseSources` est rouge depuis les commits de Commons `2be9c188d` et `c628f3c51`
-    (« Ardoise separators », autre session) : reporter le changement sur les composants Compose du PC, puis
+    (séparateurs, autre session) : reporter le changement sur les composants Compose du PC, puis
     `:desktop:updateArdoiseSources`. `NoteModelLifecycleFuzzTest` (Android, graine 29) est tombé une fois dans la suite
     complète et passe seul : test peut-être instable. Avant de publier : remplir `Credits.SOURCE_URL`.
 
@@ -184,7 +184,7 @@ Ces décisions sont prises : un agent ne les remet pas en cause sans demander.
 | D15 | Compatibilité            | Le format d'échange monte avec **`READABLE_SINCE`** : un appareil qui n'est pas à jour refuse la session avec un message « mettez à jour l'app » ; rien ne se perd. L'utilisateur met à jour les deux apps. **Mise à jour du 2026-12-10** : le format d'échange est passé à **4** en 21f (la progression globale de la synchro), lisible depuis 3 : `VERSION = 4`, `READABLE_SINCE = 3` ; une app au format 3 synchronise comme avant. Le refus « mettez à jour » est un bandeau `warning` « Mettez à jour Notes sur … » et l'état « À mettre à jour » du menu du PC (Q9, C4 de 21e). |
 | D16 | Sécurité Android         | Fichiers des documents stockés **comme les pièces jointes actuelles** (`filesDir/attachments`, ou le dossier public si l'utilisateur l'a choisi). Pas de chiffrement en plus. Sur le PC, chiffrés comme toutes les pièces jointes (`AttachmentStore`).                                       |
 | D17 | Sauvegardes              | Documents **inclus en entier**, originaux et texte OCR compris, dans le format de Notes Android, lu et écrit par les deux apps.                                                                                                                                                                 |
-| D18 | Interface du scan        | En **Compose** dans `:android`, pour les seuls écrans des documents et du scan, habillés en Ardoise avec le thème et les composants Compose de Commons (`commons/…/compose/theme`, `compose/components/ardoise`). Le reste de l'app reste en Views. **Mise à jour du 2026-12-10** (décisions de l'utilisateur) : Compose sert aussi, hors des écrans des documents, à la visionneuse des PDF joints aux notes (`ViewPdfActivity`, A26 de 21b) et au bandeau « Mettez à jour » de l'écran des appareils (`DevicesFragment`, `ArdoiseBanner` dans un `ComposeView`, C4 de 21e) ; le reste de l'app reste en Views. |
+| D18 | Interface du scan        | En **Compose** dans `:android`, pour les seuls écrans des documents et du scan, habillés avec le design commun avec le thème et les composants Compose de Commons (`commons/…/compose/theme`, `compose/components/ardoise`). Le reste de l'app reste en Views. **Mise à jour du 2026-12-10** (décisions de l'utilisateur) : Compose sert aussi, hors des écrans des documents, à la visionneuse des PDF joints aux notes (`ViewPdfActivity`, A26 de 21b) et au bandeau « Mettez à jour » de l'écran des appareils (`DevicesFragment`, `ArdoiseBanner` dans un `ComposeView`, C4 de 21e) ; le reste de l'app reste en Views. |
 | D19 | Code de FairScan         | **Copié une fois** dans de nouveaux modules, sans suivi de l'amont : le traitement d'images (`imageprocessing`, JVM pur) devient un module commun à Android et au PC, les écrans vont dans `:android`. Départ : FairScan v2.4.0, commit `1f0fce5` (2026-11-18), noté dans les crédits.        |
 | D20 | Crédits                  | En-têtes de copyright FairScan gardés dans chaque fichier repris ; écrans « À propos » et licences (Android et PC) ; `README.md` et `CONTRIBUTORS.md` ; page Documents du site Docusaurus. **Mise à jour du 2026-11-28** (l'utilisateur compte publier l'app) : pas d'écran « À propos », mais une ligne « Crédits et licences » dans les réglages des deux apps, qui ouvre un écran court (sous-étape 20b). |
 | D21 | Ordre                    | **Le design d'abord** (phase P1), avant toute intégration, pour ne pas intégrer une interface qu'on jettera.                                                                                                                                                                                    |
@@ -247,7 +247,7 @@ ont été décidées au découpage.
 - Modèle des pages, API (`DocumentPages`, `PageTexts`) et états intermédiaires jusqu'à 06 et 07 :
   `docs/agent/documents-scan.md`, « Modèle des documents ».
 - Format d'échange : `SyncFormat` (`VERSION = 4`, `READABLE_SINCE = 3` ; le 3 depuis la sous-étape 06, le 4 depuis 21f : information de progression seulement ; 2 et 1 avant).
-- Compose sur Android : Commons (`klaver`) fournit un thème et des composants Ardoise en Compose (`commons/src/main/kotlin/com/klaver/commons/compose/`).
+- Compose sur Android : Commons (`klaver`) fournit un thème et des composants communs en Compose (`commons/src/main/kotlin/com/klaver/commons/compose/`).
   Un composant qui manque se fait dans Commons (commit à part sur `klaver`), jamais une copie dans Notes.
 
 ## Règles du chantier
@@ -362,8 +362,8 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 - **Réponses de l'utilisateur (2026-11-30)** : copyright des crédits avec son pseudonyme « Klaver » (Q1 de 20b). **Le Pixel 7 était
   occupé par un agent d'une autre session : rien dessus sans l'accord de l'utilisateur**, il préviendra. Essais du PC (points 62 à 96) :
   une boucle d'agents comme 21b, **lancée seulement quand l'utilisateur le dit** (il ne doit pas se servir du laptop en même temps).
-  `:desktop:checkArdoiseSources` rouge à cause des commits Ardoise de Commons d'une autre session (`2be9c188d`, `c628f3c51`) : pas
-  encore décidé qui les reporte sur l'Ardoise du PC.
+  `:desktop:checkArdoiseSources` rouge à cause des commits du design de Commons d'une autre session (`2be9c188d`, `c628f3c51`) : pas
+  encore décidé qui les reporte sur le design du PC.
 - **2026-12-03** : l'utilisateur a rebranché le Pixel 7 et le rend aux agents du chantier (tous les droits, comme avant). La boucle
   du PC attend toujours son signal.
 - **2026-12-04** : boucles 21b (A1 à A21), 21c (P1 à P5, points 62 à 107) et 21d (écarts MA et MP) convergées, passées à `done`.

@@ -24,13 +24,13 @@ l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et 
    `activity_edit*`).
 6. App PC : `archive/design/app-linux/maquette.html` (menu de gauche, colonne, onglets de l'éditeur, faite pour l'ancien chantier de
    design), `desktop/src/main/kotlin/com/klaver/notes/desktop/main/NavigationMenu.kt`.
-7. Ardoise : les ressources `ardoise_*` de `../commons/commons/src/main/res/` (couleurs, dimensions, styles de texte), le thème Compose
+7. Design commun : les ressources `ardoise_*` de `../commons/commons/src/main/res/` (couleurs, dimensions, styles de texte), le thème Compose
    `../commons/commons/src/main/kotlin/com/klaver/commons/compose/theme/` et les composants `compose/components/ardoise/`.
 8. Le skill `artifact-design`, avant d'écrire l'artefact.
 
 ## Contexte utile
 
-- D22 : un seul artefact HTML ; pour chaque écran, **plusieurs designs différents** (deux à quatre), côte à côte, aux tokens d'Ardoise,
+- D22 : un seul artefact HTML ; pour chaque écran, **plusieurs designs différents** (deux à quatre), côte à côte, aux tokens du design commun,
   en clair et en sombre. La carte d'un document dans les listes est décidée ici, sur les deux apps.
 - **Deux apps, deux parties de l'artefact** (demande de l'utilisateur) :
   - **app mobile**, à la largeur d'un téléphone ;
@@ -40,7 +40,7 @@ l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et 
 
   Les designs du PC ne sont pas une copie agrandie du mobile. Ils suivent les usages de l'app PC (souris, clavier, glisser-déposer,
   onglets, menus du clic droit) tout en restant dans la même famille visuelle que le mobile.
-- D18 : sur Android, les écrans des documents et du scan seront en Compose, habillés en Ardoise. La vue d'ensemble (grille, cartes) reste
+- D18 : sur Android, les écrans des documents et du scan seront en Compose, habillés avec le design commun. La vue d'ensemble (grille, cartes) reste
   en Views : le design de la carte doit pouvoir se faire avec `BaseNoteVH`.
 - Exemples de contenu inventés seulement (aucune donnée réelle de l'utilisateur). Aucune capture de l'écran du PC ni du téléphone.
 - **Parallélisme (D37)** : pendant ces itérations, 02 puis 03 tournent dans un worktree à côté du dépôt. Ne toucher ni au build ni au
@@ -52,7 +52,7 @@ l'utilisateur jusqu'à sa validation. À la fin, la maquette retenue (mobile et 
 
 1. Lire ce qui précède.
 2. Écrire l'artefact, en deux parties : **app mobile** et **app PC**. Pour chaque écran, deux à quatre designs différents, côte à côte,
-   aux tokens d'Ardoise, en clair et en sombre.
+   aux tokens du design commun, en clair et en sombre.
 
    **App mobile** (largeur d'un téléphone) :
    1. le sélecteur Notes | Listes | Documents et la **carte** d'un document (vignette, nombre de pages, labels…) dans la grille ;
@@ -129,7 +129,7 @@ l'utilisateur ; rien n'est committé tant que le design n'est pas validé.
   `ResumeScanScreen.kt`) et ses quatre captures `metadata/`, `overview_tabs.xml`, `activity_main.xml`, `recycler_base_note.xml`,
   `activity_edit.xml` et `EditActivity` (barres), `MainActivity.updateHeader` (le sélecteur n'est que sur l'accueil et les notes
   masquées ; étiquettes, archives, rappels et recherche mêlent les types), `archive/design/app-linux/maquette.html`,
-  `NavigationMenu.kt`, les jetons Ardoise de `../commons` (couleurs clair et sombre, dimensions, typographie).
+  `NavigationMenu.kt`, les jetons du design commun de `../commons` (couleurs clair et sombre, dimensions, typographie).
 - Contenu de l'artefact : app mobile M1 à M11 (accueil et carte, caméra, recadrage, revue, éditeur avec page ouverte et feuille
   d'ajout, export, langues OCR, qualité par défaut, états de l'éditeur, indicateurs de page, autres états dont caméra refusée,
   langue non téléchargée, appareils), app PC P1 à P7 (colonne et carte, visionneuse, retravail, import, export et paramètres,
@@ -139,7 +139,7 @@ l'utilisateur ; rien n'est committé tant que le design n'est pas validé.
   `side`, `column`, tableau `SCREENS`, `QUESTIONS`, `MINOR`) : pour une nouvelle version, modifier ce script dans
   `maquette.html`. Icônes : tracés Material Symbols repris des `ardoise_ic_*` de Commons (plus `flash_on`, `crop`, `auto_fix`,
   `download`, `rotate_*`, `devices`, `cloud_off` d'autres jeux Apache 2.0 présents sur le disque, faute d'équivalent dans Commons).
-  Jetons : ceux d'Ardoise (accent menthe), clair et sombre.
+  Jetons : ceux du design commun (accent menthe), clair et sombre.
 - Vérification : rendu de mon propre fichier avec `chromium --headless` (pas une capture d'écran du bureau), qui a montré deux
   défauts corrigés avant publication (pages dessinées en `cqw` sur le conteneur lui-même ; classe `stack` en double).
 - Écart : le type d'artefact « Design » (toile) proposé par l'outil n'a pas été pris, parce que la sous-étape demande un fichier

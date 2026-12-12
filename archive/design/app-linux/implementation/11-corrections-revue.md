@@ -21,14 +21,14 @@ Appliquer les corrections et changements de choix décidés par l'utilisateur ap
 2. **Ctrl+W en fenêtre étroite** (`App.kt` vers la ligne 578, remarque du rapport) : quand la liste est devant l'éditeur, Ctrl+W ne
    doit pas fermer un onglet invisible. Comportement voulu par défaut : sans effet tant que l'éditeur n'est pas affiché (le noter dans
    les choix). Correction de bug : **test qui échoue d'abord**, puis correction.
-3. **Anneau de focus de la rangée d'un enregistrement audio** (`EditorAttachments.kt` vers la ligne 505) : utiliser l'anneau Ardoise
+3. **Anneau de focus de la rangée d'un enregistrement audio** (`EditorAttachments.kt` vers la ligne 505) : utiliser l'anneau de focus commun
    (`ardoiseFocusRing`, visible seulement au clavier, comme les autres éléments depuis 09b). Test qui échoue d'abord.
 4. **Onglet d'une note mise à la corbeille par l'utilisateur sur le PC** (changement du choix 03-7, décision de l'utilisateur) : quand
    l'utilisateur met lui-même une note à la corbeille sur le PC (sélection de la colonne, et aussi depuis le menu ⋮ de l'éditeur si ce
    n'est pas déjà le cas), son onglet se ferme (après enregistrement). Quand c'est la synchro (le téléphone) qui la met à la corbeille,
    l'onglet reste ouvert en lecture seule, comme aujourd'hui. Archiver : ne pas changer. Test de chaque cas (fermé par l'utilisateur,
    gardé par la synchro).
-5. **Titre du document à 30 sp comme la maquette** (changement des choix 01-3 et 06-15) : ajouter le style manquant dans Ardoise
+5. **Titre du document à 30 sp comme la maquette** (changement des choix 01-3 et 06-15) : ajouter le style manquant dans le design commun
    (Commons, `../commons`, branche `klaver`, commit à part, ressource ou jeton générés comme en 01, jamais une valeur recopiée dans
    `desktop/`), puis l'utiliser pour le titre du document de l'éditeur (note et liste). Vérifier que le titre long passe à la ligne
    proprement dans un panneau étroit. Images Roborazzi refaites et regardées (clair et sombre).
@@ -110,7 +110,7 @@ fichier y est inclus) ; Commons : `362f3acad` (style `DocumentTitle`, branche `k
    ferme aussi l'onglet. Depuis le téléphone (mise à la corbeille puis synchro) : l'onglet reste, en lecture seule.
 3. **Ctrl+W en fenêtre étroite** : rétrécir la fenêtre sous environ 720 dp, ouvrir une note, cliquer « Archivées » dans le menu (la liste passe devant) :
    Ctrl+W ne ferme rien ; rouvrir une note (l'éditeur revient) : Ctrl+W ferme son onglet.
-4. **Anneau au clavier sur un enregistrement** : dans une note avec un enregistrement, Tab jusqu'à sa rangée : l'anneau de focus d'Ardoise
+4. **Anneau au clavier sur un enregistrement** : dans une note avec un enregistrement, Tab jusqu'à sa rangée : l'anneau de focus du design commun
    l'entoure (pas seulement un voile) ; un clic sur la rangée n'en montre pas.
 5. **Voile de focus après un clic** (choix 09b-2) : cliquer un bouton (puis un élément de la colonne) : l'anneau ne s'affiche pas ; le léger
    voile du ripple peut rester, dire si cela gêne.

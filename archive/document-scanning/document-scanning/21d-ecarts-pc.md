@@ -36,7 +36,7 @@ Classés par gravité décroissante (visible, puis discret).
 
 - **Maquette** : `.dbtn.t` (transparent), texte et icône en **encre** (`--ink` = `#111114` en clair, blanc cassé en sombre) :
   « + Ajouter des pages… » (P2 É, P6 É, P7 PDF) et « Annuler » (P3 A). Seul « Terminé » / « Appliquer » est en accent.
-- **App** : variante `Plain` d'Ardoise = **accent** (`#007a55` en clair, menthe en sombre) : « + Ajouter des pages… » vert, « Annuler » vert.
+- **App** : variante `Plain` du design commun = **accent** (`#007a55` en clair, menthe en sombre) : « + Ajouter des pages… » vert, « Annuler » vert.
   Avec « Terminé » plein à côté, la barre a trois éléments verts au lieu d'un.
 - **Images** : `DocumentViewer_edit_tools_light.png`, `…_edit_dark.png`, `…_rework_light.png` (« Annuler ») ; maquette
   `$SP/mq/light-p2-v1-f0.png`, `…-p3-v0-f0.png` ; `$SP/cmp/p2e-bar.png`.
@@ -61,7 +61,7 @@ Classés par gravité décroissante (visible, puis discret).
 - **Correction** (tour de correction 2 de 21c) : « Exporter… » plein, « Annuler » et « Ouvrir avec l'app par défaut » (icône
   `open_in_new`) en encre, petits boutons (`ArdoiseDialog(confirmFilled = true, neutralIcon)`) ; nom du fichier dans un champ à
   bord en lecture seule (`ArdoiseTextField(readOnly = true)`) ; dialogue de 520 dp. Gardé : le libellé au-dessus du champ (règle
-  d'Ardoise : jamais flottant), le titre en `title` (celui de tous les dialogues), les deux phrases, le style du sélecteur
+  du design commun : jamais flottant), le titre en `title` (celui de tous les dialogues), les deux phrases, le style du sélecteur
   (décision, plus bas). Test : `DocumentMockupTest.theExportDialogHasTheButtonsAndTheFieldOfTheDesign`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_export_light` face à `light-p5-v1-f0` : « Exporter… » plein, « Annuler » et « Ouvrir avec l'app par défaut » (icône) en encre, champ à bord, dialogue de 520 dp ; `DocumentMockupTest` vert. Le libellé « Nom du fichier » au-dessus du champ et le sélecteur rempli gris restent des décisions.
 
@@ -184,9 +184,9 @@ Classés par gravité décroissante (visible, puis discret).
   `DocumentMockupTest.theZoomIsAsLowAsTheDesign`. Le reste : les icônes de pivotement suivent les alias d'Android
   (`rotate_left` / `rotate_right` → `rotate_90_degrees_ccw` / `cw`), changés pour MA8 par le tour de correction d'Android (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`) ; les images du mode édition et du retravail de `372c293a` les montrent déjà :
   `NotesIcons.RotateLeft/RotateRight` du PC les prennent par le générateur, sans code du PC ; les boutons d'icône font
-  `controlSm` (32 dp, le jeton d'Ardoise ; la maquette dit 34, la comparaison lisait 40) ; « Terminé », « Ajouter des pages… » et
+  `controlSm` (32 dp, le jeton du design commun ; la maquette dit 34, la comparaison lisait 40) ; « Terminé », « Ajouter des pages… » et
   le second séparateur : P1 de 21c (`911bf083`) ; « Importer… » de la colonne (40 dp) est le bouton de colonne de tous les
-  écrans (« Nouvelle note »), hors des documents : gardé ; `−` et `+` du zoom sont les icônes d'Ardoise : gardés.
+  écrans (« Nouvelle note »), hors des documents : gardé ; `−` et `+` du zoom sont les icônes du design commun : gardés.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_edit_tools_light` et `_rework_light` : icônes de pivotement en carré tourné (alias d'Android pas encore committé : les images le montrent déjà, `verifyRoborazziJvm` vert), zoom de 32 dp ; boutons de la barre en 32 dp. Reste un seul écart de taille, nouveau : MP23 (barre du retravail).
 
 ### MP13 · P3 A · visible · vérifié (corrigé 372c293a) : panneau « Retravailler la page » (étiquettes, boutons, fond)
@@ -299,7 +299,7 @@ Classés par gravité décroissante (visible, puis discret).
 - **Images** : `Settings_light.png`, `Settings_dark.png` ; maquette `$SP/mq/light-p5-v2-f0.png`. **Code** : `DocumentSettingsSection`
   (`DocumentSettings.kt`, section `SettingsSlot.DOCUMENTS`).
 - **Correction** : le sélecteur à droite du titre, sur sa ligne (`ArdoiseRowTrailing.Content`), large de ses mots (355 dp contre
-  216 dans la maquette : segments d'Ardoise de 40 dp, texte `labelLarge`). Son style (rempli gris) reste celui de l'app
+  216 dans la maquette : segments du design commun de 40 dp, texte `labelLarge`). Son style (rempli gris) reste celui de l'app
   (décision, plus haut). Test : `DocumentCardsMockupTest.theDefaultQualityIsAtTheRightOfItsTitle`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `Settings_light` et fenêtre réelle `settings-light/dark` : sélecteur Basse | Équilibrée | Haute à droite du titre, sur sa ligne (sous-titre sur deux lignes) ; `DocumentCardsMockupTest` vert.
 
@@ -324,14 +324,14 @@ Classés par gravité décroissante (visible, puis discret).
 
 - **Relevé** par l'orchestrateur après MA19 de [`21d-ecarts-android.md`](21d-ecarts-android.md) (même composant, corrigé dans Commons
   `d5c30fab8` : « la barre du PC a le même défaut, à reporter par l'agent du PC »).
-- **Maquette / Ardoise** : `.prog` de la maquette et `.ar-progress-linear` d'Ardoise (`../design/design-system/components/bundle.css`) :
+- **Maquette / design commun** : `.prog` de la maquette et `.ar-progress-linear` du design commun (`../design/design-system/components/bundle.css`) :
   4 px, rayon plein, l'accent posé sur la piste `surface-high`, **sans écart ni point** au bout de la piste.
 - **App** : `ArdoiseProgressIndicator(linear = true)` du PC (`desktop/…/ardoise/ArdoiseFeedback.kt`) passe à `LinearProgressIndicator`
   de Material 3 ses valeurs par défaut : un écart de 4 dp entre la barre et la piste et un point d'accent (« stop indicator ») au bout de
   la piste. Aucun écran des documents du PC ne montre cette barre aujourd'hui (la lecture du texte des pages est sur Android) : seule la
   galerie (`ArdoiseGallery_Feedback_light/dark`) la dessine, mais tout écran qui la prendrait aurait l'écart.
 - **Corrigé** (tour de correction 4 de 21c, 9bb7539a, P5 de 21c) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre
-  déterminée, `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs inchangées (`accent`, `surfaceHigh` d'Ardoise du PC).
+  déterminée, `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs inchangées (`accent`, `surfaceHigh` du design du PC).
   Test rouge avant (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
   `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (milieu de la barre à 45 %, clair et sombre). Chaque partie
   retirée à son tour : sans `drawStopIndicator`, 2 pixels d'accent après la piste ; sans `gapSize`, 4 pixels ni barre ni piste.
@@ -388,7 +388,7 @@ Clair et sombre quand l'image sombre existe ; « sans image » = comparé par le
 ## Notes du sous-agent
 
 - État après le tour de correction 3 de 21c : **23 écarts** ; 17 `vérifié` (MP1 à MP15, MP22, MP23, ce dernier au tour d'essai 3 de 21c), 1 `conforme à une décision` (MP17), 5 `question` (MP16, MP18 à MP21).
-- État après le tour de correction 4 de 21c : **24 écarts** ; MP24 (barre linéaire d'Ardoise du PC, relevée depuis MA19 d'Android)
+- État après le tour de correction 4 de 21c : **24 écarts** ; MP24 (barre linéaire du design du PC, relevée depuis MA19 d'Android)
   `corrigé`, **vérifié** au tour d'essai 4 de 21c (`ArdoiseGallery_Feedback_light/dark`, `ArdoiseProgressIndicatorTest`) : 18 `vérifié`, 1 `conforme à une décision`, 5 `question`.
 - Comptes d'origine : **22 écarts** (MP1 à MP22) : 14 visibles, 4 discrets ouverts (MP12, MP14, MP15, MP17), 4 questions (MP18 à MP21). Le plus important pour l'utilisateur : MP1 (⋮ absent en édition à la taille par défaut), MP2 / MP3 (boutons verts au lieu
   d'encre, pas de bouton plein dans le dialogue), MP4 / MP5 (badges), MP9 / MP10 / MP11 (mise en page du mode édition et du document vide),

@@ -4,17 +4,17 @@
 
 ## Objectif
 
-Chaque valeur visuelle de la maquette (couleur, dimension, rayon, style de texte, icône) correspond à un jeton ou une icône d'Ardoise
+Chaque valeur visuelle de la maquette (couleur, dimension, rayon, style de texte, icône) correspond à un jeton ou une icône du design commun
 généré pour le PC. Ce qui manque est ajouté **dans Commons** (décision de l'utilisateur), puis généré par `:desktop:generateArdoise`. La
 table de correspondance écrite ici sert à toutes les sous-étapes d'interface.
 
 ## À lire avant de commencer
 
-1. `CLAUDE.md` (section « App Linux (desktop) », « Ardoise sur le PC »), `AGENTS.md` (Commons, Ardoise, règle « jamais de valeur
+1. `CLAUDE.md` (section « App Linux (desktop) », « Design commun sur le PC »), `AGENTS.md` (Commons, design commun, règle « jamais de valeur
    recopiée »).
 2. Ce fichier, puis `archive/design/app-linux/implementation.md`.
 3. `archive/design/app-linux/maquette.html` (le `<style>` en tête : variables `--…` des thèmes clair et sombre, des accents, classes).
-4. `archive/app-linux-synchro/08-ardoise-compose.md` (comment Ardoise est généré pour le PC).
+4. `archive/app-linux-synchro/08-design-compose.md` (comment le design commun est généré pour le PC).
 5. Les sources des jetons : `../commons/commons/src/main/res/values*/` (couleurs et dimensions `ardoise_*`),
    `../commons/commons/src/main/kotlin/com/klaver/commons/compose/theme/ardoise/ArdoiseColors.kt`, le générateur
    `desktop/src/ardoiseGenerator/`, et ce qu'il produit : `desktop/build/generated/ardoise/kotlin/…/ardoise/` (`ArdoiseColorTokens.kt`,
@@ -35,18 +35,18 @@ table de correspondance écrite ici sert à toutes les sous-étapes d'interface.
   d'enregistrement, décision de l'utilisateur).
 - Les icônes du PC sont tirées de ce qui est utilisé (`ardoiseScanDirs` de `desktop/build.gradle.kts`) : une icône de Commons pas encore
   utilisée apparaît dès qu'un code du PC la cite ; une icône absente de Commons s'y ajoute.
-- Un changement des composants Ardoise de Commons fait échouer `:desktop:checkArdoiseSources` : `updateArdoiseSources` seulement après
+- Un changement des composants communs de Commons fait échouer `:desktop:checkArdoiseSources` : `updateArdoiseSources` seulement après
   avoir reporté le changement dans les composants du PC (ici, on ajoute des jetons : en principe sans effet sur les composants).
 
 ## Tâches
 
 1. Inventorier les valeurs du `<style>` de la maquette (couleurs, hauteurs, rayons, espacements, tailles et graisses de texte) et les
-   icônes, et pour chacune trouver le jeton d'Ardoise qui correspond (même valeur, ou valeur la plus proche si l'écart ne se voit pas).
+   icônes, et pour chacune trouver le jeton du design commun qui correspond (même valeur, ou valeur la plus proche si l'écart ne se voit pas).
 2. Ajouter dans Commons (`../commons`, branche `klaver`) les jetons qui manquent, pour les quatre palettes, avec des noms dans le style
-   d'Ardoise (par rôle : par exemple fond de navigation, barre d'onglets, survol), et les icônes manquantes. Les brancher dans le
+   du design commun (par rôle : par exemple fond de navigation, barre d'onglets, survol), et les icônes manquantes. Les brancher dans le
    générateur du PC si besoin (`desktop/src/ardoiseGenerator/`) pour qu'ils sortent dans `ArdoiseColors` / `ArdoiseDimens`.
 3. Écrire la table de correspondance dans `archive/design/app-linux/implementation/correspondance-jetons.md` : variable ou valeur de la maquette →
-   jeton Ardoise (nom Kotlin sur le PC), avec les écarts acceptés.
+   jeton du design commun (nom Kotlin sur le PC), avec les écarts acceptés.
 4. Ne rien changer à l'interface du PC (les composants viennent en 02).
 
 ## Hors périmètre
@@ -116,13 +116,13 @@ Aucune question bloquante.
 
 - **Arrondi des valeurs hors jeton** (espacements et rayons de la maquette en demi-pas : 2, 6, 10, 14, 18, 26, 36 ; rayons 6 et 10 ;
   hauteurs 34, 38, 30, 26, 22) vers le jeton le plus proche, vers le haut à égalité, plutôt que d'ajouter des demi-pas à Commons. Raison :
-  garder le design system sur sa grille de 4 dp ; coût : cartes et gouttières 2 dp plus larges que la maquette. Pour coller à la
+  garder le design commun sur sa grille de 4 dp ; coût : cartes et gouttières 2 dp plus larges que la maquette. Pour coller à la
   maquette, ajouter `ardoise_space_half`, `_1_5`, `_2_5`, `_3_5` dans `ardoise_dimens.xml` et corriger les lignes concernées de
   `correspondance-jetons.md`.
 - **Variantes contraste élevé inventées** pour les trois couleurs ajoutées (la maquette n'en montre pas) : menu et barre des onglets
   `#F2F2F5` en clair, `#000000` en sombre ; survol `#1A000000` / `#1AFFFFFF`. À changer dans `ardoise_colors.xml` de Commons (`values/` et
   `values-night/`).
-- **Titre du document** (30 / 36 / 700 dans la maquette) : pas de style de 30 sp dans Ardoise ; le PC garde le titre actuel (`title` ×
+- **Titre du document** (30 / 36 / 700 dans la maquette) : pas de style de 30 sp dans le design commun ; le PC garde le titre actuel (`title` ×
   1,25 par rapport au corps, `titleStyle()` de `NoteEditor.kt`). Alternative : ajouter un style `TextAppearance.Ardoise.DocumentTitle` dans Commons.
   **Changé en 11** : le style est ajouté dans Commons (`362f3acad`, 30 / 36 / 700, -0,015 em) et le titre du document le prend.
 - **Jetons de mesure propres au bureau dans Commons** (11 dimensions) plutôt que des constantes dans `desktop/` : règle « jamais de valeur

@@ -23,7 +23,7 @@ corrige rien et ne committe rien de code : elle écrit le rapport `20-rapport-re
 
 1. Pour **chaque** sous-étape : vérifier point par point ses tâches et ses conditions de succès, **en relançant les commandes**.
 2. Vérifier le code contre la spec et les règles du projet (`AGENTS.md`) : intégrité des données, migrations non destructives, pas de
-   travail lourd sur le fil principal, pas de texte en dur, Commons et Ardoise non recopiés (tokens générés), identifiants hérités de
+   travail lourd sur le fil principal, pas de texte en dur, Commons et son design non recopiés (tokens générés), identifiants hérités de
    NotallyX intacts, dépendances justifiées, permissions Android minimales.
 3. Vérifier les points de sécurité : appairage, refus des appareils inconnus, chiffrement des données sur le PC, notes masquées absentes de
    partout, mot de passe de session jamais stocké.

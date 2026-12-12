@@ -15,7 +15,7 @@ Deux retouches demandées par l'utilisateur après l'essai du nouveau design de 
 
 ## À lire avant de commencer
 
-1. `CLAUDE.md` (règle « Ardoise sur le PC » : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`),
+1. `CLAUDE.md` (règle « Design commun sur le PC » : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`),
    `docs/agent/desktop-regles.md`, `docs/agent/desktop-commandes.md` (captures autorisées : `captureWindow` / `--capture`, Roborazzi).
 2. `docs/agent/desktop-pieces-jointes.md` (enregistrements, lecteur) et `docs/agent/desktop-editeur.md`.
 3. Les « Notes du sous-agent » de 02 (composants), 06 (panneau de l'éditeur) et 09 (essai) dans ce dossier.
@@ -23,14 +23,14 @@ Deux retouches demandées par l'utilisateur après l'essai du nouveau design de 
 
 ## Tâches
 
-1. **Focus au clic.** Trouver où les anneaux de focus sont dessinés (composants Ardoise du PC dans `desktop/.../ardoise/`, ou
+1. **Focus au clic.** Trouver où les anneaux de focus sont dessinés (composants du design du PC dans `desktop/.../ardoise/`, ou
    indication de focus de Compose : `indication`, `focusable`, `onFocusChanged`, bordure de focus…). Comportement voulu, par défaut :
    **l'anneau ne s'affiche qu'après une navigation au clavier** (Tab, flèches), jamais après un clic de souris (principe du
    `:focus-visible` du web), pour garder l'accessibilité au clavier. Si ce n'est pas faisable proprement, retirer l'anneau au clic sur
    tous les éléments touchés et le noter dans « Choix à vérifier ». Le comportement doit être le même sur tous les éléments, pas au cas
    par cas.
 2. **Enregistrement audio.** Avant le clic, l'encadré montre une icône de forme d'onde et un bouton lecture bien visible (plus la durée
-   si elle y est déjà). Le clic sur le bouton lance la lecture comme aujourd'hui. Icônes : celles d'Ardoise / Notes ; si l'icône de forme
+   si elle y est déjà). Le clic sur le bouton lance la lecture comme aujourd'hui. Icônes : celles du design commun / Notes ; si l'icône de forme
    d'onde manque, l'ajouter dans Commons (`../commons`, branche `klaver`, commit à part), comme la sous-étape 01 l'a fait pour les jetons,
    jamais recopiée dans `desktop/`. Si le composant touché est aussi celui d'Android, ne pas changer Android (hors périmètre).
 3. Tests : un test par retouche (focus non montré après un clic, montré après Tab ; encadré d'enregistrement avec l'icône et le bouton
@@ -67,7 +67,7 @@ Aucune pendant la sous-étape. Il constatera les deux retouches lors de la revue
 ## Notes du sous-agent
 
 - **Focus.** Cause : `FocusRingNode` (`ardoise/ArdoiseTheme.kt`, derrière `Modifier.ardoiseFocusRing`, utilisé par tous les composants
-  Ardoise cliquables, cartes et barre de sélection) dessinait l'anneau dès que l'élément avait le focus, et un clic de souris donne le
+  communs cliquables, cartes et barre de sélection) dessinait l'anneau dès que l'élément avait le focus, et un clic de souris donne le
   focus sur le bureau. Correction centrale, donc identique partout : l'anneau n'est dessiné que si l'élément a le focus **et** que
   `LocalInputModeManager.inputMode` est `Keyboard` (le bureau passe en `Touch` à un geste de souris et en `Keyboard` à une touche :
   principe de `:focus-visible`). Un clic après Tab cache de nouveau l'anneau.
@@ -80,7 +80,7 @@ Aucune pendant la sous-étape. Il constatera les deux retouches lors de la revue
 - **Enregistrement.** `AudioRow` (`editor/EditorAttachments.kt`) : même encadré arrondi que le lecteur (fond encre à 8 %), icône de forme
   d'onde, date, durée en dessous, bouton lecture rond (anneau de 2 dp et triangle en accent, l'encre sur une note colorée), grisé si le
   fichier n'est pas là. Le clic sur la rangée entière, bouton compris, ouvre le lecteur qui joue aussitôt (comme avant). Icône : aucune
-  forme d'onde dans Ardoise, ajoutée dans Commons (`ardoise_ic_waveform`, cinq barres arrondies dessinées pour l'occasion, pas copiée de
+  forme d'onde dans le design commun, ajoutée dans Commons (`ardoise_ic_waveform`, cinq barres arrondies dessinées pour l'occasion, pas copiée de
   Material), commit `0cb40d680` sur `klaver`. Test `aRecordingShowsAWaveformAndAPlayButtonBeforeItIsClicked` ; images
   `Attachments_recording_light` et `_dark` (vues) ; galerie d'icônes refaite.
 - Vérifications finales : `:desktop:test :desktop:verifyRoborazziJvm :desktop:check ktfmtCheck` verts. Un passage a vu `MainScreenScreenshotTest > selectionLight` échouer une fois (sans rapport avec les retouches : elle passe seule et au passage suivant, image inchangée) : fragile à surveiller.
@@ -102,4 +102,4 @@ Aucune.
 2. **Calque d'état « focus » du ripple** (voile à 10 %, `stateFocus`) : non touché ; un élément cliqué peut rester un peu plus sombre
    tant qu'il a le focus, comme au survol. À dire si cela gêne aussi. Les champs de texte gardent le bord accent de leur focus.
 3. **Bouton lecture** : rond à anneau (accent), plutôt qu'un rond plein ; même action que le clic sur la rangée (pas un second arrêt Tab).
-4. **Icône** : forme d'onde à cinq barres, dessinée pour Ardoise (rien de tel dans Material Symbols local).
+4. **Icône** : forme d'onde à cinq barres, dessinée pour le design commun (rien de tel dans Material Symbols local).

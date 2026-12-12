@@ -46,7 +46,7 @@ d'interface rendus hors écran, capture de la fenêtre de l'app seule, dossier d
 
 ## Hors périmètre
 
-Modèles et fusion (04), base de données (06), réseau (05), Ardoise (08) : la fenêtre reste vide, le thème est celui par défaut.
+Modèles et fusion (04), base de données (06), réseau (05), design commun (08) : la fenêtre reste vide, le thème est celui par défaut.
 
 ## Conditions de succès
 
@@ -134,7 +134,7 @@ Aucune.
 - **Pour la suite** : avertissement AGP « android.dependency.excludeLibraryComponentsFromConstraints » répété dans les builds
   (sans effet ; laissé). Le JBR n'a pas `jpackage` : `createDistributable`/`packageDeb` de Compose ne marcheront pas avec lui (16 :
   autre JDK, installé par `mise`). `AGENTS.md` ne décrit pas encore `shared/` et `desktop/` (19). La 08 remplacera le
-  `MaterialTheme` Material 2 de `App.kt` par Ardoise ; les références `desktop/src/screenshots` seront à réenregistrer.
+  `MaterialTheme` Material 2 de `App.kt` par le design commun ; les références `desktop/src/screenshots` seront à réenregistrer.
 
 ## Questions pour l'utilisateur
 
@@ -149,7 +149,7 @@ Aucune question bloquante.
 - Plugins Kotlin multiplatform/JVM et KMP Android déclarés dans le `build.gradle.kts` racine avec les versions de `commonsLibs`, plutôt
   qu'ajoutés au catalogue de Commons (aucun commit dans `../commons`).
 - `:desktop` en `kotlin("jvm")` et non en KMP : les tâches d'images s'appellent `recordRoborazziJvm`/`verifyRoborazziJvm`.
-- Thème provisoire Material 2 (`lightColors`/`darkColors`, déjà fourni par `compose.desktop`) en attendant Ardoise (08) ; titre
+- Thème provisoire Material 2 (`lightColors`/`darkColors`, déjà fourni par `compose.desktop`) en attendant le design commun (08) ; titre
   « Notes » en constante non traduite (`APP_NAME`, nom propre).
 - Capture par `SkiaLayer.screenshot()` (rendu de l'app, sans décorations de fenêtre) plutôt qu'un rendu hors écran séparé ; délai par
   défaut 1,5 s.

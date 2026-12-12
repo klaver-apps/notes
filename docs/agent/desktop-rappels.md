@@ -28,7 +28,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "remi
 - **Heures et semaines** : comme toute l'app, selon les préférences de la session (`SystemFormats`, voir
   [desktop-regles](desktop-regles.md), « Formats de la session ») : 12 ou 24 h, premier jour de la semaine du calendrier (passé
   au `DatePickerState` par l'extension `fw` de `SystemFormats.calendarLocale()`), ordre des dates.
-- **Dialogue d'un rappel** (`ReminderEditDialog`) : champs Ardoise compacts selon `../design` (TextField, pickers). La date est
+- **Dialogue d'un rappel** (`ReminderEditDialog`) : champs communs compacts selon `../design` (TextField, pickers). La date est
   saisie au format court de la session, avec l'année sur 4 chiffres, ou choisie dans un calendrier ouvert en popover
   (`ArdoisePopover` : un `Popup`, pas un `DropdownMenu`, dont la mesure intrinsèque plante sur le `DatePicker`). L'heure est
   saisie selon l'horloge de la session (« 16h30 », « 4pm »… acceptés), ou choisie dans un menu de quarts d'heure. Une erreur

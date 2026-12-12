@@ -143,7 +143,7 @@ le dialogue dit 200 Ko, 400 Ko, 800 Ko par page (`DocumentExportQuality.bytesPer
 
 **Problèmes et trouvailles** :
 
-- Sous Robolectric, un popup de Compose (le `DropdownMenu` d'Ardoise) demande des images sans fin : la capture du menu de la
+- Sous Robolectric, un popup de Compose (le `DropdownMenu` du design commun) demande des images sans fin : la capture du menu de la
   qualité ouvert ne revenait pas (15 min, puis coupée). Pas d'image du menu ouvert ; son état est testé.
 - Le `FileProvider` d'androidx garde en cache statique les dossiers de la première application de la JVM : sous Robolectric,
   le test suivant (autre cache) se voyait refuser ses fichiers. Le test vide ce cache (`sCache`) ; rien à changer dans l'app.

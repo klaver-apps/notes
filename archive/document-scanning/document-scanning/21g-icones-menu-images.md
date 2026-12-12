@@ -9,7 +9,7 @@ Deux demandes de l'utilisateur, à faire telles quelles (test qui échoue d'abor
 
 - **G1 · icônes du menu ⋮ de l'accueil (Android)** : « accueil téléphone, dans le menu ⋮ mettre également des icônes à côté des
   boutons pour rendre plus intuitif » → chaque entrée du menu ⋮ de l'écran d'accueil (et des écrans qui partagent ce menu : notes
-  masquées, archives, corbeille si c'est le même) a son icône Ardoise à gauche du libellé, en contour comme les autres icônes de
+  masquées, archives, corbeille si c'est le même) a son icône commune à gauche du libellé, en contour comme les autres icônes de
   l'app. Regarder si Commons a déjà un menu avec icônes (autres apps) et le réutiliser.
 - **G2 · indice des images d'une note (PC et Android)** : « dans une note avec plusieurs images, quand le curseur n'est pas sur
   l'image on n'a aucune indication sur le fait qu'il y ait plusieurs images » ; choix de l'utilisateur : **points sous l'image** (un
@@ -27,7 +27,7 @@ Deux demandes de l'utilisateur, à faire telles quelles (test qui échoue d'abor
   pouvoir utiliser la molette et les flèches du clavier pour naviguer, et le bouton save as doit utiliser la même icône que sur
   mobile » → dans la visionneuse plein écran d'une image d'une note (PC), molette (une image par geste, comme G3) et flèches gauche /
   droite passent à l'image précédente / suivante, sans boucle ; « Enregistrer sous… » prend l'icône du même bouton sur Android
-  (icône Ardoise, aucune valeur recopiée dans `desktop/`).
+  (icône commune, aucune valeur recopiée dans `desktop/`).
 
 ## Conditions de succès
 
@@ -37,7 +37,7 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
 ## Notes du sous-agent
 
 - **G1** (Android) : les cinq entrées du ⋮ de l'accueil (Modifier les labels, Archives, Corbeille, Notes masquées, Réglages) ont
-  l'icône Ardoise en contour de l'entrée du menu de gauche du PC (`label`, `archive`, `delete`, `visibility_off`, `settings`),
+  l'icône commune en contour de l'entrée du menu de gauche du PC (`label`, `archive`, `delete`, `visibility_off`, `settings`),
   teintée comme les autres (`tintIcons`). AppCompat cache les icônes du débordement : `Menu.showOptionalIcons()` (`UiExtensions.kt`,
   `MenuBuilder.setOptionalIconsVisible`). Commons n'a aucun menu avec icônes à réutiliser (cherché dans `../commons` : rien).
   Les autres écrans (archives, corbeille, notes masquées) n'ont pas de ⋮ : leurs actions sont déjà des icônes de la barre. Test
@@ -79,7 +79,7 @@ points de test dans la section « 21g » de `../tests-manuels.md`, au minimum de
 
 1. Pastille « 2 / 5 » en haut à droite de l'image (place de l'ancien « 2/5 »), pas en bas à gauche comme sur les cartes de
    documents.
-2. Trop d'images pour la largeur : seuls les points qui tiennent, autour de l'image affichée (règle « page controls » d'Ardoise),
+2. Trop d'images pour la largeur : seuls les points qui tiennent, autour de l'image affichée (règle « page controls » du design commun),
    la pastille donnant le total.
 3. Points non cliquables (indice seulement) ; sur le PC, flèches au survol et clavier de la visionneuse pour changer d'image.
 4. Icônes du ⋮ : celles du menu de gauche du PC (« Modifier les labels » : l'étiquette).

@@ -167,7 +167,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Progression de la synchro (C1 de 21f de `archive/document-scanning`, format 4)** : les deux apps montrent où en est une
   synchro sur **tout** ce que les deux appareils échangent, dans les deux sens, depuis la dernière fois qu'ils étaient à jour :
   notes (et suppressions définitives) et fichiers comptés un par un, puis les octets des fichiers (« 12 sur 48 · 3,2 Mo sur
-  40 Mo ») et la barre linéaire d'Ardoise (`SyncAmount`, `SyncSession.amount`, `SyncProgress.amount` ; la barre compte une
+  40 Mo ») et la barre linéaire du design commun (`SyncAmount`, `SyncSession.amount`, `SyncProgress.amount` ; la barre compte une
   note ou un fichier pour un pas, et 256 Kio d'un fichier pour un pas de plus). Chaque appareil compte ce qu'il envoie, ce
   qu'il reçoit, et ce que l'autre lui a dit qui reste : `SyncChanges.left` (notes après ce message, compté par
   `SyncStore.changesCount`, requête `COUNT` des deux côtés) et `SyncAttachmentRequest.size`, `more`, `moreBytes` (fichiers

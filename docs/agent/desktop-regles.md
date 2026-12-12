@@ -50,7 +50,7 @@
   images stables) ; un test qui règle `SystemFormats` appelle `SystemFormats.reset()` à la fin. Tests : `SystemFormatsTest`.
   Limite : un motif qui cite un mot de sa langue (`'de'` en espagnol, FULL) le garde tel quel.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
-- **Ardoise sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
+- **Design commun sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
   Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons
   générés (`ArdoiseColors`, `ArdoiseDimens`, `ArdoiseTextStyles`, `ArdoiseIcons`, `NotesIcons`…) ; textes par
   `stringResource(Res.string.x)` (paquet `com.klaver.notes.desktop.resources`), tirés des chaînes de Notes Android (et de
@@ -76,7 +76,7 @@
   Menu du clic droit dans un texte (couper, copier, coller, tout sélectionner) : `ArdoiseTheme` remplace celui de Compose (gris,
   en anglais) par `ArdoiseContextMenuRepresentation` (`LocalContextMenuRepresentation`, menu compact : lignes `controlSm`, texte
   `subtext`) et ses mots par ceux de l'app (`LocalLocalization`). Test et images : `ArdoiseContextMenuTest`.
-  Séparateurs (« Ardoise separators » de Commons `c628f3c51`, reportés au 21e de `archive/document-scanning`) : un menu
+  Séparateurs (séparateurs de Commons `c628f3c51`, reportés au 21e de `archive/document-scanning`) : un menu
   (`ArdoiseDropdownMenu`, `ArdoiseMenuPanel`, `ArdoisePopover`, menu du clic droit) a un fin bord `line` (surface-edge en
   contraste élevé, `ardoiseMenuBorder()`) et un trait de toute la largeur entre ses groupes ; `ArdoiseListDivider` est en
   retrait de space-4 des deux côtés, ou, avec une icône de tête, aligné sur le texte jusqu'au bord de fin ;
@@ -84,7 +84,7 @@
   (`ArdoiseTopBarScrollLine`, réglages et appareils : `scroll.canScrollBackward`) ; l'état de survol d'une pastille de
   l'accent est sur son rond. La barre de navigation du bas et le choix exclusif en feuille de Commons n'ont pas d'équivalent
   sur le PC. Test : `ArdoiseSeparatorsTest`, images `ArdoiseGallery_*`.
-  Mode d'emploi : `archive/app-linux-synchro/08-ardoise-compose.md`.
+  Mode d'emploi : `archive/app-linux-synchro/08-design-compose.md`.
 - **Anneau de focus** (09b) : `Modifier.ardoiseFocusRing` (`ArdoiseTheme.kt`) ne dessine l'anneau que si l'élément a le focus **et** que
   le dernier geste est au clavier (`LocalInputModeManager`, comme `:focus-visible` du web) : Tab et flèches l'affichent, un clic de
   souris non, et ce pour tous les éléments qui l'utilisent. Tout nouveau composant cliquable prend ce modificateur (jamais un anneau

@@ -122,7 +122,7 @@ Fait le 16/11/2026 (`desktop/`, 2 chaînes dans `android/`, pages de `docs/agent
   pas encore créée), titre (`titleStyle()` gardé, marge basse `space4`), fichiers, progression d'une liste, rappel puis étiquettes
   (`ArdoiseLabelChip`, `ArdoiseAddChip` « + Libellé » ; clic : dialogue ; marge basse `space8`), texte ou liste, enregistrements.
   Fond : couleur de la note sur tout le panneau ; **sans couleur, `colors.surface`** (avant `colors.bg`).
-- **Ardoise** : `ArdoiseLabelChip` reçoit `containerColor` / `contentColor` (défauts inchangés : galerie identique) pour les
+- **Design commun** : `ArdoiseLabelChip` reçoit `containerColor` / `contentColor` (défauts inchangés : galerie identique) pour les
   étiquettes sur une note de couleur (lavis de l'encre, comme avant).
 - **Chaînes** (`values`, `values-fr`, bloc « Éditeur de l'app PC ») : `desktop_close_tab` (« Fermer « %1$s » » / “Close “%1$s””),
   `desktop_attach` (« Joindre… » / “Attach…”). « Modifier la couleur », « Rappel… », « Plus d'options », « Épingler » /

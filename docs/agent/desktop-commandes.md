@@ -39,8 +39,8 @@ kill -TERM $!
 # Équivalent en option de lancement (code de sortie 1 si la capture échoue)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/capture.png [--capture-delay 1500]
 
-# Ardoise (design system) : généré depuis ../commons à chaque compilation, dans desktop/build/generated/ardoise
+# Design commun : généré depuis ../commons à chaque compilation, dans desktop/build/generated/ardoise
 ./gradlew :desktop:generateArdoise        # forcer la génération ; rapport de ce qui est généré ou écarté
-./gradlew :desktop:checkArdoiseSources    # (dans :desktop:check) les composants Ardoise de Commons ont-ils changé ?
+./gradlew :desktop:checkArdoiseSources    # (dans :desktop:check) les composants communs de Commons ont-ils changé ?
 ./gradlew :desktop:updateArdoiseSources   # après avoir reporté leur changement dans les composants du PC
 ```

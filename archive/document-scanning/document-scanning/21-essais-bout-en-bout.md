@@ -109,7 +109,7 @@ export JAVA_HOME=~/android-studio/jbr
 - **`:shared` et `:scan-core`** (sur `e7e619db`) : BUILD SUCCESSFUL en 4 min 11 s. `:shared` : 343 tests JVM et 338 Android, 4
   ignorés chacun ; `:scan-core` : 78 tests, 1 ignoré ; aucun échec.
 - **PC** (sur `e7e619db`) : 1 195 tests, aucun échec, images Roborazzi vérifiées, `ktfmtCheck…` verts. **`:desktop:checkArdoiseSources`
-  seul rouge**, comme prévu (« Ardoise a changé dans Commons ») : `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseList.kt`,
+  seul rouge**, comme prévu (« … a changé dans Commons ») : `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseList.kt`,
   `ArdoiseTheme.kt`, `ardoise_components.xml`, `ardoise_themes.xml` (séparateurs `c628f3c51`, `2be9c188d`), et maintenant aussi
   `ArdoiseButton.kt` et `ArdoiseFeedback.kt` (`d5c30fab8`, que le PC suit déjà : P1, P5). Non corrigé : décision de l'utilisateur
   (Q14 de `tests-manuels.md`).
@@ -225,10 +225,10 @@ export JAVA_HOME=~/android-studio/jbr
 - **`:shared` et `:scan-core`** : BUILD SUCCESSFUL en 5 min 24 s. `:shared` : 343 tests JVM et 338 Android, 4 ignorés chacun.
   `:scan-core` : 78 tests, 1 ignoré.
 - **PC** : 1 154 tests, aucun échec, images Roborazzi vérifiées. Les `ktfmtCheck…` du PC sont verts.
-- **`:desktop:checkArdoiseSources` est rouge**, seul : « Ardoise a changé dans Commons » (`ArdoiseBars.kt`,
+- **`:desktop:checkArdoiseSources` est rouge**, seul : « … a changé dans Commons » (`ArdoiseBars.kt`,
   `ArdoiseChoices.kt`, `ArdoiseList.kt`, `ArdoiseTheme.kt`, `ardoise_components.xml`, `ardoise_themes.xml`). Les derniers
-  commits de Commons sur ces fichiers sont bien `c628f3c51` (« Ardoise separators ») et `2be9c188d`, d'une autre session.
-  **Non corrigé**, sur consigne : l'utilisateur n'a pas encore décidé qui reporte ce changement sur l'Ardoise du PC.
+  commits de Commons sur ces fichiers sont bien `c628f3c51` (séparateurs) et `2be9c188d`, d'une autre session.
+  **Non corrigé**, sur consigne : l'utilisateur n'a pas encore décidé qui reporte ce changement sur le design du PC.
 - Les lignes `java.lang.instrument ASSERTION FAILED` du journal viennent de l'agent de test des JVM, comme au premier passage.
 
 **État laissé** :

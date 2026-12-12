@@ -153,7 +153,7 @@ Relu : `EditorTabs` (en entier), `NoteEditorState` (`changed`, `saveNow`, `save`
   claires, 48 sombres) et chaque écran du chantier a au moins une image dans chaque thème. Conforme à l'usage, pas à la lettre.
 - Correctif : rien, ou la paire manquante si l'utilisateur la veut.
 
-**7. L'enregistrement audio n'a pas l'anneau de focus Ardoise.**
+**7. L'enregistrement audio n'a pas l'anneau de focus commun.**
 - Où : `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/EditorAttachments.kt:505` (`AudioRow` : `clickable` sans
   `ardoiseFocusRing`).
 - Constat : au clavier, la rangée n'a que le voile de focus du ripple, pas l'anneau des autres éléments (déjà ainsi avant 09b). 09b

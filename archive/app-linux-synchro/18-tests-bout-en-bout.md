@@ -134,7 +134,7 @@ Défauts trouvés au premier passage (du script, pas de l'app) :
 | · PC : en fond (barre système), accepte la synchro | Oui, fenêtre fermée, sur faux bureau ; démarrage avec la session : à l'utilisateur | `--window` ; liste C |
 | Modification simultanée des deux côtés : aucun contenu perdu | Oui | `conflit` (séparés), `simultane` (en direct, les deux éditeurs ouverts, rafales croisées) |
 | Aucune régression Android, données existantes migrées sans perte | Oui pour les tests (`Migration15Test`, `DesktopBackupCompatibilityTest`…) et le Pixel 7 (03, 07) ; le Pixel 9a (base 13 → 15) n'est pas encore passé : décision de l'utilisateur | Passage complet |
-| App PC : fonctionnalités d'Android hors exceptions, apparence d'Ardoise | Couvert par les tests et images des 09 à 17 ; l'apparence est à constater par l'utilisateur | liste B |
+| App PC : fonctionnalités d'Android hors exceptions, apparence du design commun | Couvert par les tests et images des 09 à 17 ; l'apparence est à constater par l'utilisateur | liste B |
 
 ### Ce que les essais ne prouvent pas (laissé à l'utilisateur)
 

@@ -190,7 +190,7 @@ plus sûr à peu de frais.
 ### 9. Divers — remarques
 
 - Miniatures déchiffrées des notes masquées gardées en mémoire après le reverrouillage (`Thumbnails`, limite connue de la 13).
-- `ImageViewer.kt:156` : fond de la visionneuse en couleur locale (`0xFF101010`) plutôt qu'un token Ardoise.
+- `ImageViewer.kt:156` : fond de la visionneuse en couleur locale (`0xFF101010`) plutôt qu'un token du design commun.
 - Paquet : mainteneur `Notes <notes@localhost>` (`desktop/build.gradle.kts:674`), à remplacer par une vraie adresse si le paquet est
   diffusé.
 - `PrivateTemp` retombe sur `<dossier de données>/tmp` (disque) sans `$XDG_RUNTIME_DIR` (`PrivateTemp.kt:58-62`) : les copies en
@@ -234,7 +234,7 @@ plus sûr à peu de frais.
 - **01** : `:android` garder ; liens `app/translations.xlsx` vers l'amont : garder ; hook : garder (étendu par la 02) ;
   `pre-commit.bat` non adapté : garder (Windows non utilisé).
 - **02** : dossier `$XDG_DATA_HOME/com.klaver.notes`, noms des options, Compose 1.12.2, plugins dans le build racine, `:desktop` en
-  JVM, capture par `SkiaLayer.screenshot()`, `:desktop:launcher` : garder. Thème M2 provisoire : remplacé par Ardoise (08), sans objet.
+  JVM, capture par `SkiaLayer.screenshot()`, `:desktop:launcher` : garder. Thème M2 provisoire : remplacé par le design commun (08), sans objet.
 - **02b** : test `hiddenNotes` réparé en fixant la vue, références réenregistrées : garder. Chevron « déplié » pendant un glisser :
   réglé par la 17e (chevron juste), sans objet.
 - **03** : choix 4 (identité gardée à la restauration) garder ; 5 (étiquette recréée = nouvelle) garder ; 6 (empreintes au démarrage)
@@ -249,7 +249,7 @@ plus sûr à peu de frais.
 - **07b** : 1 à 6 garder (3 et 4 étaient des actions ponctuelles sur le Pixel 7).
 - **08** : génération à chaque compilation, générateur en jeu de sources, Material 3, accent Menthe, écarts du générateur, chaînes,
   composants repris, `ArdoiseCard(selected)`, dialogue, grande barre, `checkArdoiseSources` dans `check` : garder. Module KMP
-  « Ardoise Compose » dans Commons : à discuter à long terme.
+  « Compose commun » dans Commons : à discuter à long terme.
 - **08b** : 1 à 6 garder.
 - **09** : 2 (grille par défaut) garder ; 3, 4 garder ; 5 à 16 garder ; 6 (Appareils dans ⋮) remplacé par la 14.
 - **10** : 3 (pas de bouton lecture / édition) garder ; 5 (dates de l'éditeur d'Android) garder ; 6 (note vidée supprimée) garder ;

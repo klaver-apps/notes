@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&amp;display=swap" rel="stylesheet">
 <style>
 /* Layout: a design review sheet. Page chrome follows the viewer's theme; each mockup carries
-   the Ardoise tokens of the apps (light or dark, chosen with the switch at the top). */
+   the design tokens of the apps (light or dark, chosen with the switch at the top). */
 :root{
   --p-bg:#eceef0;--p-paper:#f7f7f9;--p-ink:#16171a;--p-ink2:#50525b;--p-ink3:#8a8c95;--p-line:#d6d8de;
   --p-accent:#007a55;--p-accent-soft:#d3f3e6;--p-on-accent-soft:#004d35;--p-rec:#007a55;--p-warn-soft:#fff0d0;--p-on-warn-soft:#6b4000;--p-new-bg:#d6e4ff;--p-new-fg:#0a3a8f;--p-mod-bg:#ecdcff;--p-mod-fg:#4a1d8c;--p-or-bg:#ffdcb8;--p-or-fg:#7a3500;--p-rd-bg:#ffd6d2;--p-rd-fg:#8c1a13;
@@ -102,7 +102,7 @@ details.variant>summary .fold{align-self:flex-start;margin-top:4px}
 .notes b{color:var(--p-ink)}
 @media (max-width:600px){h1{font-size:32px;line-height:36px}}
 
-/* ============ Ardoise tokens of the apps (from ../commons ardoise_colors.xml, mint accent) ============ */
+/* ============ Design tokens of the apps (from ../commons ardoise_colors.xml, mint accent) ============ */
 .app{--bg:#f2f2f5;--surface:#ffffff;--raised:#ffffff;--high:#e8e8ed;--line:#dcdce2;--line-strong:#85858f;--ink:#111114;--ink-2:#4f4f59;--ink-3:#8a8a94;--success:#1d7a36;--shadow:0 2px 6px #0000000f,0 12px 32px #0000001f;--side:#e9e9ee;--title:#e2e2e8;--hover:#1111140f;--tabs:#e9e9ee;--well:#f2f2f5;--bar:#f9f9fbe0;--scrim:#00000052;
 --danger:#c0261d;--danger-soft:#fde4e1;--on-danger-soft:#8c1a13;--warning:#8a5300;--warning-soft:#fff0d0;--on-warning-soft:#6b4000;--inverse:#2a2a30;--on-inverse:#f5f5f7;
 --n-coral:#faafa9;--n-sand:#fff8b9;--n-storm:#afccdc;--n-sage:#b4ded4;--n-dusk:#d3bfdb;
@@ -496,7 +496,7 @@ font-family:var(--f-ui);color:var(--ink);background:var(--bg);-webkit-font-smoot
 <header class="top">
 <p class="eyebrow">Notes · chantier « Documents et scan » · sous-étape 01 · version finale, validée le 21 nov. 2026</p>
 <h1>Documents et scan</h1>
-<p class="lede">Maquettes de l’<b>app mobile</b> (Android, Compose habillé en Ardoise) et de l’<b>app PC</b> (Linux, dans le cadre réel : menu de gauche, colonne, onglets). Tout le contenu est inventé. Le sélecteur ci-dessous montre les maquettes en clair, en sombre ou les deux.</p>
+<p class="lede">Maquettes de l’<b>app mobile</b> (Android, Compose habillé avec le design commun) et de l’<b>app PC</b> (Linux, dans le cadre réel : menu de gauche, colonne, onglets). Tout le contenu est inventé. Le sélecteur ci-dessous montre les maquettes en clair, en sombre ou les deux.</p>
 <p class="lede"><b>Design validé</b> (version 5 de l’artefact) : chaque écran ci-dessous est retenu. Les décisions et les choix mineurs validés sont en bas. Les sous-étapes d’interface s’y conforment, avec <code>design.md</code>.</p>
 </header>
 <div class="controls">
@@ -752,7 +752,7 @@ const qseg = `<div class="segm" style="margin:0;height:38px"><span>Basse</span><
 const p5B5 = W(side('docs'), listDocs + pane(TABS, rbar(), readBody()), { over: `<div class="wscrim"></div><div class="ddlg"><h5>Exporter en PDF</h5><div class="fld"><small>Nom du fichier</small><span>Bail de l’appartement.pdf</span></div><span class="cap">Qualité</span>${qseg}<div class="dact"><span class="dbtn t s" style="margin-right:auto">${I('open_in_new', 'sm')}Ouvrir avec l’app par défaut</span><span class="dbtn t s">Annuler</span><span class="dbtn f s">Exporter…</span></div></div>` });
 
 const SCREENS = [
-  { hdr: 1, id: 'mobile', title: 'App mobile', text: 'Android, à la largeur d’un téléphone. La vue d’ensemble et la carte restent en Views (BaseNoteVH) ; tous les écrans des documents et du scan seront en Compose, habillés en Ardoise.' },
+  { hdr: 1, id: 'mobile', title: 'App mobile', text: 'Android, à la largeur d’un téléphone. La vue d’ensemble et la carte restent en Views (BaseNoteVH) ; tous les écrans des documents et du scan seront en Compose, habillés avec le design commun.' },
   { id: 'm1', code: 'M1', title: 'Accueil : onglet Documents et carte', ok: 'Validé', intro: 'Troisième segment <b>Documents</b> à droite de Notes et Listes. Q2 : le bouton flottant devient <b>Nouveau document</b> et ouvre une feuille Scanner / Images / PDF. La carte (validée) se fait avec <code>BaseNoteVH</code>.', variants: [
     V('A', 'Haut de la première page, bouton « Nouveau document »', 'Carte inchangée. Le bouton flottant « Nouveau document » ouvre la feuille : scanner, images de la galerie, fichier PDF ; chacun crée le document.', [F('Accueil', home(mA, fabND)), F('Feuille « Nouveau document »', home(mA, fabND + sheetND))], { keep: 1 }),
   ] },

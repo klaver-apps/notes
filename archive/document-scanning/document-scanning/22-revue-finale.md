@@ -42,7 +42,7 @@ rien**, sauf son rapport. Il écrit `22-rapport-revue.md` dans ce dossier.
    - jamais `INSERT OR REPLACE` ; pas de SQL hors de `NotesWriter` sur le PC ; tables de synchro par `SyncDao` seulement ;
      `SyncSessionSimulationTest` vert et non affaibli ;
    - pas de travail lourd sur le fil principal ;
-   - pas de texte en dur, Ardoise sur le PC (aucun token, icône, chaîne ni police recopiés), `SystemFormats` pour les dates et nombres ;
+   - pas de texte en dur, design commun sur le PC (aucun token, icône, chaîne ni police recopiés), `SystemFormats` pour les dates et nombres ;
    - Commons non recopié dans Notes, composants ajoutés à Commons dans des commits à part ;
    - identifiants hérités de NotallyX intacts ;
    - dépendances ajoutées justifiées et listées dans les crédits ;

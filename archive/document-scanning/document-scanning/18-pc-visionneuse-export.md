@@ -42,7 +42,7 @@ Les exports de notes du PC mettent le PDF du document à côté.
 - **D31** : choix de la qualité à l'export, valeur par défaut dans une `SettingsSection`, sous la même clé qu'Android (15, format de
   `NotesPreferences`) : un fichier de réglages exporté par une app s'importe dans l'autre.
 - **D29** : les exports TXT, Markdown, HTML et JSON du PC mettent le PDF du document à côté (`NoteExport.kt`, point d'ajout de 05).
-- Ardoise, chaînes `desktop_*` dans `android/src/main/res/values*/strings.xml`, `SystemFormats` pour les dates et nombres.
+- Design commun, chaînes `desktop_*` dans `android/src/main/res/values*/strings.xml`, `SystemFormats` pour les dates et nombres.
 
 ## Tâches
 
@@ -177,7 +177,7 @@ une vraie course dans `EditorTabs.watch` / `NoteEditorState.onStored` avant d'al
   page… » ne sont pas faits (19) : point d'entrée `PageTools` (barre), `StripMenu` (menu de la bande), `PageStrip` (glisser),
   `DocumentViewerState.selectedPage`.
 - Le dialogue d'export garde les boutons de `ArdoiseDialog` (texte, pas de bouton plein « Exporter… » comme la maquette) : règle
-  d'Ardoise des dialogues.
+  du design commun des dialogues.
 - Le badge « N fichiers » du glisser et les zones de 17 n'ont pas changé ; la zone « Ajouter à » couvre la visionneuse.
 
 **Ce que la suite doit savoir** :
@@ -281,7 +281,7 @@ Aucune.
    la pastille « + Libellé », export texte par la sélection de la colonne). Où : `documentMenu`.
 8. **Menu du clic droit de la bande** limité à « Copier le texte reconnu » et « Enregistrer l'image… » (le reste en 19).
 9. **Panneau de la note** : 340 dp, 320 quand le panneau de l'éditeur fait moins de 760 dp (P6) ; titre au style `title` (24 sp)
-   au lieu des 22 px de la maquette (jeton d'Ardoise le plus proche) ; ligne « N pages · Modifié … » (ordre de la maquette
+   au lieu des 22 px de la maquette (jeton du design commun le plus proche) ; ligne « N pages · Modifié … » (ordre de la maquette
    d'édition, la même dans les deux modes). Où : `NARROW_PANE`, `NotePanel`, `datesAndPages`.
 10. **Fond du lecteur `surfaceHigh`** (la maquette a `--well`, sans jeton au PC) ; pages sur `surfaceRaised` tant qu'elles ne
     sont pas dessinées. Où : `ReadBody`, `PageImage`.

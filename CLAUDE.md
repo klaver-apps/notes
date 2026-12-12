@@ -71,7 +71,7 @@ of the documents, pure JVM on OpenCV, common to both apps, `scan-core/`). Tasks 
   the tests (see the relevant pages).
 - **Captures of the desktop app**: only `:desktop:captureWindow` / `--capture` or the Roborazzi tests, never a system capture tool
   (`spectacle`, `grim`, `import`…).
-- **Ardoise on desktop**: never copy a token value, an icon, a string or a font into `desktop/`; a text specific to the desktop also
+- **Shared design on desktop**: never copy a token value, an icon, a string or a font into `desktop/`; a text specific to the desktop also
   goes into `android/src/main/res/values*/strings.xml` (keys `desktop_*`). Detail: [desktop-regles](docs/agent/desktop-regles.md).
 - **Session preferences on desktop**: the desktop app follows the user's session preferences (dates, 12/24 h times, first day of
   the week, numbers), not the app language, which only provides the words. Every displayed date, time or number goes through
@@ -112,7 +112,7 @@ of the documents, pure JVM on OpenCV, common to both apps, `scan-core/`). Tasks 
 ```
 
 Pre-commit hook (`.scripts/pre-commit`): formats the staged `.kt` files of the four modules. Running the desktop app with a window,
-in headless mode, the captures, Ardoise: [desktop-commandes](docs/agent/desktop-commandes.md).
+in headless mode, the captures, the shared design: [desktop-commandes](docs/agent/desktop-commandes.md).
 
 ## Where to read what
 
@@ -123,8 +123,8 @@ a reference "`CLAUDE.md`, section X" in the documents of `archive/` (or "Où lir
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Android instrumented tests (`android/src/androidTest`, `connectedDebugAndroidTest`, test phone)    | [android-tests-instrumentes](docs/agent/android-tests-instrumentes.md)                           |
 | Android list editor (`EditListActivity`, list that recycles its rows, drag, probes); scrollbar, also the one of the note lists of the home screen; typed arrows and spell checker of the editors' title | [android-editeur-listes](docs/agent/android-editeur-listes.md) |
-| Launching, building, capturing the desktop app; generated Ardoise; launch options                  | [desktop-commandes](docs/agent/desktop-commandes.md)                                             |
-| Desktop rules and landmarks: trial folder, key, exit codes, log, Wayland, scale, Ardoise, session formats (dates, times, numbers) | [desktop-regles](docs/agent/desktop-regles.md) |
+| Launching, building, capturing the desktop app; generated design; launch options                   | [desktop-commandes](docs/agent/desktop-commandes.md)                                             |
+| Desktop rules and landmarks: trial folder, key, exit codes, log, Wayland, scale, shared design, session formats (dates, times, numbers) | [desktop-regles](docs/agent/desktop-regles.md) |
 | Desktop database (`NotesStorage`, `NotesWriter`), files of the data folder, key, schema            | [desktop-donnees](docs/agent/desktop-donnees.md)                                                 |
 | Pairing, transport, mDNS, firewall, `SyncDebugReceiver`, network permissions                       | [appairage-transport](docs/agent/appairage-transport.md)                                         |
 | Sync engine, `SyncSession`, revisions, merge, forgotten device, known limits, `sync-e2e.sh`        | [synchronisation](docs/agent/synchronisation.md)                                                 |

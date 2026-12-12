@@ -14,7 +14,7 @@ les sous-étapes suivantes compléteront.
 1. `CLAUDE.md` (section Desktop), `AGENTS.md`
 2. La spec : « Objectif », « Décisions prises » (fonctions hors PC), « Règles communes »
 3. Ce fichier, puis les notes du sous-agent de la [06](06-desktop-base-donnees.md) (API de données, jeu de test) et de la
-   [08](08-ardoise-compose.md) (thème, composants)
+   [08](08-design-compose.md) (thème, composants)
 4. Android, sous `android/src/main/java/com/klaver/notes/presentation/` : `activity/main/MainActivity.kt`,
    `activity/main/fragment/` (`NotesFragment`, `NotesOverviewFragment`, `OverviewPageFragment`, `ArchivedFragment`, `DeletedFragment`,
    `DisplayLabelFragment`, `UnlabeledFragment`, `LabelsFragment`, `SearchFragment`), `view/main/BaseNoteVH.kt`, `view/main/sorting/`,
@@ -22,7 +22,7 @@ les sous-étapes suivantes compléteront.
 
 ## Contexte utile
 
-- Apparence : proche d'Android, avec Ardoise (08) ; le Pixel 7 sert de référence (captures permises ; créer les notes nécessaires).
+- Apparence : proche d'Android, avec le design commun (08) ; le Pixel 7 sert de référence (captures permises ; créer les notes nécessaires).
   Maquette : `archive/design/redesign/maquette-v2.html`.
 - Entrées de navigation réservées : notes masquées (13), réglages (14), rappels (17, à garder cachée jusque-là). Prévoir où elles se
   brancheront sans les réaliser.
@@ -75,7 +75,7 @@ résultat attendu), à faire par l'utilisateur au moment de la revue.
 
 ### Ce qui a été fait (2026-11-12)
 
-La fenêtre de l'app PC affiche maintenant les notes, comme l'écran principal de Notes Android (Ardoise, structure d'un écran
+La fenêtre de l'app PC affiche maintenant les notes, comme l'écran principal de Notes Android (design commun, structure d'un écran
 racine) adapté à une fenêtre de bureau : grand titre « Notes » qui se replie quand les cartes défilent (molette comprise), barre
 de recherche en pilule (« Affichage et tri », menu ⋮), sélecteur Notes / Listes avec leurs nombres, puces des étiquettes de
 l'onglet, sections « Épinglé », « Autres · par date de création », « Éléments archivés », cartes en grille (autant de colonnes
@@ -105,7 +105,7 @@ Ailleurs : `desktop/build.gradle.kts` (`-Pcapture.sampleData`, `-Pcapture.theme`
 
 ### Fonctions, comme Android
 
-- **Navigation** : pas de tiroir (Ardoise, appli à un seul but). Écrans racine : vue d'ensemble (onglets Notes / Listes, chacun ses
+- **Navigation** : pas de tiroir (design commun, appli à un seul but). Écrans racine : vue d'ensemble (onglets Notes / Listes, chacun ses
   puces : les étiquettes de ses notes), une étiquette (notes et listes, puis ses archives ; puce cochée, la retoucher ramène à
   tout), sans étiquette. Menu ⋮ : Modifier les libellés, Éléments archivés, Éléments supprimés, Appareils (si la synchro tourne),
   puis Notes masquées et Réglages quand 13 et 14 les activent (`DesktopFeatures`). Écrans secondaires avec « Retour » ; la
@@ -162,7 +162,7 @@ la session : anglais) : voir le rapport. Images de référence (français) : `de
 
 - **10 (éditeur)** : remplacer `editor/DraftEditor.kt` ; on y arrive par `Screen.Editor(id, draft)` (`MainModel.openNote`,
   `newNote`), « Retour » par `model.back()`, enregistrement par `MainModel.saveNote(id, note)` (crée la note la première fois).
-  Une modification reçue pendant l'édition n'est pas gérée par l'éditeur provisoire (il garde sa version). Ardoise prévoit, à
+  Une modification reçue pendant l'édition n'est pas gérée par l'éditeur provisoire (il garde sa version). Le design commun prévoit, à
   partir de 840dp, la liste et le détail côte à côte : à décider en 10 (aujourd'hui l'éditeur prend la fenêtre).
 - **13** : `DesktopFeatures.hiddenNotes`, `Screen.HiddenNotes` (branche vide dans `App.kt`), action « Masquer » à ajouter dans
   `SelectionBar` ; la liste vient de `NoteQuery(hidden = true)` (le modèle passe `hidden = false` partout aujourd'hui).
@@ -237,9 +237,9 @@ données d'essai) :
 
 Structurants :
 
-1. **Structure du téléphone gardée sur le PC** (Ardoise : appli à un seul but, pas de tiroir ni de barre latérale) : grand titre
+1. **Structure du téléphone gardée sur le PC** (design commun : appli à un seul but, pas de tiroir ni de barre latérale) : grand titre
    repliable, pilule de recherche, Notes / Listes, puces, cartes en colonnes adaptatives (240dp au moins, contenu limité à 1440dp et
-   centré), une colonne de 640dp en vue « Liste ». L'éditeur prend toute la fenêtre ; le côte à côte liste / note qu'Ardoise
+   centré), une colonne de 640dp en vue « Liste ». L'éditeur prend toute la fenêtre ; le côte à côte liste / note que le design commun
    prévoit au-delà de 840dp est laissé à la 10. Où le changer : `main/MainScreen.kt` (`CARD_MIN_WIDTH`, `GRID_MAX_WIDTH`).
 2. **Options d'affichage en mémoire** (vue, tri, options des cartes aux valeurs d'Android) jusqu'aux réglages (14) : perdues à la
    fermeture. **Grille par défaut sur le PC** (liste sur Android). Où : `DisplayOptions` (`main/MainModel.kt`).
@@ -266,7 +266,7 @@ Mineurs :
     Échap (sélection → recherche → retour), Alt+←. Où : `handleShortcut` (`App.kt`).
 13. Éditeur provisoire : enregistre 0,4 s après chaque changement et en quittant, date de modification à chaque frappe ; une note
     neuve vide n'est pas créée.
-14. Composants Ardoise du PC étendus (sans toucher Commons) : `ArdoiseCard` (marges, couleur du texte), `ArdoiseMenuItem` (choix
+14. Composants du design du PC étendus (sans toucher Commons) : `ArdoiseCard` (marges, couleur du texte), `ArdoiseMenuItem` (choix
     coché, titre de groupe), `ArdoiseDialog` (contenu libre).
 15. Option de lancement `--theme system|light|dark` et `-Pcapture.sampleData`, `-Pcapture.theme` pour `captureWindow`.
 16. Taille minimale de la fenêtre 400×360 ; texte vide d'Android repris tel quel (« Touchez « Nouvelle note »… »).

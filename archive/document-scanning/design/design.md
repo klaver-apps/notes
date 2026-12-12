@@ -8,8 +8,8 @@ Document de référence des sous-étapes d'interface du chantier [Documents et s
   ni `<!doctype>` ni `<html>`, que l'outil de publication ajoute. Les maquettes sont générées par le script en bas du fichier : les
   tableaux `SCREENS` (écrans), `QUESTIONS` et `QUESTIONS_R` (décisions), `MINOR` (choix mineurs).
 - **Codes** : M1 à M11 pour l'app mobile, P1 à P7 pour l'app PC. Les sous-étapes les citent.
-- **Tokens** : ceux d'Ardoise (`../commons`, accent menthe dans la maquette ; l'app suit l'accent de l'utilisateur). Ne recopier
-  aucune valeur de la maquette dans le code : passer par le thème et les composants Ardoise (Compose de Commons sur Android, D18 ;
+- **Tokens** : ceux du design commun (`../commons`, accent menthe dans la maquette ; l'app suit l'accent de l'utilisateur). Ne recopier
+  aucune valeur de la maquette dans le code : passer par le thème et les composants communs (Compose de Commons sur Android, D18 ;
   `desktop/…/ardoise` sur le PC).
 - **Contenu** : tout ce que montre la maquette est inventé. Les tailles de fichier et les raccourcis clavier sont des propositions,
   à vérifier en 14, 15 et 18.
@@ -32,7 +32,7 @@ Les points que la spec laissait au design (tâche 3 de la sous-étape 01), et le
 
 ## App mobile (Android)
 
-Les écrans des documents et du scan sont en Compose, habillés en Ardoise (D18) ; la vue d'ensemble et la carte restent en Views.
+Les écrans des documents et du scan sont en Compose, habillés avec le design commun (D18) ; la vue d'ensemble et la carte restent en Views.
 
 ### M1 · Accueil : onglet Documents et carte (08)
 
@@ -293,7 +293,7 @@ Un document s'ouvre dans un onglet, toujours **en mode lecture**.
 - **M2 · caméra** : après chaque photo, la page traitée s'affiche en grand **1,5 s** avec une animation, l'aperçu assombri, puis file
   dans la bande ; le déclencheur reste utilisable (10.2, A4 de 21e, A2 de 21f). « Terminer · N » est **grisé tant qu'il n'y a pas de
   page** (10.3, A5 de 21e). « Terminer » et le bouton de la galerie sont plus gros (A34 de 21b). La torche reste en contour (Q2).
-- **Boutons et segments** : les boutons secondaires restent **pleins gris** d'Ardoise (pas de contour, Q1) et les sélecteurs à
+- **Boutons et segments** : les boutons secondaires restent **pleins gris** du design commun (pas de contour, Q1) et les sélecteurs à
   segments à **piste pleine** (Q5) ; les groupes des langues restent en **cartes arrondies** (Q6) ; la feuille « Ajouter des pages »
   garde la couleur de l'éditeur (Q4).
 - **M5 · éditeur** : le titre est en **gras** dans les notes, les listes et les documents (Q3, A1 de 21e). Une note, liste ou document

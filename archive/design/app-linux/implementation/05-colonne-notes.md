@@ -72,7 +72,7 @@ Aucune.
 
 Fait le 16/11/2026 (`desktop/` et 2 chaînes dans `android/`).
 
-**Composants Ardoise ajoutés** (`desktop/.../ardoise/`) :
+**Composants communs ajoutés** (`desktop/.../ardoise/`) :
 - `ArdoiseSearchBox` (`ArdoiseFields.kt`, `.search`) : pilule `controlMd` sur `surfaceHigh`, loupe, texte `subtext`, bouton d'effacement ;
   toute la pilule prend le focus ; le curseur se place après le texte quand il est mis de l'extérieur (une recherche lancée depuis
   Archivées). `.kbd` n'est pas fait : la maquette ne l'emploie nulle part.

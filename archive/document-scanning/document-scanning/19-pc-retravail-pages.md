@@ -37,7 +37,7 @@ mêmes réglages, le résultat est le même qu'Android.
   `AttachmentStore`, images en clair seulement dans `PrivateTemp`.
 - **Paquet** : OpenCV natif est dans le `.deb` depuis 03 ; vérifier que `:desktop:packageDebian` le contient toujours. L'installation du
   paquet reste à l'utilisateur.
-- Ardoise, chaînes `desktop_*`, `SystemFormats`.
+- Design commun, chaînes `desktop_*`, `SystemFormats`.
 
 ## Tâches
 
@@ -225,5 +225,5 @@ Aucune.
 11. **Tolérance Android / PC** définie sur des copies réduites à 320 px (écart moyen ≤ 1,0, ≤ 0,5 % de pixels à plus de 48, taille à
     1 px), mesurée 100 fois plus petite. Où : `PageReworkContract`.
 12. **assertj ajouté aux tests du PC** (tests du recadrage repris de FairScan, communs). Où : `desktop/build.gradle.kts`.
-13. **`LocalArdoiseAccent`** ajouté au thème Ardoise du PC (scène sombre à l'accent de l'utilisateur). Où : `ArdoiseTheme.kt`.
+13. **`LocalArdoiseAccent`** ajouté au thème du design du PC (scène sombre à l'accent de l'utilisateur). Où : `ArdoiseTheme.kt`.
 14. **Pas de Ctrl+Z des gestes de pages** (comme Android).

@@ -18,7 +18,7 @@ Sur l'app PC, selon le design :
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D6, D7, D10, D16, D25, D36, « Règles du chantier » (notes masquées, PC).
 3. Ce fichier, puis `archive/document-scanning/design/design.md` et `maquette.html` (menu, carte, import, états du PC),
    `docs/agent/documents-scan.md` (modèle, API du PC de 04, notes de 05, PDFBox de 14).
-4. `docs/agent/desktop-ecran-principal.md`, `desktop-regles.md` (Ardoise, `SystemFormats`, dossier d'essai), `desktop-pieces-jointes.md`,
+4. `docs/agent/desktop-ecran-principal.md`, `desktop-regles.md` (design commun, `SystemFormats`, dossier d'essai), `desktop-pieces-jointes.md`,
    `desktop-notes-masquees-verrouillage.md`.
 5. `desktop/…/desktop/main/` (`MainModel.kt`, `NavigationMenu.kt`, `ColumnHeader`, cartes), `attachments/` (`PrivateTemp.kt`, sélecteur
    de fichiers), `data/SampleData.kt`.
@@ -40,7 +40,7 @@ Sur l'app PC, selon le design :
     refaire » ;
   - écritures par `NotesWriter` seulement, fichiers chiffrés par `AttachmentStore`, copies en clair seulement dans `PrivateTemp`.
 - **Tests** : jamais de vrai dialogue de fichiers (`LocalFilePicker` en faux), toujours un dossier de données temporaire.
-- **Ardoise** : aucune valeur de token, d'icône, de chaîne ni de police recopiée dans `desktop/`. Un texte propre au PC va dans
+- **Design commun** : aucune valeur de token, d'icône, de chaîne ni de police recopiée dans `desktop/`. Un texte propre au PC va dans
   `android/src/main/res/values*/strings.xml` (clés `desktop_*`). Dates et nombres par `SystemFormats`.
 - **Ouverture** : l'ouverture d'une carte de document va à la visionneuse de 18. Ici, un point d'entrée unique.
 - **Données d'essai** : `SampleData.kt` (`--sample-data`, dossiers d'essai seulement) peut recevoir un document d'exemple, pour les essais
@@ -210,7 +210,7 @@ Aucune.
    `MainModel.dropZones`, `NoteEditor` (`fileDropTarget`).
 4. **Ctrl+N sur les documents = « Importer… »**, Ctrl+Maj+N = une note (le PC ne crée pas de document vide). Où :
    `MainModel.newNoteFromShortcut`.
-5. **Image de la carte haute de `cardImageHeight` (80 dp)**, le jeton d'Ardoise, pas les 96 px de la maquette ; page de la ligne
+5. **Image de la carte haute de `cardImageHeight` (80 dp)**, le jeton du design commun, pas les 96 px de la maquette ; page de la ligne
    C large de 46 dp (maquette), proportion A4. Où : `NoteCard.kt` (`DocumentBanner`, `ROW_PAGE_WIDTH`).
 6. **Texte reconnu en gris** : l'encre de la carte à 50 % (`TERTIARY_ALPHA`), le PC n'a pas de jeton `ink_tertiary` pour une
    carte colorée. Où : `NoteCard.kt`.

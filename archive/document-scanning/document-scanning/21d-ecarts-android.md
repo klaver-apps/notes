@@ -29,7 +29,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - **L'accent n'est pas un écart** : la maquette est en menthe (`#007a55` / `#5ce0b0`), l'app suit l'accent de l'utilisateur
   (`design.md`, « Tokens »). Les pixels `ink` / `ink-2` / `well` / `raised` / `accent-soft` sont en revanche comparables.
 - **Tailles** : la maquette est un téléphone de 320 px de large (306 px utiles) contre 411 dp ; seules les tailles de composants
-  Ardoise (boutons 40, zones tactiles 48…) sont comparées en valeur, le reste en proportion. Les textes en anglais viennent de la
+  communs (boutons 40, zones tactiles 48…) sont comparées en valeur, le reste en proportion. Les textes en anglais viennent de la
   locale des tests.
 - Les décisions des sous-étapes 08 à 16 (« Choix à vérifier »), les réponses Q1 à Q6, R1 à R3 et A1 à A20 ne sont pas des écarts :
   notées « conforme à une décision » quand l'app s'en écarte de la maquette.
@@ -51,7 +51,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `ink`, libellés `ink-2`, « Supprimer » du PDF compris) et sur le Pixel 7 ; test `DocumentPageViewerTest.theToolsOfAPageAreWhite`.
 - Tour d'essai 5 : outils de la page ouverte, de la revue, du recadrage (et de la page d'un PDF) en `ink` / `ink-2`, vus sur le Pixel 7 en sombre et en clair et sur les images Roborazzi.
 
-**MA2 · M3 B, M4 A, M6 B2, M9 1, M11 3 · bouton secondaire plein gris au lieu du contour de la maquette · visible · conforme à une décision (Q1 de la validation du 2026-12-06 : garder le bouton plein gris d'Ardoise ; B6 de 21e)**
+**MA2 · M3 B, M4 A, M6 B2, M9 1, M11 3 · bouton secondaire plein gris au lieu du contour de la maquette · visible · conforme à une décision (Q1 de la validation du 2026-12-06 : garder le bouton plein gris du design commun ; B6 de 21e)**
 - Maquette : `.btn.o`, un **contour** de 1 px `line-strong` sur fond transparent, texte `ink` : « Annuler » (M3), « Scanner encore »
   (M4), « Enregistrer » (M6), « Importer » (M9), « Réessayer » (M11 3, petit, 34 px). Le bouton plein (`.btn.f`) est l'accent.
 - App : `ArdoiseButtonVariant.Secondary` = fond plein `surfaceHigh`, texte `ink`, sans contour (gris moyen en clair, gris foncé en
@@ -61,7 +61,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `OcrLanguagesScreenTest/02_failed_light.png`.
 - Code : `CropScreen.kt`, `ScanReview.kt`, `DocumentExportScreen.kt`, `DocumentPagesUi.kt` (zone vide), `OcrLanguagesScreen.kt` ;
   `commons/…/ArdoiseButton.kt` pour une éventuelle variante `Outlined`.
-- Question pour l'utilisateur : garder `Secondary` d'Ardoise (cohérent avec les autres apps) ou ajouter une variante à contour dans
+- Question pour l'utilisateur : garder `Secondary` du design commun (cohérent avec les autres apps) ou ajouter une variante à contour dans
   Commons pour suivre la maquette ?
 
 **MA3 · M2 C · roue de la vignette en traitement en couleur d'accent, blanche dans la maquette · discret · vérifié (tour d'essai 5, `867dcddb`) (roue : A20 `0cb32729` ; voile : `b735511f`)**
@@ -100,7 +100,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   est donc un peu plus haute que celle de la maquette.
 - Code : `CameraScreen.kt` (`BottomBar`) ; Commons n'a pas de taille « petite ».
 - Correction : `ArdoiseButtonSize.Small` ajoutée à Commons, mêmes valeurs que celle du PC (control-sm 32 dp visibles, 48 touchables, texte
-  subtext en graisse de label, marges space-2 / space-3) ; la maquette dit 34 px, Ardoise n'a que 32. Test `CameraScreenTest.finishIsASmallButton` :
+  subtext en graisse de label, marges space-2 / space-3) ; la maquette dit 34 px, le design commun n'a que 32. Test `CameraScreenTest.finishIsASmallButton` :
   rouge avant (40 dp), vert après (32).
 - Tour d'essai 5 : « Finish · N » petit (environ 32 dp de haut) sur le Pixel 7 et sur les images, comme la maquette.
 
@@ -163,7 +163,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   filet `border-top:1px solid line` au-dessus de la bande.
 - App : bordure de 2 dp collée à la vignette (`Modifier.border`), pas de filet.
 - Code : `ScanReview.kt` (`BandPage`, `ReviewBand`).
-- Correction : contour d'accent de 2 dp à 2 dp de la page (les valeurs de l'anneau de focus d'Ardoise, pas les 2,5 px de la maquette),
+- Correction : contour d'accent de 2 dp à 2 dp de la page (les valeurs de l'anneau de focus du design commun, pas les 2,5 px de la maquette),
   place gardée autour de chaque page pour que rien ne bouge, 10 dp entre deux pages ; filet `line` au-dessus de la bande. Test
   `DocumentDesignTest.theChosenPageOfTheBandIsOutlinedAwayFromItUnderALine` : rouge avant (pas de contour hors de la page), vert après.
 - Tour d'essai 5 : filet au-dessus de la bande, page choisie entourée d'accent à l'écart, sans bouger la bande, en sombre et en clair sur le Pixel 7.
@@ -213,7 +213,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   `ink` (noir). La maquette rend aussi les coches en gris (le `color:var(--accent)` du script est écrasé par `.row .ic`), l'app en
   accent : intention de la maquette respectée.
 - Images : `OcrLanguagesScreenTest/00_languages_light.png`, `05_screen_in_the_app.png`.
-- Code : `OcrLanguagesScreen.kt`. Même forme de carte que l'écran « Appareils » : parti pris d'Ardoise, à confirmer.
+- Code : `OcrLanguagesScreen.kt`. Même forme de carte que l'écran « Appareils » : parti pris du design commun, à confirmer.
 
 **MA19 · M7 A, M10 B · barre de progression avec le point d'arrêt de Material · discret · vérifié (tour d'essai 5, `867dcddb`) (Commons `d5c30fab8`)**
 - Maquette : `.prog` : 4 px, rayon, accent sur `high`, sans point.
@@ -221,7 +221,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
   5,5 Mo ») et en M10 (« Texte : 1 page sur 3 »).
 - Images : `OcrLanguagesScreenTest/00_languages_light.png`, `TextReadingScreenshotTest/00_reading_light.png`.
 - Code : `ArdoiseProgressIndicator` de Commons, utilisé par `OcrLanguagesScreen.kt` et `DocumentPagesUi.kt` (`TextReadingLine`).
-- Correction dans Commons (`gapSize = 0.dp`, `drawStopIndicator = {}`), comme `.ar-progress-linear` d'Ardoise : vaut pour toutes les apps.
+- Correction dans Commons (`gapSize = 0.dp`, `drawStopIndicator = {}`), comme `.ar-progress-linear` du design commun : vaut pour toutes les apps.
   Test `OcrLanguagesColorsTest.theBarOfADownloadIsTheAccentOnItsTrackAlone` : rouge avant (13 pixels d'écart entre la barre et la piste),
   vert après. La barre du PC (`desktop/…/ArdoiseFeedback.kt`) a le même défaut : à reporter par l'agent du PC.
 - Tour d'essai 5 : barres de progression sans point d'arrêt ni écart sur les images Roborazzi des langues et de la lecture du texte (clair, sombre) ; le téléchargement réel finit en moins d'une seconde sur ce Wi-Fi : pas vu sur le téléphone.
@@ -257,7 +257,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 - Ajouté au tour de correction 6 de 21b, à la demande de l'orchestrateur (relevé sur le PC, MP5 ; la comparaison Android ne l'avait pas vu).
 - Maquette : `.pdfb` (carte) et `.ptag` (pages) : `#b3261e`, mots blancs, dans les deux thèmes (la page dessous est toujours claire).
 - App : `danger` / `onDanger` du thème courant : `#ff8a80` et `#2d0605` en sombre (carte : `?attr/colorError`).
-- Correction : `pdfBadgeColors()` (`DocumentPagesUi.kt`) donne le `danger` et le `on-danger` du thème clair d'Ardoise (lus dans les ressources
+- Correction : `pdfBadgeColors()` (`DocumentPagesUi.kt`) donne le `danger` et le `on-danger` du thème clair du design commun (lus dans les ressources
   claires, aucune valeur recopiée), pour la carte (`BaseNoteVH`) et les pages (`PageSheet`), comme le PC. Tests
   `DocumentDesignTest.theBadgePdfIsRedWithWhiteWordsInTheDarkTheme` (1 691 pixels saumon avant) et `DocumentsTabTest` « the badge PDF of a
   card is red with white words in the dark theme » (`#ff8a80` avant) : rouges avant, verts après.
@@ -266,7 +266,7 @@ en attente de MP16 ; MA2, MA6, MA15 à MA18, MA22 : questions). Rien de nouveau 
 ### Conforme à une décision (notés, non à corriger)
 
 **MA23 · M1 · pastille du nombre de pages plus légère que la maquette · visible en clair · corrigé (Q8, pastille sombre à 64 % : A3 de 21e) ; conforme à une décision (08, choix 3) jusque-là**
-- Maquette : `.cnt` `#000000a3` (64 %). App : voile Ardoise `#52000000` (32 %), peu lisible sur une page blanche en clair
+- Maquette : `.cnt` `#000000a3` (64 %). App : voile commun `#52000000` (32 %), peu lisible sur une page blanche en clair
   (`DocumentsTabTest/00_documents_light.png`). Gardé pour rester comme le badge des images des notes. Le sous-agent de 08 l'a décidé
   seul : à reposer à l'utilisateur (voir question 2).
 
@@ -324,11 +324,11 @@ Maquette (clair et sombre) contre les images de `android/src/screenshots/` et le
 
 ## Questions pour l'utilisateur
 
-1. **Boutons secondaires (MA2)** : garder la variante `Secondary` d'Ardoise (pleine, grise) ou ajouter une variante à contour dans
+1. **Boutons secondaires (MA2)** : garder la variante `Secondary` du design commun (pleine, grise) ou ajouter une variante à contour dans
    Commons pour suivre la maquette (Annuler, Scanner encore, Enregistrer, Importer, Réessayer) ?
 2. **Pastille du nombre de pages (MA23)** : plus sombre (`#000000a3`, comme la maquette) ou la garder légère comme les images de notes ?
 3. **Éditeur (MA15)** : le titre en gras et sans « + Label », et la barre du bas sans « Tт », comme la maquette, ou garder l'éditeur
    des notes tel quel pour les documents ?
 4. **Feuille « Ajouter des pages » (MA16)** et **sélecteurs à segments (MA17)** : suivre la maquette (feuille `raised`, segments à contour)
-   ou garder les composants d'Ardoise tels quels ?
+   ou garder les composants du design commun tels quels ?
 5. **Torche (MA6)** : icône pleine (comme la maquette) ou contour comme les autres icônes ?

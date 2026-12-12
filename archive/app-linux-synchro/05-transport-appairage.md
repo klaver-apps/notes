@@ -6,12 +6,12 @@
 
 Le téléphone et le PC se trouvent sur le réseau local, s'appairent une fois de façon sûre (confirmation sur les deux appareils), puis
 ouvrent à la demande un canal authentifié et chiffré pour échanger des messages. Côté Android : un écran « Appareils » (appairer, lister,
-oublier un appareil) selon Ardoise et Commons. Côté PC : l'écoute sur le réseau (y compris en mode sans fenêtre) et une interface minimale
+oublier un appareil) selon le design commun et Commons. Côté PC : l'écoute sur le réseau (y compris en mode sans fenêtre) et une interface minimale
 d'appairage.
 
 ## À lire avant de commencer
 
-1. `CLAUDE.md` (section Desktop), `AGENTS.md` (Commons et Ardoise pour l'écran Android)
+1. `CLAUDE.md` (section Desktop), `AGENTS.md` (Commons et son design pour l'écran Android)
 2. La spec : « Décisions prises » (port, permissions), « Synchro attendue », « Environnement de test », « Pare-feu », « Règles communes »
 3. Ce fichier, puis les notes du sous-agent de la [02](02-squelettes-shared-desktop.md)
 4. `android/src/main/AndroidManifest.xml`, un écran de réglages Android existant comme modèle

@@ -44,7 +44,7 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
 - **A5** : message des notes masquées vides du PC qui cite les documents (et `hidden-notes.mdx` si L3 ne l'a pas).
 - **A8** : PDFBox n'écrit plus `~/.pdfbox.cache` (propriété `pdfbox.fontcache` vers le dossier de cache de l'app, ou dossier d'essai
   pour `--trial`).
-- **A10** : barre « Ajout des fichiers » du PC en Ardoise, texte dans les chaînes (`desktop_*`).
+- **A10** : barre « Ajout des fichiers » du PC avec le design commun, texte dans les chaînes (`desktop_*`).
 - **deleteLabel** : les écritures ponctuelles du modèle du PC passent par `PendingWrites` (ou équivalent) et sont attendues à l'arrêt.
 - **A30/G2** : `Scrollbars.kt` (Compose) déplacé dans Commons (D34), les autres apps compilent ; `ImageDotsView` : le dire dans les
   choix si laissé dans Notes.
@@ -150,15 +150,15 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   `~/.pdfbox.cache` (475 Ko, 2026-11-22, chemins de polices seulement) est laissé : l'utilisateur peut le supprimer.
 - **A10** (`8ace6f91`) : la barre « Ajout des fichiers » est `ArdoiseProgressIndicator(linear = true)`, texte
   `desktop_adding_files_progress` (`%1$s · %2$d/%3$d`, le mot `adding_files` de chaque langue gardé). `ImportProgressTest`
-  rouge avant (pas de barre d'Ardoise), vert après ; images `ImportProgress_light/dark`.
+  rouge avant (pas de barre du design commun), vert après ; images `ImportProgress_light/dark`.
 - **Écritures du modèle du PC** (`ffd938ad`) : épingle, couleur, étiquettes de la sélection, déplacement, suppression
   définitive, corbeille vidée, masquer / afficher, suppression et ordre des étiquettes passent par `PendingWrites.launch` ; ce
   que la fenêtre attend (rappels, « Annuler », import d'un document, pages retravaillées de `DocumentViewerState`) par
   `PendingWrites.await` (la fenêtre annulée cesse d'attendre, l'écriture continue et est attendue à l'arrêt).
   `WindowWritesTest` rouge avant (« pinned » : rien d'écrit quand la fenêtre s'en va avant que la coroutine parte), vert après.
   `desktop-donnees.md` donne la règle.
-- **A30/G2** : `Scrollbars.kt` déplacé dans Commons (`ArdoiseScrollbar.kt`, commit Commons `feat(ardoise): discreet vertical
-  scrollbar…`), mêmes noms (`Modifier.verticalScrollbar`, public) ; côté Android, seuls la suppression du fichier et deux imports
+- **A30/G2** : `Scrollbars.kt` déplacé dans Commons (`ArdoiseScrollbar.kt`, commit Commons de la barre de défilement verticale
+  discrète), mêmes noms (`Modifier.verticalScrollbar`, public) ; côté Android, seuls la suppression du fichier et deux imports
   (`DocumentPageViewer.kt`, `PdfAttachmentViewer.kt`). `:desktop:updateArdoiseSources` (empreinte du nouveau fichier) : le PC a
   déjà sa barre (`ArdoiseVerticalScrollbar`, tenue à la souris), rien à porter. Les huit autres apps qui incluent `../commons`
   (Calendar, Clock, Contacts, Files, Launcher, Messages, Phone, Voice-Recorder) compilent (`compileFossDebugKotlin`, une à la
@@ -284,14 +284,14 @@ du sous-agent et choix dans ce fichier (préfixés par le lot).
   « signé » (sa signature couvre une révision) et est copié à l'octet.
 - **L2 · A8** : cache des polices dans `~/.cache/com.klaver.notes` pour le vrai dossier, dans `<dossier>/cache` pour tout autre
   dossier de données (pas seulement `--trial`).
-- **L2 · A10** : barre aux couleurs d'Ardoise (accent sur `surfaceHigh`) et non plus à l'encre de la couleur de la note ; texte
+- **L2 · A10** : barre aux couleurs du design commun (accent sur `surfaceHigh`) et non plus à l'encre de la couleur de la note ; texte
   `%1$s · %2$d/%3$d` sans mot propre, pour garder « Ajout des fichiers » traduit dans toutes les langues d'Android.
 - **L2 · écritures** : les écritures de la fenêtre tournent sur `Dispatchers.IO` (`PendingWrites`) et non plus en file sur le fil
   de l'interface : deux gestes à quelques millisecondes d'écart peuvent s'écrire dans un autre ordre (chaque écriture reste une
   transaction). Enregistrer les onglets avant une mise à la corbeille et demander si le mot de passe peut être demandé avant de
   masquer restent dans la portée de la fenêtre.
 - **L2 · G2** : `ImageDotsView` reste dans Notes : c'est une `View`, D34 ne vise que les composants Compose et les ressources.
-  Les samples de Commons n'ont pas de galerie des composants Compose d'Ardoise : rien à y ajouter pour la barre.
+  Les samples de Commons n'ont pas de galerie des composants Compose du design commun : rien à y ajouter pour la barre.
 - **L3.1** : 21e passe aussi à `done` (hors de la liste « 21 à 21d » de la consigne) : ses conditions (lots A, B, C faits, « Tout
   vérifier » vert, tests de l'utilisateur OK le 2026-12-08) sont remplies d'après son « Résultat » et 21f ; 21f et 21g étaient déjà
   `done`.

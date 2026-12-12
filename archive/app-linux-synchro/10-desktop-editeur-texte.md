@@ -14,7 +14,7 @@ qu'Android. Le cadre servira aussi aux listes (11) et aux pièces jointes (12).
 1. `CLAUDE.md` (section Desktop), `AGENTS.md`
 2. La spec : « Objectif », « Règles communes »
 3. Ce fichier, puis les notes du sous-agent de la [09](09-desktop-ecran-principal.md), [06](06-desktop-base-donnees.md) et
-   [08](08-ardoise-compose.md)
+   [08](08-design-compose.md)
 4. Android, sous `android/src/main/java/com/klaver/notes/` : `presentation/activity/note/EditActivity.kt`, `EditNoteActivity.kt`,
    `EditTextPlainActivity.kt`, `FormattingActionModeCallback.kt`, `presentation/viewmodel/edit/NoteModel.kt` (règles de
    `modifiedTimestamp`), `utils/changehistory/` (annuler et rétablir), `data/model/SpanRepresentation.kt`,
@@ -263,7 +263,7 @@ Structurants :
 1. **Structure de l'éditeur du téléphone gardée** : barre du haut (retour, épingler, ⋮) et barre du bas (« Aa », couleurs |
    annuler, rétablir), comme Android. Les guides de bureau déconseillent les commandes en bas de fenêtre ; l'autre choix serait
    une barre d'outils en haut. Où : `NoteEditor.kt` (`EditorTopBar`, `EditorBottomBar`).
-2. **Pas de côte à côte liste / note au-delà de 840dp** (Ardoise le prévoit pour une app à un seul but) : l'éditeur prend la
+2. **Pas de côte à côte liste / note au-delà de 840dp** (le design commun le prévoit pour une app à un seul but) : l'éditeur prend la
    fenêtre, texte en colonne de 640dp centrée. Raisons : la place de lecture (une note longue à côté d'une grille réduite), la
    navigation de la 09 (pile d'écrans, sélection, raccourcis) à revoir, et le risque pour les tests de la 09. Si l'utilisateur
    le veut : `MainModel` calculerait la liste de « l'écran sous l'éditeur », `NotesWindow` poserait `NotesScreen` et
@@ -300,7 +300,7 @@ Mineurs :
 12. **« Supprimer le lien » n'enlève que le lien** (Android enlève aussi le gras, l'italique… de son texte).
 13. **Clic sur une pastille d'étiquette : menu « Retirer »** (Android : petit bouton sous la pastille ; appui long : renommer,
     non repris, le renommage est dans « Modifier les libellés »).
-14. **Titre** en graisse du jeton Ardoise `title` (650) alors que le téléphone l'affiche en graisse normale (même question que
+14. **Titre** en graisse du jeton du design commun `title` (650) alors que le téléphone l'affiche en graisse normale (même question que
     le choix 9 de la 09) ; tailles d'Android : titre 20sp, texte 16sp ; pastilles en `subtext`.
 15. **Dates du menu** : « Modifié à 14:32 » pour aujourd'hui (Android : « Modifié il y a 5 min », formule relative que le JDK
     n'a pas) ; trois chaînes PC ajoutées aux chaînes de Notes Android (`desktop_modified_at`, `desktop_with_shortcut`,
@@ -308,6 +308,6 @@ Mineurs :
 16. **Pastille de couleur par défaut** avec l'icône « sans couleur » (comme Android), aussi dans le dialogue des couleurs de la
     sélection (09).
 17. **Option `--open-note <identité>`** (et `-Pcapture.note`) pour ouvrir une note au lancement (essais, captures).
-18. Composants Ardoise du PC étendus (sans toucher Commons) : `ArdoiseIconButton(disabledTint)`, menus avec en-tête (dates),
+18. Composants du design du PC étendus (sans toucher Commons) : `ArdoiseIconButton(disabledTint)`, menus avec en-tête (dates),
     `ArdoiseDialog` avec bouton neutre (« Effacer » du lien).
 19. À la fermeture de la fenêtre, l'app attend le dernier enregistrement 5 s au plus (`Main.kt`).

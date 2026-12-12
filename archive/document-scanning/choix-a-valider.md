@@ -19,7 +19,7 @@ d'office.
 
 | Numéro | Réponse | Suite |
 |---|---|---|
-| Q1 | **A** : garder le bouton `Secondary` plein gris d'Ardoise | rien (B6 de 21e) |
+| Q1 | **A** : garder le bouton `Secondary` plein gris du design commun | rien (B6 de 21e) |
 | Q2 | **A** : torche en contour | rien |
 | Q3 | titre en **gras** dans l'éditeur (notes, listes, documents), la puce « + Label » reste | A1 de 21e |
 | Q4 | garder la feuille « Add pages » à la couleur de l'éditeur | rien |
@@ -29,7 +29,7 @@ d'office.
 | Q8 | **B** : pastille sombre, 64 % | A3 de 21e |
 | Q9 (21e.C4) | **A** : bandeau « Mettez à jour Notes sur … » et état « À mettre à jour », sur les deux apps (choix 21e.C4 → A : le texte d'aujourd'hui) | C4 de 21e |
 | Q10, Q11, Q12, Q13 | garder l'app d'aujourd'hui (icône « Désépingler », menu replié actuel, onglets Notes / Lists / Documents, liste centrée à 640 dp) | rien |
-| Q14 | **A** : un agent du chantier reporte les séparateurs d'Ardoise sur le PC | B5 de 21e (`checkArdoiseSources` vert) |
+| Q14 | **A** : un agent du chantier reporte les séparateurs du design commun sur le PC | B5 de 21e (`checkArdoiseSources` vert) |
 | Q15 | **A** : l'utilisateur lance `backup-e2e.sh --reset-phone` lui-même | fait (vert après P18 de 21c) |
 | Q16 | garder (titre du premier fichier donné) | rien |
 | Q17 | adresse du code source : `https://github.com/klaver-apps/notes` | `Credits.SOURCE_URL` rempli, ligne « Code source » des crédits |
@@ -42,7 +42,7 @@ d'office.
 | 18.4 | Ctrl+E = chasse fixe, l'export PDF passe à Ctrl+Maj+E | B2 de 21e |
 | 21c.1 | « Ajouter des pages… » en icône seule quand la place manque | B3 de 21e |
 | 21c.8 | « Enregistrer l'image… » retire aussi les métadonnées des WebP | B4 de 21e |
-| 21d.4 | barre de progression d'Ardoise sans point ni écart, dans toutes les apps | C5 de 21e |
+| 21d.4 | barre de progression du design commun sans point ni écart, dans toutes les apps | C5 de 21e |
 | 21b.5 | une note, liste ou document vide laissé par un processus tué est supprimé au démarrage suivant | A6 de 21e |
 | 10.13, 11.3, 16.3, 16.12, 21c.9 | garder l'app d'aujourd'hui | rien |
 | 16.5 | **A** (revue 22, 2026-12-09) : garder le comportement, corriger le texte | 22b (L3) : politique, site, 16, `documents-scan.md` |
@@ -56,11 +56,11 @@ modifiés (08.3 par Q8, 09.5 par A23 et A25, 10.2 et 10.3, 14.4, 17.2 par B1, 18
 
 | Q | Question | Options | Recommandation | Capture | Remarque |
 |---|----------|---------|----------------|---------|----------|
-| Q1 | Boutons secondaires de la maquette en contour (Annuler, Scanner encore, Détecter, Image entière, Gauche, Droite). | [ ] A : garder le bouton `Secondary` plein gris d'Ardoise<br>[ ] B : ajouter une variante en contour à Ardoise (toutes les apps) | Aucune | <img src="../../android/src/screenshots/CropScreenScreenshotTest/00_crop_light.png" width="110"> | |
+| Q1 | Boutons secondaires de la maquette en contour (Annuler, Scanner encore, Détecter, Image entière, Gauche, Droite). | [ ] A : garder le bouton `Secondary` plein gris du design commun<br>[ ] B : ajouter une variante en contour au design commun (toutes les apps) | Aucune | <img src="../../android/src/screenshots/CropScreenScreenshotTest/00_crop_light.png" width="110"> | |
 | Q2 | Icône de la torche : contour ou pleine ? | [ ] A : contour, comme les autres icônes (actuel)<br>[ ] B : pleine, comme la maquette | A | <img src="../../android/src/screenshots/CameraScreenScreenshotTest/02_first_photo_torch_light.png" width="110"> | |
 | Q3 | Éditeur d'un document : titre en gras, sans puce « + Label », sans bouton de mise en forme (maquette). | [ ] A : garder l'éditeur des notes<br>[ ] B : suivre la maquette pour les documents<br>[ ] C : suivre la maquette pour les trois types | Aucune | <img src="../../android/src/screenshots/DocumentEditorScreenshotTest/02_pages_light.png" width="110"> | |
 | Q4 | Feuille « Add pages » : couleur de l'éditeur ou `raised` comme la feuille « New document » ? | [ ] A : garder la couleur de l'éditeur<br>[ ] B : `raised` (maquette) | Aucune | <img src="../../android/src/screenshots/DocumentEditorScreenshotTest/08_add_pages_light.png" width="110"> | |
-| Q5 | Sélecteurs à segments (PDF / JPEG, Notes / Lists / Documents) : piste pleine ou contour à séparateurs ? | [ ] A : garder la piste pleine d'Ardoise<br>[ ] B : contour à séparateurs (change le composant de toutes les apps) | Aucune | <img src="../../android/src/screenshots/DocumentExportScreenTest/00_export_light.png" width="110"> | |
+| Q5 | Sélecteurs à segments (PDF / JPEG, Notes / Lists / Documents) : piste pleine ou contour à séparateurs ? | [ ] A : garder la piste pleine du design commun<br>[ ] B : contour à séparateurs (change le composant de toutes les apps) | Aucune | <img src="../../android/src/screenshots/DocumentExportScreenTest/00_export_light.png" width="110"> | |
 | Q6 | Écran des langues : groupes en cartes arrondies ou lignes à plat ? | [ ] A : cartes arrondies (actuel)<br>[ ] B : lignes à plat (maquette) | A | <img src="../../android/src/screenshots/OcrLanguagesScreenTest/00_languages_light.png" width="110"> | |
 | Q7 | Cadenas « verrouiller » dans la barre des notes masquées du téléphone (maquette), s'il manque ? | [ ] A : l'ajouter<br>[ ] B : s'en passer | Aucune | <img src="../../android/src/screenshots/ScreenshotTests/hiddenNotes/00_notes.png" width="110"> | |
 | Q8 | Pastille du nombre de pages sur Android : légère ou sombre ? | [ ] A : légère, 32 % (actuel)<br>[ ] B : sombre, 64 % (maquette, et PC) | Aucune | <img src="../../android/src/screenshots/DocumentsTabTest/00_documents_light.png" width="110"> | |
@@ -69,7 +69,7 @@ modifiés (08.3 par Q8, 09.5 par A23 et A25, 10.2 et 10.3, 14.4, 17.2 par B1, 18
 | Q11 | Menu replié du PC avec un onglet ouvert : entrée Documents surlignée ou menu replié actuel ? | [ ] A : Documents surlignée, sans étiquettes (maquette)<br>[ ] B : menu replié actuel, commun aux notes | Aucune | <img src="../../desktop/src/screenshots/Main_narrow_tabs_light.png" width="220"> | |
 | Q12 | Notes masquées du PC : documents mêlés aux notes ou onglets Notes / Lists / Documents ? Et bouton « Lock » ? | [ ] A : documents mêlés, sans onglets (maquette)<br>[ ] B : onglets Notes / Lists / Documents (actuel)<br>Bouton « Lock » de l'en-tête : [ ] oui [ ] non | Aucune | <img src="../../desktop/src/screenshots/Documents_hidden_light.png" width="220"> | |
 | Q13 | Liste des documents du PC : pleine largeur ou centrée à 640 dp ? | [ ] A : pleine largeur (maquette)<br>[ ] B : centrée à 640 dp, comme Notes (actuel) | Aucune | <img src="../../desktop/src/screenshots/Documents_list_light.png" width="220"> | |
-| Q14 | Séparateurs Ardoise de Commons à reporter sur le PC (`checkArdoiseSources` rouge) : qui s'en charge ? | [ ] A : un agent de ce chantier (avec `ArdoiseButton.kt` et `ArdoiseFeedback.kt`)<br>[ ] B : la session qui a fait les commits de Commons<br>[ ] C : plus tard, la tâche reste rouge | Aucune | — | |
+| Q14 | Séparateurs communs de Commons à reporter sur le PC (`checkArdoiseSources` rouge) : qui s'en charge ? | [ ] A : un agent de ce chantier (avec `ArdoiseButton.kt` et `ArdoiseFeedback.kt`)<br>[ ] B : la session qui a fait les commits de Commons<br>[ ] C : plus tard, la tâche reste rouge | Aucune | — | |
 | Q15 | `backup-e2e.sh --reset-phone` (remet Notes à neuf sur le Pixel 7) : le lancer ? | [ ] A : tu le lances toi-même à la fin<br>[ ] B : on s'en passe | A, facultatif | — | |
 | Q16 | Titre d'un import mêlé sur le PC : le premier fichier donné, même laissé de côté ? | [ ] A : garder (comme Android)<br>[ ] B : prendre le premier fichier importé | Aucune | <img src="../../desktop/src/screenshots/Documents_drop_light.png" width="220"> | |
 | Q17 | Adresse du code source (`Credits.SOURCE_URL` vide : pas de ligne « Source code » dans les crédits). | [ ] A : à remplir avant de publier (adresse dans Remarque)<br>[ ] B : plus tard | Aucune | <img src="../../desktop/src/screenshots/Credits_light.png" width="220"> | |
@@ -305,7 +305,7 @@ _Laissé de côté : 10.8 de la liste d'origine (import depuis la caméra : pér
 | 17.1 | Zone « Nouveau document » seulement sur un écran des documents. | <img src="../../desktop/src/screenshots/Documents_drop_light.png" width="220"> | [ ] | |
 | 17.2 | Zone « Ajouter à » seulement quand l'onglet affiché est un document. | <img src="../../desktop/src/screenshots/Documents_drop_light.png" width="220"> | [ ] | |
 | 17.3 | Ctrl+N sur les documents = « Importer… », Ctrl+Maj+N = une note. | <img src="../../desktop/src/screenshots/Documents_grid_light.png" width="220"> | [ ] | |
-| 17.4 | Image de carte de 80 dp (jeton Ardoise), pas les 96 px de la maquette. | <img src="../../desktop/src/screenshots/Documents_grid_light.png" width="220"> | [ ] | |
+| 17.4 | Image de carte de 80 dp (jeton du design commun), pas les 96 px de la maquette. | <img src="../../desktop/src/screenshots/Documents_grid_light.png" width="220"> | [ ] | |
 | 17.5 | Texte reconnu en gris : encre de la carte à 50 %. | <img src="../../desktop/src/screenshots/Documents_grid_light.png" width="220"> | [ ] | |
 | 17.6 | Messages d'import : ceux d'Android, et « N pages ajoutées à « titre » » pour un dépôt sur l'onglet. | — | [ ] | |
 | 17.7 | Formats d'image : JPEG, PNG, WebP gardés ; GIF, BMP… en JPEG 95 ; HEIC et AVIF refusés. | — | [ ] | |
@@ -349,7 +349,7 @@ _Laissé de côté : 17.1 (titre d'un import), c'est la Q16._
 | 19.10 | Aperçus faits depuis la photo réduite à 1024 px, 150 ms après le dernier changement. | <img src="../../desktop/src/screenshots/DocumentViewer_rework_light.png" width="220"> | [ ] | |
 | 19.11 | Tolérance Android / PC de la page refaite définie sur des copies à 320 px. | — | [ ] | |
 | 19.12 | assertj ajouté aux tests du PC. | — | [ ] | |
-| 19.13 | `LocalArdoiseAccent` ajouté au thème Ardoise du PC. | — | [ ] | |
+| 19.13 | `LocalArdoiseAccent` ajouté au thème du design du PC. | — | [ ] | |
 | 19.14 | Pas de Ctrl+Z des gestes de pages. | — | [ ] | |
 
 _Laissé de côté : « un PDF importé part entier » (19.3 d'origine), remplacé par la suppression d'une page de PDF (P9)._
@@ -435,11 +435,11 @@ _Laissés de côté : P6 à P17 sauf les points ci-dessus avec alternative (reto
 | # | Choix | Capture | Valide | Remarque |
 |---|-------|---------|--------|----------|
 | 21d.1 | Petit bouton `Small` (32 dp, pas les 34 px de la maquette) pour « Ajouter des pages… » et « Terminé » (MA7, P1). | <img src="../../desktop/src/screenshots/DocumentViewer_edit_light.png" width="220"> | [ ] | |
-| 21d.2 | Contour de la page choisie aux valeurs de l'anneau de focus d'Ardoise, 2 dp (MA13). | <img src="../../android/src/screenshots/DocumentEditorScreenshotTest/02_pages_light.png" width="110"> | [ ] | |
+| 21d.2 | Contour de la page choisie aux valeurs de l'anneau de focus du design commun, 2 dp (MA13). | <img src="../../android/src/screenshots/DocumentEditorScreenshotTest/02_pages_light.png" width="110"> | [ ] | |
 | 21d.3 | Page de la bande de l'éditeur agrandie, style « feuille de papier » pour toutes les pages (MA14). | <img src="../../android/src/screenshots/DocumentEditorScreenshotTest/02_pages_light.png" width="110"> | [ ] | |
 | 21d.4 | Barre de progression linéaire changée dans Commons, donc dans toutes les apps (MA19). | — | [ ] | |
 | 21d.5 | Sans croix, le message d'échec d'une langue reste 10 s au moins ou jusqu'à « Réessayer » (MA20). | <img src="../../android/src/screenshots/OcrLanguagesScreenTest/00_languages_light.png" width="110"> | [ ] | |
-| 21d.6 | Badge « PDF » au rouge d'Ardoise (`#c0261d`) plutôt que le `#b3261e` de la maquette (MA32). | <img src="../../android/src/screenshots/DocumentImportScreenshotTest/00_pdf_editor_light.png" width="110"> | [ ] | |
+| 21d.6 | Badge « PDF » au rouge du design commun (`#c0261d`) plutôt que le `#b3261e` de la maquette (MA32). | <img src="../../android/src/screenshots/DocumentImportScreenshotTest/00_pdf_editor_light.png" width="110"> | [ ] | |
 | 21d.7 | Document vide du PC : texte montré seulement s'il existe, sans champ pour en écrire (MP11). | <img src="../../desktop/src/screenshots/DocumentViewer_empty_light.png" width="220"> | [ ] | |
 | 21d.8 | Dialogue d'export du PC : libellé « Nom du fichier » au-dessus du champ, deux phrases sous la qualité (MP3). | <img src="../../desktop/src/screenshots/DocumentViewer_export_light.png" width="220"> | [ ] | |
 | 21d.9 | Zone de texte repliée du PC : état propre à l'onglet, oublié à sa fermeture (MP10). | <img src="../../desktop/src/screenshots/DocumentViewer_recognized_light.png" width="220"> | [ ] | |

@@ -5,9 +5,9 @@
 
 ## Objectif
 
-La 05 (transport et appairage) a été faite sur `main` et la 08 (Ardoise en Compose) en parallèle, dans le worktree
+La 05 (transport et appairage) a été faite sur `main` et la 08 (design commun en Compose) en parallèle, dans le worktree
 `~/projects/android-apps/Notes-08`, branche `sous-etape-08`. Fusionner la branche dans `main`, régler les conflits en gardant les
-deux côtés, et rendre cohérent ce que la 05 a fait côté desktop avec Ardoise : l'écran « Appareils » et ses textes passent au thème, aux
+deux côtés, et rendre cohérent ce que la 05 a fait côté desktop avec le design commun : l'écran « Appareils » et ses textes passent au thème, aux
 composants et aux chaînes générées de la 08.
 
 ## À lire avant de commencer
@@ -15,7 +15,7 @@ composants et aux chaînes générées de la 08.
 1. `CLAUDE.md`, `AGENTS.md`
 2. La spec : sections « Règles communes à tous les sous-agents », « Environnement de test »
 3. Ce fichier, puis en entier les « Notes du sous-agent » et « Choix à vérifier » de [05](05-transport-appairage.md) et
-   [08](08-ardoise-compose.md) (la 08 y décrit comment un écran existant passe à Ardoise)
+   [08](08-design-compose.md) (la 08 y décrit comment un écran existant passe au design commun)
 
 ## Tâches
 
@@ -23,13 +23,13 @@ composants et aux chaînes générées de la 08.
    en gardant les deux apports (dépendances, versions, `App.kt` / `Main.kt`, `CLAUDE.md`, `AGENTS.md`). Si les deux côtés ont choisi deux
    versions d'une même bibliothèque, prendre la plus récente et le noter. Le fichier de la 08 est à prendre tel que la branche l'a laissé.
    Pas de `rebase`, pas de `reset --hard`, pas de réécriture d'historique.
-2. Côté desktop, passer l'écran « Appareils » de la 05 (et tout autre élément d'interface desktop qu'elle a ajouté) au thème Ardoise, aux
+2. Côté desktop, passer l'écran « Appareils » de la 05 (et tout autre élément d'interface desktop qu'elle a ajouté) au thème commun, aux
    composants de la 08 et aux chaînes générées ; supprimer le `Strings.kt` provisoire de la 05 si les chaînes générées le remplacent (ses
    textes vont là où la 08 range les chaînes du desktop, en français et en anglais au moins). Réenregistrer les images de référence desktop
    concernées et les regarder.
    Points signalés par la 08 : les chaînes de l'écran vont dans `android/src/main/res/values/strings.xml` (et traductions), source des
    chaînes générées ; Commons n'a pas d'icône « appareils » : l'ajouter dans `../commons` (commit à part, branche `klaver`, selon
-   `AGENTS.md`), ou à défaut réutiliser une icône Ardoise existante et le noter dans « Choix à vérifier ».
+   `AGENTS.md`), ou à défaut réutiliser une icône commune existante et le noter dans « Choix à vérifier ».
 3. Le comportement de la 05 ne change pas (transport, appairage, port, mDNS) : seulement l'apparence et l'origine des textes.
 4. Si la 08 a laissé un outil installé ou une note pour le tableau, le reporter dans la spec.
 
@@ -44,7 +44,7 @@ Avec `export JAVA_HOME=~/android-studio/jbr` :
 - `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test :desktop:verifyRoborazziJvm
   --continue` vert.
 - `git log --graph` montre le commit de fusion ; `git status` propre.
-- L'écran « Appareils » desktop utilise Ardoise (images de référence regardées), et aucun texte en dur ne reste côté desktop.
+- L'écran « Appareils » desktop utilise le design commun (images de référence regardées), et aucun texte en dur ne reste côté desktop.
 - Lancement réel de l'app desktop (`:desktop:captureWindow`, données isolées) : pas d'erreur, capture de la fenêtre regardée.
 
 ## Actions de l'utilisateur
@@ -76,7 +76,7 @@ Aucune.
   `strings = Strings.of()` retirée. Le fichier de la 08 est celui de la branche.
 - Rien d'installé par la 08 ni par la 08b ; la ligne 08 du tableau était déjà `done`.
 
-### Écran « Appareils » du PC passé à Ardoise
+### Écran « Appareils » du PC passé au design commun
 
 - `desktop/…/sync/DevicesScreen.kt` réécrit avec les composants de la 08, sur le modèle de l'écran Android (`fragment_devices.xml`) :
   `ArdoiseTopAppBar` (retour), page centrée de largeur `ArdoiseDimens.readingMaxWidth`, groupes `ArdoiseListGroup` à en-tête
@@ -101,7 +101,7 @@ Aucune.
   `_fr`) ; le test des boutons vérifie aussi le dialogue d'oubli (annuler puis confirmer) et le retour par la description
   « Back » de la barre. `NotesAppScreenshotTest` : langue française forcée, retour par « Retour ». Les 6 images
   `desktop/src/screenshots/Devices_*.png` réenregistrées et regardées (clair, sombre, français, demande en attente, port occupé).
-- `CLAUDE.md` (règle Ardoise du desktop) : où mettre un texte propre au PC.
+- `CLAUDE.md` (règle du design commun du desktop) : où mettre un texte propre au PC.
 - Le comportement de la 05 ne change pas : transport, appairage, port, mDNS, `--control`, ouverture de l'appairage tant que l'écran
   est affiché (même `DisposableEffect`).
 
@@ -125,14 +125,14 @@ sous la charge du passage complet (tests Robolectric en parallèle, délais de t
 - Images de référence desktop réenregistrées et regardées : les 6 `Devices_*.png`. `NotesApp_empty_*` et `ArdoiseGallery_*` sont
   celles de la 08, inchangées.
 - **Lancement réel** (`:desktop:captureWindow`, dossier de données dans `desktop/build/tmp`, port libre, pas d'annonce) : fenêtre
-  vide au thème sombre de la session, puis avec `-Pcapture.devices` l'écran « Appareils » en Ardoise (« Not announced on the local
+  vide au thème sombre de la session, puis avec `-Pcapture.devices` l'écran « Appareils » avec le design commun (« Not announced on the local
   network… », « No paired device ») ; journal sans erreur, appairage ouvert puis fermé, arrêt propre ; captures regardées, fenêtres
   refermées par l'app. Aucun téléphone utilisé.
 
 ### Statut
 
 `done`. Commits sur `main`, non poussés : `f31cb140` (docs : ligne `ongoing`), `c0551b96` (fusion `--no-ff` de `sous-etape-08` et
-passage de l'écran « Appareils » à Ardoise), `a66ee7de` (fix : course de `PairingSession`), puis le commit de cette documentation.
+passage de l'écran « Appareils » au design commun), `a66ee7de` (fix : course de `PairingSession`), puis le commit de cette documentation.
 Worktree `Notes-08` et branche `sous-etape-08` laissés en place pour l'orchestrateur. Aucun outil installé, Commons non modifié,
 aucun téléphone utilisé.
 

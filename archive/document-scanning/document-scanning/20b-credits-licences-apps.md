@@ -20,7 +20,7 @@ modifiée), §6 (sources disponibles), Apache 2.0 §4 (copie de la licence et de
 
 ## À lire avant de commencer
 
-1. `CLAUDE.md`, `AGENTS.md` (Ardoise, chaînes, règles du PC), `docs/agent/desktop-regles.md`, `docs/agent/desktop-reglages.md`.
+1. `CLAUDE.md`, `AGENTS.md` (design commun, chaînes, règles du PC), `docs/agent/desktop-regles.md`, `docs/agent/desktop-reglages.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D19, D20, « Points relevés en route », « Reprise de l'orchestration ».
 3. [`20-credits-documentation.md`](20-credits-documentation.md) en entier (Q1, notes, ce qu'elle a vérifié), `CONTRIBUTORS.md`,
    `README.md`, `LICENSE`, la section « Crédits et licences » de `docs/agent/documents-scan.md`.
@@ -43,9 +43,9 @@ modifiée), §6 (sources disponibles), Apache 2.0 §4 (copie de la licence et de
      Reorderable, Zoomable, et les bibliothèques d'avant le chantier qui ont une licence à citer (relever celles du build : Room,
      SQLCipher, Glide, Koin, etc.), chacun avec sa licence et le texte de son NOTICE s'il en a un (Apache 2.0).
 3. **Android** : l'écran dans Commons (réutilisable par les autres apps Klaver, sans rien imposer à celles qui ne le veulent pas), en
-   Ardoise ; une ligne « Crédits et licences » dans les réglages de Notes. Commits à part dans Commons ; les autres apps de
+   design commun ; une ligne « Crédits et licences » dans les réglages de Notes. Commits à part dans Commons ; les autres apps de
    `~/projects/android-apps` qui dépendent de Commons compilent toujours (vérifie-le). Chaînes en anglais et en français au moins.
-4. **PC** : une ligne dans les paramètres et un écran (ou une section) dans l'app PC, en Ardoise du PC, chaînes dans
+4. **PC** : une ligne dans les paramètres et un écran (ou une section) dans l'app PC, avec le design du PC, chaînes dans
    `android/src/main/res/values*/strings.xml` (`desktop_*`), règles de `docs/agent/desktop-regles.md`.
 5. **Tests** : l'accord du contenu avec `CONTRIBUTORS.md` ; images Roborazzi des deux écrans en clair et en sombre ; la ligne des
    réglages ouvre l'écran (Android et PC).
@@ -146,7 +146,7 @@ D20 de la spec est déjà juste (mise à jour du 2026-11-28).
   image réenregistrée (la seule ; les autres réécrites par l'enregistrement, sans écart, remises) ; (2)
   `NoteModelLifecycleFuzzTest` (graine 29, « auto-save B ») : passe seul, sans lien avec cette sous-étape (aucun code de
   l'éditeur touché), relevé ; (3) `:desktop:checkArdoiseSources` (dans `:desktop:check`) : rouge **avant** cette sous-étape,
-  par les commits de Commons d'une autre session `2be9c188d` (24/11) et `c628f3c51` (28/11, « Ardoise separators ») qui
+  par les commits de Commons d'une autre session `2be9c188d` (24/11) et `c628f3c51` (28/11, séparateurs) qui
   changent `ArdoiseList.kt`, `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseTheme.kt`, `ardoise_components.xml`,
   `ardoise_themes.xml` ; mon commit de Commons ne touche à aucun de ces fichiers. Le report sur les composants du PC n'est pas
   de cette sous-étape : relevé pour l'orchestrateur.

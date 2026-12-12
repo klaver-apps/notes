@@ -15,7 +15,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 
 | Sous-étape | Ce qui existe                                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| 02 Build   | Compose et thème Ardoise de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
+| 02 Build   | Compose et thème commun de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
@@ -44,7 +44,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 - Plugin `org.jetbrains.kotlin.plugin.compose` (`commonsLibs.plugins.compose.compiler`, à la version de Kotlin de Commons) et
   `buildFeatures.compose = true`. Compose sert aux écrans des documents et du scan (D18), et, par décision de l'utilisateur, à `ViewPdfActivity` (A26 de 21b : la visionneuse des PDF joints aux notes) et au bandeau « Mettez à jour » de `DevicesFragment` (C4 de 21e, `ArdoiseBanner` dans un `ComposeView`) : le reste de l'app reste en Views.
 - Bibliothèques : `commonsLibs.bundles.compose` et `commonsLibs.bundles.lifecycle` (celles de Commons), `compose.preview` en debug.
-- Thème : `com.klaver.commons.compose.theme.AppTheme` (Ardoise : couleurs, Figtree, accent, contraste élevé), jetons par
+- Thème : `com.klaver.commons.compose.theme.AppTheme` (design commun : couleurs, Figtree, accent, contraste élevé), jetons par
   `ArdoiseTheme` (`colors`, `spacing`, `textStyles`…), composants `com.klaver.commons.compose.components.ardoise` (`ArdoiseButton`,
   `ardoiseTopAppBarColors`, `ArdoiseFab`…). Un composant qui manque s'ajoute dans Commons (D34), jamais une copie dans Notes.
 - Les API Material 3 expérimentales (`TopAppBar`…) demandent `@OptIn(ExperimentalMaterial3Api::class)` : pas d'opt-in global
@@ -561,7 +561,7 @@ export JAVA_HOME=~/android-studio/jbr
   (`topActions`). Barre du bas : celle d'une note (ajouter, « Aa », couleur | annuler, rétablir) ; « ajouter » ouvre la feuille
   « Ajouter des pages » (M5 E). L'indication du texte est « Texte ».
 - **Titre en gras** (graisse 700, `.edt` de la maquette ; A1 de 21e, Q3 réponse C) dans l'éditeur des trois types
-  (`activity_edit.xml`, `textFontWeight` = `ardoise_weight_bold` sur le style `title` d'Ardoise, qui est en 650) ; la puce
+  (`activity_edit.xml`, `textFontWeight` = `ardoise_weight_bold` sur le style `title` du design commun, qui est en 650) ; la puce
   « + Label » et la barre du bas restent. Test : `EditorTitleTest`. Le PC avait déjà son titre en gras (`documentTitle`, 700).
 
 ### Pages
@@ -781,8 +781,8 @@ export JAVA_HOME=~/android-studio/jbr
    `DocumentScanner.processing`) et une roue sur la page dans la bande de la caméra. **Une fois traitée**, la page (recadrée,
    redressée) s'affiche **en grand par-dessus l'aperçu** 1,5 s, puis descend dans la bande en rapetissant (A4 de 21e,
    10.2, « vignette agrandie brève » ; A2 de 21f : 1,5 s, entrée animée, aperçu assombri) : elle entre en grandissant
-   depuis 85 % et en apparaissant (300 ms, courbe d'entrée d'Ardoise) pendant que l'aperçu s'assombrit sous elle (`scrim`
-   d'Ardoise, qui s'efface quand elle descend) ; `CameraModel.onPagesProcessed` / `shownProcessed` (chaque page une fois, la
+   depuis 85 % et en apparaissant (300 ms, courbe d'entrée du design commun) pendant que l'aperçu s'assombrit sous elle (`scrim`
+   du design commun, qui s'efface quand elle descend) ; `CameraModel.onPagesProcessed` / `shownProcessed` (chaque page une fois, la
    dernière quand plusieurs finissent ensemble, effacée à la fermeture), `ProcessedPagePreview` de `CameraScreen` (sous les
    boutons : le déclencheur reste actif, rien n'attend l'aperçu). Tests : `CameraModelTest`, `CameraScreenTest` (dont
    `aPageProcessedComesIn` : chorégraphe en pause, sinon Robolectric passe toute l'animation d'un coup),
@@ -879,7 +879,7 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
    la suivante), « 2 / 3 » en blanc sur une pastille sombre posée sur le haut de la page (numéros du document : un PDF compte
    toutes ses pages ; « N · traitement… » dans la même pastille et une roue tant qu'elle est traitée), les outils
    (`PageTools`), un filet, la bande de **toutes** les pages du document (toucher : choisir, la page choisie entourée à
-   2 dp d'elle comme l'anneau de focus d'Ardoise ; appui long puis glisser : l'ordre, écrit au lâcher par
+   2 dp d'elle comme l'anneau de focus du design commun ; appui long puis glisser : l'ordre, écrit au lâcher par
    `DocumentPages.move` ; tuile « + » en pointillés : la feuille « Ajouter des pages »), puis « Scanner
    encore » (`openCamera`, la caméra par-dessus la revue ; « Terminer » rouvre la revue sur les nouvelles pages) et
    « Terminé » (ou ×, ou Retour) qui ferme la revue sur le document : les pages y sont déjà (Q1), rien à enregistrer.
@@ -2131,7 +2131,7 @@ export JAVA_HOME=~/android-studio/jbr
 - **Bulles du zoom** (P17 de 21c, demande de l'utilisateur : « ça empêche de cliquer sur les boutons ») : « − » et « + » n'ont
   plus de bulle (`ArdoiseToolButton(tooltip = false)`, leur nom reste pour les lecteurs d'écran) ; celles de la valeur
   (« Ajuster à la largeur ») et de « Page X sur N » sont au-dessus d'eux (`ArdoiseTooltip(above = true)`), dans le lecteur, le
-  mode édition et la visionneuse des PDF joints (en dessous s'il n'y a pas la place au-dessus). Cause : la bulle d'Ardoise était
+  mode édition et la visionneuse des PDF joints (en dessous s'il n'y a pas la place au-dessus). Cause : la bulle du design commun était
   posée sous le pointeur, remontée sur lui en bas de la fenêtre, et prenait les clics (corrigé pour toutes, voir
   [desktop-regles](desktop-regles.md)). Tests : `DocumentZoomTooltipTest` (lecture, édition),
   `EditorPdfViewerTest.theZoomButtonsHaveNoTooltipAndTheOthersAreAbove`, `ArdoiseTooltipTest` ; images
@@ -2255,7 +2255,7 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 - Dans l'onglet, à la place de la barre, de la bande et de la page du mode édition (`DocumentViewerState.rework`,
   `PageReworkView`) : barre « × », « Retravailler la page 2 », « · original de la photo », « Annuler », « Appliquer » (petits
   boutons de 32 dp, `ArdoiseButtonSize.Small`, comme « Terminé » du mode édition, 21d MP23).
-- **Photo d'origine** sur fond sombre quel que soit le thème (`surface` des couleurs sombres d'Ardoise, `#1d1d21` de la
+- **Photo d'origine** sur fond sombre quel que soit le thème (`surface` des couleurs sombres du design commun, `#1d1d21` de la
   maquette, 21d MP13 ; avec l'accent de l'utilisateur : `LocalArdoiseAccent`, ajouté au thème du PC), réduite à 2048 px (comme le recadrage du téléphone), décodée par OpenCV sans son
   EXIF (`decodeOriginal`), tournée comme la page. **Cadre** en accent, poignées aux coins et au milieu des bords (comme M3 B du
   téléphone : un bord se tire en entier ; même `QuadEditingHandler`) ; la poignée prise ou choisie est plus grosse.
@@ -2422,7 +2422,7 @@ place de `NoteEditor`.
   builds les mettent sous `credits/` : assets d'Android (tâche `creditTexts`, `android/build.gradle.kts`), ressources du PC
   (tâche `creditTexts`, `desktop/build.gradle.kts`).
 - **Android** : ligne `CreditsHolder` à la fin des réglages (`fragment_settings.xml`, sans en-tête) → `startCreditsActivity()`
-  de Commons → `CreditsActivity` (Compose, Ardoise), remplie par `NotesApplication` (`CreditsProvider`, `notesCredits` dans
+  de Commons → `CreditsActivity` (Compose, design commun), remplie par `NotesApplication` (`CreditsProvider`, `notesCredits` dans
   `presentation/…/settings/NotesCredits.kt`). L'écran est dans Commons (`credits/CreditsInfo.kt`,
   `compose/screens/CreditsScreen.kt`, `activities/CreditsActivity.kt`) : une app Klaver qui ne l'implémente pas n'a rien de
   plus. Les textes ne se lisent qu'à l'ouverture d'une page ; les adresses des composants sont du texte, pas des liens.

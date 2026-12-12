@@ -52,7 +52,7 @@ Un appareil qui n'est pas à jour refuse la session avec un message « mettez à
   - jamais `UNPAIRED` sans avoir lu la liste des appareils ;
   - chaque note a sa révision ;
   - ne jamais journaliser ce qu'échangent les appareils.
-- **Messages** : textes dans `android/src/main/res/values*/strings.xml`. Ceux du PC suivent les règles d'Ardoise
+- **Messages** : textes dans `android/src/main/res/values*/strings.xml`. Ceux du PC suivent les règles du design commun
   (`docs/agent/desktop-regles.md`, clés `desktop_*` si le texte est propre au PC).
 - **Essais (D35)** : `sync-e2e.sh` (Pixel 7 ↔ PC), étendu aux documents. Le téléphone crée des documents avec des pages par
   `SyncDebugReceiver` (build debug seulement) : l'étendre. `scripts/*.sh` est ignoré par `.gitignore` : un nouveau script s'ajoute avec

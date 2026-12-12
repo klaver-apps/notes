@@ -83,7 +83,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   scrolled away, the progress still in view » : rouge « title out of view, not in the top bar ». **PC** : rien d'équivalent
   pour le titre (il est dans l'onglet, seule la progression monte dans la barre, `progressAway`) : rien à faire.
 - **A2 · page en grand après la photo** : 1,5 s (entrée comprise), entrée animée (de 85 % à 100 % et de transparente à
-  opaque, 300 ms, courbe d'entrée d'Ardoise), aperçu assombri sous la page (`scrim` d'Ardoise, qui suit l'entrée puis la
+  opaque, 300 ms, courbe d'entrée du design commun), aperçu assombri sous la page (`scrim` du design commun, qui suit l'entrée puis la
   sortie) ; le déclencheur, dessiné par-dessus, reste actif (`ProcessedPagePreview`). Rouges sur le code d'avant
   (`CameraScreenTest`) : `aPageProcessedComesIn` « no animation: the page is there at once » ; `thePreviewIsDarkened…`
   « the preview is not darkened around the page expected:<0> but was:<400> » ; `aPageProcessedIsShownBigOneAndAHalfSeconds…`
@@ -102,7 +102,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   `aPageOfAPdfWhoseFileComesAfterItIsDrawnOnceTheFileIsThere` (« still grey once its file is there »),
   `aPageWhoseImageComesAfterItIsDrawnOnceTheImageIsThere` (« still grey once its image is there »). Rien touché à la synchro.
 - **A5 · « Deleted » → « Bin »** : menu ⋮, titre de l'écran et puce de la recherche : `deleted_chip` (« Bin » /
-  « Corbeille »), plus `deleted` (gardé tel quel : la galerie Ardoise du PC s'en sert) ; les 29 autres langues reçoivent
+  « Corbeille »), plus `deleted` (gardé tel quel : la galerie des composants du PC s'en sert) ; les 29 autres langues reçoivent
   pour `deleted_chip` leur traduction de `deleted` (ce qu'elles montraient déjà, « Papierkorb »…) ; « Move to bin » / « Mettre à la corbeille » (`move_to_bin`, nouveau) pour l'action
   de la sélection, l'action de l'éditeur (`EditAction.DELETE`), le bouton de la confirmation et l'action de la notification
   d'un rappel ; message après coup « Moved 1 note to the bin » / « 1 note mise à la corbeille »
@@ -165,7 +165,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   `READABLE_SINCE` reste 3, une app au format 3 lit tout et synchronise comme avant (test `whatIsLeftToExchangeIsRead…` ;
   face à elle, seul ce qui est arrivé est compté, `withAnAppOfBeforeWhatCameIsStillCounted`). Écrans : Android, ligne de
   l'appareil de « Appareils » : « Disponible · Synchronisation… · 1 sur 11 · 1,0 Mo sur 4,2 Mo » et la barre linéaire
-  d'Ardoise de Commons (`ArdoiseProgressIndicator`, dans un `ComposeView` de `item_device.xml`) ; PC, même texte et même
+  du design commun de Commons (`ArdoiseProgressIndicator`, dans un `ComposeView` de `item_device.xml`) ; PC, même texte et même
   barre sous la ligne de l'écran « Appareils », pourcentage et barre sous la ligne du menu de gauche, texte dans la barre
   système (`StatusPart` accepte une partie dans une partie : la taille). « file: 40% » retiré (`sync_status_syncing_file`
   supprimée ; nouvelles `sync_progress_of`, `sync_progress`, en et fr, communes aux deux apps). La taille « 3,2 Mo » du PC
@@ -210,7 +210,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
 - **A · titre d'une liste dans la barre** : la progression monte avec le titre, sous lui, même si la barre de progression de
   la page est encore visible un instant (sinon le titre sauterait quand elle arrive). Où : `updateCompactHeader`.
 - **A · page en grand** : 1,5 s comptées dès le début de l'entrée (300 ms), puis 0,35 s de sortie ; elle entre depuis 85 %
-  de sa taille, centrée ; l'aperçu s'assombrit au `scrim` d'Ardoise (65 %, comme la pastille), les boutons restent clairs.
+  de sa taille, centrée ; l'aperçu s'assombrit au `scrim` du design commun (65 %, comme la pastille), les boutons restent clairs.
   Où : `ProcessedPagePreview`.
 - **A · page dont le fichier arrive** : regardée toutes les 500 ms (pas d'écoute du dossier) ; la carte de l'onglet
   Documents (Glide) n'attend pas son fichier. Où : `awaitFile`.
@@ -232,7 +232,7 @@ Chaque point : test rouge sur le code d'avant (message noté), vert après.
   fichier fait avancer la barre pendant qu'il passe). Où : `SyncAmount.fraction`.
 - **C · place du texte** : dans la ligne d'état existante (« Disponible · Synchronisation… · 12 sur 48 · 3,2 Mo sur 40 Mo »,
   sur deux lignes sur le téléphone), la barre dessous, dans la ligne de l'appareil ; le menu du PC n'a que le pourcentage,
-  avec la barre sous la ligne, dont la piste (`surfaceHigh`) se voit à peine sur le fond du menu (composant d'Ardoise non
+  avec la barre sous la ligne, dont la piste (`surfaceHigh`) se voit à peine sur le fond du menu (composant du design commun non
   changé). Où : `DevicesFragment.showProgress`, `DevicesScreen`, `NavigationMenu`.
 - **C · format 4** : `SyncFormat.VERSION` monté à 4 (règle de `SyncFormat` pour un ajout d'information), `READABLE_SINCE` à
   3 : les apps déjà installées synchronisent toujours avec la nouvelle. Où : `SyncFormat`.

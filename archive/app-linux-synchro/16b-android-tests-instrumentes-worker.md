@@ -134,7 +134,7 @@ Erreurs de compilation (toutes dues à l'évolution de l'app, aucune à un défa
     corbeille… » remplace « Tout supprimer » ; l'éditeur met à la corbeille (plus de « Supprimer définitivement ») ; « Archiver »
     est une action de la barre de sélection (`ArchivedFragmentTest`).
   - Le ⋮ n'existe que sur les écrans racine : `navigateTo` revient en arrière avant de l'ouvrir. Le snackbar « Annuler » (10 s,
-    Ardoise) couvrait « Restaurer une sauvegarde » : le test attend qu'il parte (`waitUntilNoSnackbar`).
+    Commons) couvrait « Restaurer une sauvegarde » : le test attend qu'il parte (`waitUntilNoSnackbar`).
   - Étiquettes : le dialogue est devenu une feuille (`LabelsBottomSheet` : puces cochées aussitôt, champ « Créer ») ; la ligne de
     l'écran Étiquettes n'a plus la même profondeur sous `MainListView`. Désépingler termine la sélection.
   - Éditeur : couleurs en rangée de pastilles (« Coral ») au lieu du dialogue ; « Ajouter » = `adding_files` ; « Rappel… » dans le

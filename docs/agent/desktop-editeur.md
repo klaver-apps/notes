@@ -28,7 +28,7 @@ openColor)`, clé de test `ToolButtonOpenKey`. **Barre de défilement** à droit
 la couleur de la note), seulement quand la note dépasse. Tout le panneau a la couleur de la note (`surface` sans
 couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
 barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). Le titre du document a le style
-Ardoise `documentTitle` (30 sp, interligne 36, graisse 700, de la maquette ; `TextAppearance.Ardoise.DocumentTitle` de Commons), pour une note
+commun `documentTitle` (30 sp, interligne 36, graisse 700, de la maquette ; `TextAppearance.Ardoise.DocumentTitle` de Commons), pour une note
 et une liste, et passe à la ligne dans un panneau étroit (sous-étape 11). La recherche dans la note (Ctrl+F) prend la place de
 la barre d'outils. L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
 mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les

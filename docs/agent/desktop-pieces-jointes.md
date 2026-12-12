@@ -67,5 +67,5 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.
 - **Enregistrement avant le clic** (09b) : `AudioRow` (`EditorAttachments.kt`) est dans le même encadré arrondi que le lecteur : icône de
   forme d'onde (`ArdoiseIcons.Waveform`, ajoutée dans Commons : `ardoise_ic_waveform`), date, durée, et un bouton lecture rond
-  (anneau et triangle en accent) ; un clic n'importe où sur la rangée, bouton compris, ouvre le lecteur qui joue aussitôt ; la rangée a l'anneau de focus d'Ardoise (au clavier seulement, 11). Tags de test :
+  (anneau et triangle en accent) ; un clic n'importe où sur la rangée, bouton compris, ouvre le lecteur qui joue aussitôt ; la rangée a l'anneau de focus du design commun (au clavier seulement, 11). Tags de test :
   `EDITOR_AUDIO_WAVEFORM_TAG`, `EDITOR_AUDIO_PLAY_TAG` ; images `Attachments_recording_*`.
