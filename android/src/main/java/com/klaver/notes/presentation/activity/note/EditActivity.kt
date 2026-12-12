@@ -91,6 +91,7 @@ import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.misc.EditTextWithWatcher
 import com.klaver.notes.presentation.view.misc.SlideFromBottomEdge
 import com.klaver.notes.presentation.view.misc.bindColorSwatches
+import com.klaver.notes.presentation.view.misc.showSpellCheckOnlyWithFocus
 import com.klaver.notes.presentation.view.note.ErrorAdapter
 import com.klaver.notes.presentation.view.note.action.AddBottomSheet
 import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
@@ -1084,6 +1085,8 @@ abstract class EditActivity(private val type: Type) :
         binding.EnterTitle.initHistory(changeHistory, typedArrows = typesArrows) { text ->
             noteModel.title = text.trim().toString()
         }
+        // Its misspelled words underlined only while the cursor is in it (the text keeps its own)
+        binding.EnterTitle.showSpellCheckOnlyWithFocus()
         val textMaxLengthFilter = application.textMaxLengthFilter()
         binding.EnterTitle.filters = textMaxLengthFilter
         binding.EnterBody.filters = textMaxLengthFilter

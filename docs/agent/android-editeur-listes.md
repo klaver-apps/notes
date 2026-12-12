@@ -175,6 +175,22 @@ le watcher serait rappelé). Puis ils poussent une seconde modification : « Ann
 ./gradlew :android:testDebugUnitTest --tests '*TypedArrowsEditorTest*'
 ```
 
+## Correcteur orthographique du titre
+
+Le titre des trois éditeurs (`EnterTitle`) ne garde les marques du correcteur (`SuggestionSpan` avec `FLAG_MISSPELLED` ou
+`FLAG_GRAMMAR_ERROR`, soulignées en rouge) que tant qu'il a le focus (11/12/2026) : `view/misc/FocusedSpellCheck`, posé par
+`EditActivity.setupListeners` (`showSpellCheckOnlyWithFocus`). Le framework vérifie tout le texte d'un champ à son attache à la
+fenêtre puis ce qui change, avec des résultats en retard, et laisse les marques quand le champ perd le focus : le titre restait
+souligné le curseur ailleurs. Sans focus, les marques sont retirées (à la perte du focus, à leur arrivée par un `SpanWatcher`
+suivi d'`Editable` en `Editable` à chaque `setText`) ; les autres suggestions du clavier restent (`Editable.hasNotChanged`).
+Retirer un span n'est pas un changement de texte : ni historique, ni note modifiée, curseur et composition intacts. Le titre
+tient son `OnFocusChangeListener` (un écouteur posé avant est appelé, pas un posé après). Le texte et les items gardent le
+comportement du framework.
+
+```bash
+./gradlew :android:testDebugUnitTest --tests '*TitleSpellCheckTest*'
+```
+
 ## Mesurer
 
 Builds de debug : sondes `NotesProbe` (logcat, `utils/Probe.kt`) : compteurs `create`, `bind`, `measure list` dans les
