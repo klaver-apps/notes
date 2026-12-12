@@ -137,7 +137,7 @@ Aucune.
 - **Dépendances ajoutées** (`gradle/libs.versions.toml`, blocs « Shared design in Compose ») : `org.jetbrains.compose.material3:material3`
   1.9.0 (version que le plugin Compose 1.12.2 associe à `compose.material3`) et
   `org.jetbrains.compose.components:components-resources` 1.12.2 (ressources Compose : chaînes, polices). `desktop/build.gradle.kts` :
-  ajouts groupés en fin de fichier (bloc qui commence par `--- Ardoise en Compose (sous-étape 08) ---` et va jusqu'à la fin), plus le jeu de
+  ajouts groupés en fin de fichier (bloc qui commence par `--- Shared design in Compose (sous-étape 08) ---` et va jusqu'à la fin), plus le jeu de
   sources et trois lignes de dépendances marquées « Shared design ». `CLAUDE.md` (section Desktop) : commandes et règle du design commun.
 
 ### Mode d'emploi : passer un écran au thème, aux composants et aux chaînes générées (fusion avec la 05, 09 et suivantes)
