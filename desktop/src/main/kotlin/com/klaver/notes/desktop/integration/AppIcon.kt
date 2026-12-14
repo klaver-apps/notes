@@ -1,28 +1,26 @@
 package com.klaver.notes.desktop.integration
 
 import com.klaver.notes.desktop.integration.tray.IconPixmap
-import com.klaver.notes.desktop.resources.Res
 import java.awt.image.BufferedImage
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.Data
+import org.jetbrains.skia.CubicResampler
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
-import org.jetbrains.skia.svg.SVGDOM
 
 /**
- * The icon of the app (a disc, as the launcher of Android shows Notes), generated from the launcher
- * icon of Notes Android by `:desktop:generateArdoise` (`files/com.klaver.notes.svg`), drawn at the
- * sizes the window and the system tray want.
+ * The icon of the app (`com.klaver.notes.png`, 512 px, the same design as the launcher icon of
+ * Notes Android), drawn at the sizes the window and the system tray want.
  */
 object AppIcon {
     /** The name of the icon in the icon theme of the desktop, once the package installed it. */
     const val NAME = "com.klaver.notes"
 
-    /** Where the generator puts it in the resources of the app. */
-    const val RESOURCE = "files/$NAME.svg"
+    /** The icon in the resources of the app. */
+    const val RESOURCE = "/$NAME.png"
 
     /** The sizes of the icon of the window (the task bar picks one). */
     val WINDOW_SIZES = listOf(16, 24, 32, 48, 64, 128, 256)
@@ -30,18 +28,24 @@ object AppIcon {
     /** The sizes of the icon of the system tray (Plasma picks the closest, 22 px at scale 1). */
     val TRAY_SIZES = listOf(16, 22, 24, 32, 44, 48, 64)
 
-    private val svg: ByteArray by lazy { runBlocking { Res.readBytes(RESOURCE) } }
+    private val png: ByteArray by lazy {
+        checkNotNull(AppIcon::class.java.getResourceAsStream(RESOURCE)) { "No $RESOURCE" }
+            .use { it.readBytes() }
+    }
 
     /** The icon drawn at [size] × [size] pixels: ARGB, not premultiplied, a row after the other. */
     fun pixels(size: Int): IntArray {
         val surface = Surface.makeRasterN32Premul(size, size)
         surface.use {
-            Data.makeFromBytes(svg).use { data ->
-                SVGDOM(data).use { dom ->
-                    val width = dom.root?.width?.value ?: size.toFloat()
-                    it.canvas.scale(size / width, size / width)
-                    dom.render(it.canvas)
-                }
+            Image.makeFromEncoded(png).use { image ->
+                it.canvas.drawImageRect(
+                    image,
+                    Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
+                    Rect.makeWH(size.toFloat(), size.toFloat()),
+                    CubicResampler(1 / 3f, 1 / 3f),
+                    null,
+                    true,
+                )
             }
             val info = ImageInfo(size, size, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
             val bytes =

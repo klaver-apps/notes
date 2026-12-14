@@ -839,7 +839,7 @@ tasks.register("packageDebian") {
     description = "Construit le paquet Debian de l'app PC (sans l'installer)."
     dependsOn(packageAppFolder, packageDesktopEntries, generateArdoise)
     val tree = packageDir.map { it.dir("deb") }
-    val icon = ardoiseResourcesDir.map { it.file("files/com.klaver.notes.svg") }
+    val icon = layout.projectDirectory.file("src/main/resources/com.klaver.notes.png")
     val policy = layout.projectDirectory.file("polkit/com.klaver.notes.policy")
     val license = rootProject.layout.projectDirectory.file("LICENSE.md")
     inputs.dir(packageDir.map { it.dir("app-image") })
@@ -868,10 +868,9 @@ tasks.register("packageDebian") {
         )
         File(packageEntries.get().asFile, "com.klaver.notes.desktop")
             .copyTo(File(into("/usr/share/applications"), "com.klaver.notes.desktop"))
-        icon
-            .get()
-            .asFile
-            .copyTo(File(into("/usr/share/icons/hicolor/scalable/apps"), "com.klaver.notes.svg"))
+        icon.asFile.copyTo(
+            File(into("/usr/share/icons/hicolor/512x512/apps"), "com.klaver.notes.png")
+        )
         policy.asFile.copyTo(File(into("/usr/share/polkit-1/actions"), policy.asFile.name))
         val docDir = into("/usr/share/doc/$packageName")
         File(docDir, "copyright")

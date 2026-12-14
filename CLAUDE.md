@@ -71,7 +71,8 @@ of the documents, pure JVM on OpenCV, common to both apps, `scan-core/`). Tasks 
   the tests (see the relevant pages).
 - **Captures of the desktop app**: only `:desktop:captureWindow` / `--capture` or the Roborazzi tests, never a system capture tool
   (`spectacle`, `grim`, `import`…).
-- **Shared design on desktop**: never copy a token value, an icon, a string or a font into `desktop/`; a text specific to the desktop also
+- **Shared design on desktop**: never copy a token value, an icon (except the app icon, `com.klaver.notes.png`), a string or a font
+  into `desktop/`; a text specific to the desktop also
   goes into `android/src/main/res/values*/strings.xml` (keys `desktop_*`). Detail: [desktop-regles](docs/agent/desktop-regles.md).
 - **Session preferences on desktop**: the desktop app follows the user's session preferences (dates, 12/24 h times, first day of
   the week, numbers), not the app language, which only provides the words. Every displayed date, time or number goes through

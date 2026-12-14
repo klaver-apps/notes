@@ -11,8 +11,7 @@ import kotlin.system.exitProcess
  * Notes (`android/src/main/res`), and writes:
  * - Kotlin (`--kotlin-out`): colours, dimensions, integer and boolean values, typography, motion
  *   curves, icons;
- * - Compose resources (`--resources-out`): strings and translations, font, and the icon of the app
- *   (`files/com.klaver.notes.svg`, from the launcher icon of Notes: [AppIconGenerator]).
+ * - Compose resources (`--resources-out`): strings and translations, font.
  *
  * Nothing is copied by hand: the output is made again at every change of Commons or of Notes. Any
  * design resource the generator cannot translate makes it fail.
@@ -78,15 +77,11 @@ class ArdoiseGenerator(private val options: Options) {
         strings.generate(options.resourcesOut)
         val languages = strings.languagesFile(options.packageName)
         languages.writeTo(options.kotlinOut)
-        val appIcon = File(options.resourcesOut, "files/${AppIconGenerator.FILE_NAME}")
-        appIcon.parentFile.mkdirs()
-        appIcon.writeText(AppIconGenerator(options.notesRes).generate())
 
         return buildString {
             appendLine("Ardoise généré depuis ${options.commonsRes}")
             appendLine("  Kotlin : ${(files + languages).joinToString { it.fileName }}")
             appendLine("  Polices : ${type.fontFiles.joinToString { it.name }}")
-            appendLine("  Icône de l'app : files/${AppIconGenerator.FILE_NAME}")
             appendLine(
                 "  Chaînes : ${strings.counts.size} langues (${strings.counts["values"]} par défaut)"
             )

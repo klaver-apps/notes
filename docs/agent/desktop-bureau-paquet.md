@@ -45,8 +45,9 @@ scripts/sync-e2e.sh --usb --window
   autres), « Lancer avec la session » (copie de l'entrée du paquet dans `$XDG_CONFIG_HOME/autostart`, seulement pour l'app installée
   ; `:desktop:test` fixe `XDG_CONFIG_HOME` sur `desktop/build/tmp/test-config`). **Jamais rien dans `~/.config/autostart` ou
   `~/.local/share/applications` pendant les essais** : `XDG_CONFIG_HOME` d'essai.
-- **Icône** : `files/com.klaver.notes.svg`, générée par `generateArdoise` depuis l'icône de lancement ronde d'Android
-  (`AppIconGenerator`) ; dessinée par Skia pour la fenêtre et la barre système (`AppIcon`).
+- **Icône** : `desktop/src/main/resources/com.klaver.notes.png` (512 px, même dessin que l'icône de lancement d'Android, dont les
+  calques sont des PNG dans `mipmap-*/`) ; dessinée par Skia pour la fenêtre et la barre système (`AppIcon`), installée par le
+  paquet dans `hicolor/512x512/apps`. À remplacer à la main si l'icône d'Android change.
 - **Paquet** : `.deb` (dépend de `ffmpeg`, `polkitd` ; recommande `kdialog | zenity`, un agent polkit) : `/usr/lib/notes-desktop`
   (lanceur natif de jpackage, JVM réduite par jlink, jars, `libsqlitejdbc.so` et `libopencv_java490.so` hors de leurs jars, dans
   `lib/app/native/`, chargées par `-Dorg.sqlite.lib.path` et `-Dnotes.opencv.library`, jamais extraites dans `/tmp` ; OpenCV :

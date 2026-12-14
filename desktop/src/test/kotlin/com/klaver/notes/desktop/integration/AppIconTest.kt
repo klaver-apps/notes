@@ -1,29 +1,31 @@
 package com.klaver.notes.desktop.integration
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The icon of the app, drawn from the SVG generated from the launcher icon of Android. */
+/** The icon of the app, drawn from its PNG. */
 class AppIconTest {
     private fun alpha(argb: Int) = argb ushr 24
 
     private fun rgb(argb: Int) = argb and 0xFFFFFF
 
     @Test
-    fun aDiscOfTheColourOfTheLauncherIcon() {
+    fun theRoundedSquareOfTheIcon() {
         val size = 64
         val pixels = AppIcon.pixels(size)
         assertEquals(size * size, pixels.size)
         fun at(x: Int, y: Int) = pixels[y * size + x]
-        // Outside the disc: transparent
+        // Outside the rounded square: transparent
         assertEquals(0, alpha(at(0, 0)))
         assertEquals(0, alpha(at(size - 1, size - 1)))
-        // The background of the launcher icon (#7184D0), between the edge and the sheet
-        assertEquals(0xFF, alpha(at(size / 2, 3)))
-        assertEquals(0x7184D0, rgb(at(size / 2, 3)))
-        // The white sheet in the middle
-        assertEquals(0xFFFFFF, rgb(at(size / 2 - 6, size / 2 + 6)))
+        // Inside: opaque, the background near the edge, the motif in the middle
+        val edge = at(size / 2, 3)
+        val middle = at(size / 2, size / 2)
+        assertEquals(0xFF, alpha(edge))
+        assertEquals(0xFF, alpha(middle))
+        assertNotEquals(rgb(edge), rgb(middle))
     }
 
     @Test

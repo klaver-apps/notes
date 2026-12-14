@@ -50,7 +50,8 @@
   images stables) ; un test qui règle `SystemFormats` appelle `SystemFormats.reset()` à la fin. Tests : `SystemFormatsTest`.
   Limite : un motif qui cite un mot de sa langue (`'de'` en espagnol, FULL) le garde tel quel.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
-- **Design commun sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
+- **Design commun sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/` (seule exception :
+  l'icône de l'app, `com.klaver.notes.png`, voir [desktop-bureau-paquet.md](desktop-bureau-paquet.md)).
   Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons
   générés (`ArdoiseColors`, `ArdoiseDimens`, `ArdoiseTextStyles`, `ArdoiseIcons`, `NotesIcons`…) ; textes par
   `stringResource(Res.string.x)` (paquet `com.klaver.notes.desktop.resources`), tirés des chaînes de Notes Android (et de
